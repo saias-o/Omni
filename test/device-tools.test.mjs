@@ -51,7 +51,7 @@ test('the phone and the PC offer the same tools, from the same definitions', asy
     assert.deepEqual(spec(phone.tools), spec(pc))
     assert.deepEqual(phone.tools.map((tool) => tool.name),
       ['list_files', 'read_file', 'write_file', 'move_file', 'open', 'remember', 'forget', 'show', 'display', 'blade', 'probe_url',
-        'ui_theme', 'ui_reactor', 'ui_orbit', 'ui_chrome', 'ui_effect', 'ui_screen', 'ui_reset', 'web_search', 'web_fetch'])
+        'ui_theme', 'ui_reactor', 'ui_orbit', 'ui_chrome', 'ui_effect', 'ui_screen', 'ui_reset', 'navigate', 'web_search', 'web_fetch'])
     // The shell is the one capability only a computer has, and only on request.
     const shell = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {}, shell: true })
     assert.deepEqual(shell.map((tool) => tool.name).filter((name) => !phone.tools.some((tool) => tool.name === name)), ['run_command'])

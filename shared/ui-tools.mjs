@@ -175,10 +175,15 @@ export function uiTools(ui) {
       parameters: object({
         accent: colour('A CSS colour for everything at once, e.g. "#ff2d2d", or "auto".'),
         background: colour('The page colour; keep it near-black, e.g. "#080d18", or "auto".'),
+        // The eight states were written out as eight sub-schemas here, which
+        // cost three hundred bytes of a six-kilobyte window to say "string"
+        // eight times. Naming them in the description costs a third of that
+        // and tells a small model exactly as much; what each state means is
+        // in the guide, which only a large model reads. Unknown keys are
+        // dropped on the way through, as they always were.
         phase_colors: {
-          type: 'object', description: 'Recolour individual states only.',
-          // What each state means is in the guide; the names carry it for a small model.
-          properties: Object.fromEntries(PHASES.map((p) => [p, { type: 'string' }])),
+          type: 'object',
+          description: `Recolour single states. Keys: ${PHASES.join(', ')}.`,
         },
       }),
       async run(input) {

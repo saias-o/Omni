@@ -25,6 +25,8 @@
  *   A frame from the camera, for models that can see images; see camera-tools.mjs.
  * @property {(op: object) => Promise<string>} [music]
  *   The player in the interface; see music-tools.mjs.
+ * @property {(link: object) => Promise<string>} [navigate]
+ *   Hands a route to the device's navigation app; see navigation-tools.mjs.
  * @property {Function} [http]  Transport for the web tools; see web-tools.mjs.
  * @property {(command: string, options: { signal?: AbortSignal }) => Promise<string>} [shell]
  */
@@ -36,6 +38,7 @@ import { uiTools } from './ui-tools.mjs'
 import { displayTools } from './display-tools.mjs'
 import { cameraTools } from './camera-tools.mjs'
 import { musicTools } from './music-tools.mjs'
+import { navigationTools } from './navigation-tools.mjs'
 
 const DOCUMENTS = new Set([
   'pdf', 'doc', 'docx', 'odt', 'ods', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'rtf',
@@ -57,7 +60,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
   const tools = [
     {
       name: 'list_files',
-      description: 'List one page of a folder. contains filters by name; kind=documents keeps PDF, office and text files. Continue with the from offset returned.',
+      description: 'One page of a folder. contains filters by name, kind=documents keeps documents. Continue at the from it returns.',
       parameters: schema({ folder: string, contains: string, kind: { type: 'string', enum: ['all', 'documents'] }, from: { type: 'number' } }, ['folder']),
       async run({ folder, contains, kind = 'all', from }) {
         const needle = String(contains ?? '').trim().toLowerCase()
@@ -107,7 +110,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
   if (platform.move) {
     tools.push({
       name: 'move_file',
-      description: 'Move or rename a file; to is the full new path. Never replaces a destination.',
+      description: 'Move or rename a file; to is the full new path. Never overwrites.',
       parameters: schema({ from: string, to: string }),
       run: async ({ from, to }, options) => (await platform.move(from, to, options)) ?? 'Moved.',
     })
@@ -130,7 +133,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
     tools.push(
       {
         name: 'remember',
-        description: 'Remember one short fact about the user, never passwords or credentials.',
+        description: 'Remember one short fact about the user. Never a password.',
         parameters: schema({ fact: string }),
         run: ({ fact }) => memory.remember(fact),
       },
@@ -146,7 +149,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
   if (platform.show) {
     tools.push({
       name: 'show',
-      description: 'Show text (one item per line) or an image on screen instead of reading it aloud. image: a PC file path or an image web address.',
+      description: 'Put text (one item per line) or an image on screen rather than reading it out. image: a file path or an address.',
       parameters: schema({ title: string, text: string, image: string }, []),
       async run({ title, text, image }) {
         const blade = { id: crypto.randomUUID(), title: String(title ?? '').trim().slice(0, 60) || 'DISPLAY', hold: 'turn' }
@@ -177,13 +180,17 @@ export function deviceTools(platform, { page = 5000 } = {}) {
       search: platform.http && ((query, options) => youtubeSearch(platform.http, query, options)),
     }))
   }
+  // A device that can hand a route to a navigation app. The phone starts
+  // turn-by-turn; a computer opens the route in the browser, which is the
+  // most a machine that is not in the car can do.
+  if (platform.navigate) tools.push(...navigationTools(platform.navigate))
 
   if (platform.http) tools.push(...webTools(platform.http, { limit: page }))
 
   if (platform.shell) {
     tools.push({
       name: 'run_command',
-      description: 'Run one shell command on this computer and get its output. Only when no other tool does the job.',
+      description: 'Run one shell command on this computer. Only when no other tool does the job.',
       parameters: schema({ command: string }),
       run: ({ command }, { signal } = {}) => platform.shell(String(command ?? ''), { signal }),
     })

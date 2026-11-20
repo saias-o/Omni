@@ -59,5 +59,24 @@
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- Android 11 and later hide other apps unless they are declared.
+             Without these, naming the package of Maps or Waze on an intent
+             throws ActivityNotFoundException even when the app is installed,
+             and the only way to reach it would be a chooser — which is the
+             tap this whole path exists to avoid. -->
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.waze" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="waze" />
+        </intent>
     </queries>
 </manifest>

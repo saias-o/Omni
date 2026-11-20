@@ -133,6 +133,53 @@ class JarvisFilesPlugin : Plugin() {
                         }
                         withContext(Dispatchers.Main) { activity.startActivity(view) }; "Opened."
                     }
+                    "navigate" -> {
+                        // The route, started, with nothing left to tap.
+                        //
+                        // Three things make that true. The scheme is one that
+                        // navigates rather than searches (google.navigation:,
+                        // or waze:// with navigate=yes) — that is decided in
+                        // shared/navigation.mjs and arrives here ready. The
+                        // package is named, so Android starts the app instead
+                        // of offering a chooser, which is itself a tap. And a
+                        // missing app is a caught exception rather than a
+                        // crash: the other navigator is tried, then the web
+                        // link, and the answer says which one got it.
+                        val native = args.optString("native").trim()
+                        val web = args.optString("web").trim()
+                        val pkg = args.optString("package").trim()
+                        val app = args.optString("app").trim().ifEmpty { "maps" }
+                        val where = args.optString("destination").trim()
+                        require(native.isNotEmpty() && web.startsWith("https://")) { "Missing navigation link" }
+
+                        val other = if (app == "waze") "com.google.android.apps.maps" to "Maps" else "com.waze" to "Waze"
+                        val otherNative = if (app == "waze")
+                            "google.navigation:q=" + Uri.encode(where)
+                        else
+                            "waze://?q=" + Uri.encode(where) + "&navigate=yes"
+
+                        fun launch(uri: String, inPackage: String?): Boolean = try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            if (inPackage != null) intent.setPackage(inPackage)
+                            activity.startActivity(intent)
+                            true
+                        } catch (e: android.content.ActivityNotFoundException) { false }
+
+                        withContext(Dispatchers.Main) {
+                            when {
+                                launch(native, pkg.ifEmpty { null }) ->
+                                    "Navigating to " + where + " in " + (if (app == "waze") "Waze" else "Maps") + "."
+                                launch(otherNative, other.first) ->
+                                    "That app is not installed; navigating to " + where + " in " + other.second + ". Say so."
+                                // No navigator at all: the browser still has
+                                // the route, and the user is told to tap once.
+                                launch(web, null) ->
+                                    "No navigation app is installed; the route to " + where + " is open in the browser. Say so."
+                                else -> error("Nothing on this phone can open a route")
+                            }
+                        }
+                    }
                     else -> error("Unknown tool")
                 }
                 call.resolve(JSObject().put("result", result))

@@ -14,6 +14,7 @@ import { UI_TOOLS } from './ui-tools.mjs'
 import { DISPLAY_TOOLS } from './display-tools.mjs'
 import { CAMERA_TOOLS } from './camera-tools.mjs'
 import { MUSIC_TOOLS } from './music-tools.mjs'
+import { NAVIGATION_TOOLS } from './navigation-tools.mjs'
 
 const bytes = (value) => new TextEncoder().encode(JSON.stringify(value)).length
 
@@ -57,10 +58,11 @@ export async function androidRoute({ mode, pcs }, probe) {
 
 /** What each group is for, so the model knows where to switch without paying for the schemas. */
 const GROUPS = {
-  android: 'fichiers, mémoire et web du téléphone',
+  android: 'fichiers, mémoire, web du téléphone',
   display: 'panneaux, articles, vidéos, PDF',
   interface: 'couleurs, réacteur, effets',
-  music: 'lancer de la musique et piloter le lecteur',
+  music: 'musique : lecteur et pistes',
+  navigation: 'itinéraire : Maps ou Waze',
   pc: 'fichiers et commandes du PC',
   browser: 'Chrome du PC : ouvrir, lire',
   browser_act: 'Chrome du PC : chercher, cliquer, saisir',
@@ -94,9 +96,14 @@ export function androidCatalogue(phone, pc) {
   let currentPc = pc
   const grouped = toolGroups(GROUPS, {
     android: phone.tools.filter((tool) => !UI_TOOLS.has(tool.name) && !DISPLAY_TOOLS.has(tool.name)
-      && !CAMERA_TOOLS.has(tool.name) && !MUSIC_TOOLS.has(tool.name)),
+      && !CAMERA_TOOLS.has(tool.name) && !MUSIC_TOOLS.has(tool.name) && !NAVIGATION_TOOLS.has(tool.name)),
     display: phone.tools.filter((tool) => DISPLAY_TOOLS.has(tool.name)),
     music: phone.tools.filter((tool) => MUSIC_TOOLS.has(tool.name)),
+    // Its own group, small, rather than one more schema in the group that
+    // already carries the files, the memory and the web: that one is within a
+    // couple of hundred bytes of the window once a page of text comes back,
+    // and a route is not something you ask for in the middle of reading.
+    navigation: phone.tools.filter((tool) => NAVIGATION_TOOLS.has(tool.name)),
     interface: phone.tools.filter((tool) => UI_TOOLS.has(tool.name)),
     pc: pc.tools.filter((tool) => !inBrowser(tool)),
     ...browserGroups(pc.tools),
@@ -152,6 +159,10 @@ export async function androidTools(files, { show, ui, http, capture, music, cont
     write: (path, content) => native('write_file', { path, content }),
     move: (from, to) => native('move_file', { from, to }),
     open: (target) => native('open', { target }),
+    // The phone is the device that actually drives: the plugin starts the
+    // route in the app itself, with the package named so Android does not
+    // stop to ask which one.
+    navigate: (link) => native('navigate', link),
     // The phone's memory file, whole; the rules are the shared ones.
     memory: { read: async () => (await files.readMemory()).text, write: (text) => files.writeMemory({ text }) },
     show, ui, http, capture, music,

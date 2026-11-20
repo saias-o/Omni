@@ -26,6 +26,7 @@ import { UI_TOOLS } from '../shared/ui-tools.mjs'
 import { DISPLAY_TOOLS } from '../shared/display-tools.mjs'
 import { CAMERA_TOOLS } from '../shared/camera-tools.mjs'
 import { MUSIC_TOOLS } from '../shared/music-tools.mjs'
+import { NAVIGATION_TOOLS } from '../shared/navigation-tools.mjs'
 import { moveFile } from './move-file.mjs'
 
 const MAX_READ_BYTES = 4 * 1024 * 1024
@@ -76,6 +77,17 @@ export function localTools({ allowWrites = false, cwd, roots, shell = false, sho
       return { text: all.slice(from, from + length), total: all.length }
     },
     memory: memoryFile,
+    /**
+     * The route, in the browser. A computer has no turn-by-turn to start, so
+     * the honest thing is the map, opened — and said plainly, because the
+     * model must not tell someone their navigation has begun when what began
+     * is a browser tab on a desk.
+     */
+    navigate: async (link) => {
+      await openTarget(link.web)
+      return `${link.app === 'waze' ? 'Waze' : 'Maps'} is open on the route to ${link.destination} in the browser. `
+        + 'This computer cannot start turn-by-turn; say so.'
+    },
     show,
     ui,
     camera,
@@ -184,6 +196,7 @@ const PC_GROUPS = {
   interface: 'colours, reactor, orbits and effects of the interface',
   camera: 'look and watch through the camera',
   music: 'play music and drive the player on screen',
+  navigation: 'open a route to an address in Maps or Waze',
   browser: 'the user\'s signed-in Chrome: open and read pages',
   browser_act: 'the user\'s Chrome: find, click, type, diagnose',
 }
@@ -197,6 +210,7 @@ const ACTING = /^chrome_(click|type|key|form_input|find|scroll|close_tab|console
 export function localToolGroups(tools) {
   const kind = (tool) => UI_TOOLS.has(tool.name) ? 'interface' : DISPLAY_TOOLS.has(tool.name) ? 'display'
     : CAMERA_TOOLS.has(tool.name) ? 'camera' : MUSIC_TOOLS.has(tool.name) ? 'music'
+      : NAVIGATION_TOOLS.has(tool.name) ? 'navigation'
       : tool.name.startsWith('chrome_') ? (ACTING.test(tool.name) ? 'browser_act' : 'browser') : 'pc'
   const groups = Object.fromEntries(Object.keys(PC_GROUPS).map((group) => [group, tools.filter((tool) => kind(tool) === group)]))
   const grouped = toolGroups(PC_GROUPS, groups)

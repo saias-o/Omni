@@ -14,6 +14,7 @@ import { agentTurn } from '../shared/agent-loop.mjs'
 import { remoteChat } from '../shared/remote-chat.mjs'
 import { copyExclusive } from '../bridge/move-file.mjs'
 import { DISPLAY_TOOLS } from '../shared/display-tools.mjs'
+import { NAVIGATION_TOOLS } from '../shared/navigation-tools.mjs'
 import { chromeTools } from '../bridge/chrome.mjs'
 
 let dir, child, url
@@ -157,7 +158,7 @@ test('Gemma selects and uses PC tools through the bridge while inference stays o
   catalogue.updatePc({ tools: [], system: '' })
   const offline = catalogue.offer(catalogue.tools.map((tool) => ({ function: tool })), true)
   // The phone's own groups remain, so the selector stays.
-  assert.deepEqual(offline.map((s) => s.function.name), [...phone.tools.map((t) => t.name).filter((name) => !DISPLAY_TOOLS.has(name)), 'select_tools'])
+  assert.deepEqual(offline.map((s) => s.function.name), [...phone.tools.map((t) => t.name).filter((name) => !DISPLAY_TOOLS.has(name) && !NAVIGATION_TOOLS.has(name)), 'select_tools'])
 })
 
 test('PC discovery respects the chosen inference mode and the configured order', async () => {
@@ -408,7 +409,7 @@ test('a fallback with the PC gone offers only the phone, and a manual mode never
     discover: async () => { throw new Error('unreachable') },
     async *local(_messages, specs) { offered.push(...specs.map((spec) => spec.function.name)); yield { message: { content: 'ok' } } } })
   assert.equal(await agentTurn('Bonjour', { tools: catalogue.tools, system: catalogue.system, chat: model.chat }), 'ok')
-  assert.deepEqual(offered, [...phone.tools.map((tool) => tool.name).filter((name) => !DISPLAY_TOOLS.has(name)), 'select_tools'])
+  assert.deepEqual(offered, [...phone.tools.map((tool) => tool.name).filter((name) => !DISPLAY_TOOLS.has(name) && !NAVIGATION_TOOLS.has(name)), 'select_tools'])
   assert.match(catalogue.localSystem(), /Aucun outil PC disponible/)
 
   const pinned = androidChat({ inference: 'pc', catalogue: androidCatalogue(phone, pc), remote: fail, canFallback: () => false,
