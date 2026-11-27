@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'OMNI',
   webDir: 'dist',
   server: { hostname: 'omni.localhost', androidScheme: 'https' },
-  android: { backgroundColor: '#01060c' },
+  android: { backgroundColor: '#020904' },
 }
 
 export default config

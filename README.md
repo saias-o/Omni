@@ -204,7 +204,7 @@ A few things you can say:
 He drives the UI through MCP tools the bridge exposes:
 
 - `ui_theme` — accent, background, per-phase colours
-- `ui_reactor` — colour, scale, intensity, spin, and style (`ring` | `sphere` | `wire`), visibility
+- `ui_reactor` — colour, scale, intensity, spin, visibility and style (`triangle` | `ring` | `sphere` | `wire`)
 - `ui_orbit` — put images in orbit around the reactor
 - `ui_chrome` — show or hide rails, transcript, badges
 - `ui_effect` — `glitch` | `pulse` | `scan` | `shake` | `flash`
@@ -351,11 +351,9 @@ sound and the microphone switch on with your first click, touch or key. Set
 `VITE_BOOT_SEQUENCE=true` in `.env.local` for the cinematic opening instead —
 an INITIALISE screen, then the sequence below.
 
-Power-up plays a four-beat start-up (`src/ui/Boot.tsx`): an
-"INITIATING SYSTEM" status bar with a segmented progress bar and boot log; then
-concentric reticle rings resolving into "Omni"; then a suit schematic;
-then the triangular arc reactor lighting up — with a start-up sound under it
-(`public/audio/boot-music.mp3`).
+A segmented progress bar gives way to nested triangles revealing the Omni
+wordmark. Signal traces light up the outline before the green reactor takes
+over. The sequence plays `public/audio/boot-music.mp3`.
 
 ---
 

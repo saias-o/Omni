@@ -100,8 +100,7 @@ const spinFor: Record<Phase, number> = {
 /*
  * Much lower than they were. At 0.13/0.26 on a unit sphere the displacement is
  * a quarter of the radius, which is not a reactor breathing — it is a potato.
- * The reference core is a clean circle whose surface only shimmers; the drama
- * belongs to the instrument rings around it, not to the silhouette.
+ * The reactor's silhouette stays readable while the surface shimmers.
  */
 const AMP_CALM = 0.035
 const AMP_LIVE = 0.085
@@ -130,7 +129,7 @@ export type Drive = {
   spin: number
   /** Target displacement amplitude for the core surface. */
   amp: number
-  /** 0..1 power-up reveal — the ring assembles outwards from the centre. */
+  /** 0..1 power-up reveal from the centre outward. */
   open: number
   /**
    * The reactor slice of the ui state, already resolved and smoothed.
@@ -143,9 +142,9 @@ export type Drive = {
     color: THREE.Color
     scale: number
     intensity: number
-    /** Multiplier on the ring's own rotation rate. */
+    /** Multiplier on the reactor's animation rate. */
     spin: number
-    /** 0 ring, 1 sphere, 2 wire — a number because it ends up in a uniform. */
+    /** Style index passed to the fragment shader. */
     style: number
     visible: boolean
   }
@@ -169,7 +168,7 @@ function aim(tint: Tint, css: string): THREE.Color {
   return tint.color
 }
 
-const STYLE_INDEX = { ring: 0, sphere: 1, wire: 2 } as const
+const STYLE_INDEX = { triangle: 0, ring: 1, sphere: 2, wire: 3 } as const
 
 /**
  * The frame loop, driven by hand.
@@ -243,7 +242,7 @@ function Rig() {
         scale: 1,
         intensity: 1,
         spin: 1,
-        style: STYLE_INDEX.ring,
+        style: STYLE_INDEX.triangle,
         visible: true,
       },
     }),
@@ -277,12 +276,12 @@ function Rig() {
     drive.reactor.scale += (r.scale - drive.reactor.scale) * k
     drive.reactor.intensity += (r.intensity - drive.reactor.intensity) * k
     drive.reactor.spin += (r.spin - drive.reactor.spin) * k
-    drive.reactor.style = STYLE_INDEX[r.style] ?? STYLE_INDEX.ring
+    drive.reactor.style = STYLE_INDEX[r.style] ?? STYLE_INDEX.triangle
     drive.reactor.visible = r.visible
 
     drive.spin += (spinFor[phase] - drive.spin) * Math.min(1, dt * 2)
     drive.amp = phase === 'dormant' || phase === 'offline' ? AMP_CALM : AMP_LIVE
-    // Held shut until the reactor is powered on, so the ring builds itself out
+    // Held shut until the reactor is powered on, so it builds itself out
     // of the centre on the ignition click rather than simply appearing.
     drive.open = phase === 'offline' ? 0.28 : phase === 'boot' ? 0.7 : 1.6
 

@@ -23,8 +23,8 @@
   color: var(--accent);
   background: linear-gradient(
     168deg,
-    color-mix(in srgb, var(--accent) 10%, rgba(3, 10, 16, 0.93)),
-    color-mix(in srgb, var(--accent) 3%, rgba(1, 6, 11, 0.96))
+    color-mix(in srgb, var(--accent) 10%, rgba(3, 12, 6, 0.93)),
+    color-mix(in srgb, var(--accent) 3%, rgba(2, 9, 4, 0.96))
   );
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   backdrop-filter: blur(14px);
@@ -159,7 +159,7 @@
   line-height: 1.35;
   letter-spacing: 0.04em;
   text-transform: none;
-  color: #eaf9ff;
+  color: #e7ffeb;
   text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent);
   white-space: nowrap;
   overflow: hidden;

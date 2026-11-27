@@ -291,7 +291,7 @@ export function Hud() {
         {ui.chrome.brand && (
           <div className="brand">
             <span className="brand-mark">Omni</span>
-            <span className="brand-sub">Just A Rather Very Intelligent System</span>
+            <span className="brand-sub">Omniscient <strong>Self-updating Artificial Intelligence Agent System</strong></span>
           </div>
         )}
 

@@ -28,7 +28,7 @@
   letter-spacing: 0.18em;
   color: color-mix(in srgb, var(--accent) 90%, white);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  background: color-mix(in srgb, var(--accent) 10%, rgba(2, 8, 12, 0.8));
+  background: color-mix(in srgb, var(--accent) 10%, rgba(2, 10, 4, 0.8));
   backdrop-filter: blur(8px);
   pointer-events: none;
 }
@@ -56,7 +56,7 @@
   min-width: 210px;
   padding: 11px 13px 9px;
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, rgba(2, 8, 12, 0.86));
+  background: color-mix(in srgb, var(--accent) 8%, rgba(2, 10, 4, 0.86));
   backdrop-filter: blur(10px);
   pointer-events: none;
   text-transform: none;
@@ -101,22 +101,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hands-live::before { animation: none }
-}
-
-/* Spun in CSS, deliberately. Under framer this was an infinitely repeating
-   animation, and AnimatePresence will not unmount a subtree whose animations
-   never end — which left the whole ignition overlay on top of the interface
-   for the entire session, swallowing every click and every pinch. */
-.ignition-ring { animation: ignitionSpin 18s linear infinite }
-
-@keyframes ignitionSpin {
-  from { transform: rotate(0deg) }
-  to   { transform: rotate(360deg) }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .ignition-ring { animation: none }
 }
 
 /* The live camera inside a blade. Mirrored, because a person expects their own

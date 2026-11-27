@@ -6,20 +6,23 @@
   z-index: 7;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at center, #04121c 0%, #01060c 70%);
+  background: radial-gradient(ellipse at center, #071b0d 0%, #020904 70%);
   border: 0;
   cursor: pointer;
   font-family: inherit;
-  color: #4fd6ff;
+  color: #58f777;
 }
 
-.ignition-ring {
+.ignition-outline {
   position: absolute;
-  width: 240px;
-  height: 240px;
-  border: 1px solid rgba(79, 214, 255, 0.28);
-  border-top-color: rgba(79, 214, 255, 0.9);
-  border-radius: 50%;
+  width: min(320px, 85vw);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.ignition-outline path:first-child {
+  opacity: 0.28;
 }
 
 .ignition-label {
@@ -33,7 +36,7 @@
   font-size: 15px;
   letter-spacing: 0.52em;
   text-indent: 0.52em; /* balance the trailing letter-space */
-  text-shadow: 0 0 30px rgba(79, 214, 255, 0.7);
+  text-shadow: 0 0 30px rgba(88, 247, 119, 0.7);
 }
 
 .ignition-sub {
@@ -44,5 +47,5 @@
 }
 
 .ignition:hover .ignition-word {
-  text-shadow: 0 0 44px rgba(79, 214, 255, 1);
+  text-shadow: 0 0 44px rgba(88, 247, 119, 1);
 }

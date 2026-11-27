@@ -32,6 +32,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 20px;
   padding: 0 92px;
 }
 
@@ -46,16 +47,22 @@
 .brand-sub {
   display: block;
   margin-top: 5px;
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  opacity: 0.42;
+  color: #a7ccb0;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  text-wrap: balance;
 }
+
+.brand-sub strong { color: #e7ffeb; font-weight: 600; }
 
 .status {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 10px;
+  max-width: min(32%, 215px);
   /* The header is space-between, so with the wordmark hidden the status line
      would slide to the left edge on its own. Claiming the free space keeps it
      pinned right whether or not the brand is there — and with both present it
@@ -64,6 +71,7 @@
 }
 
 .dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -154,7 +162,7 @@
   padding: 7px 16px 7px 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
   border-radius: 2px;
-  background: color-mix(in srgb, var(--accent) 9%, rgba(2, 10, 12, 0.55));
+  background: color-mix(in srgb, var(--accent) 9%, rgba(3, 12, 6, 0.55));
   backdrop-filter: blur(5px);
   box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 22%, transparent);
   /* Above the panels and the log so a long tool name reads cleanly, but it is a
@@ -183,7 +191,7 @@
   max-width: min(52vw, 620px);
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #f2fbff;
+  color: #effff1;
   text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
@@ -244,7 +252,7 @@
 /*
  * His words get a plate; the user's do not.
  *
- * The log lies over four thousand drifting points and a reactor that blooms
+ * The log lies over drifting particles and a reactor that blooms
  * white at the rim, and white 14px type on that is legible only where the
  * dust happens to be thin. A glow behind the letters was the previous answer
  * and it loses to a bright background, because it is light added to light.
@@ -262,7 +270,7 @@
  * is the quieter of the two, and a box around it would undo that.
  */
 .log-omni .log-text {
-  color: #eaf9ff;
+  color: #e7ffeb;
   text-shadow: 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
   padding: 5px 12px;
   border-radius: 7px;
@@ -377,7 +385,7 @@ kbd {
 .hud-label {
   font-size: 12.5px;
   line-height: 1.35;
-  color: #e8f8ff;
+  color: #e7ffeb;
   /* Two lines then clip — a HUD row, not a paragraph. */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -411,7 +419,7 @@ kbd {
   max-height: 300px;
   object-fit: cover;
   /* Pull photographs slightly toward the interface palette so they don't
-     fight the surrounding cyan. */
+     fight the surrounding green. */
   filter: saturate(0.85) contrast(1.05);
 }
 
@@ -535,7 +543,7 @@ kbd {
   font-family: 'JetBrains Mono', monospace;
   font-size: 40px;
   line-height: 1;
-  color: #eafaff;
+  color: #e7ffeb;
   text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 65%, transparent);
 }
 
@@ -553,7 +561,7 @@ kbd {
   font-size: 12px;
   line-height: 1.55;
   opacity: 0.8;
-  color: #dff4ff;
+  color: #ddffdf;
 }
 
 .hud-grid {

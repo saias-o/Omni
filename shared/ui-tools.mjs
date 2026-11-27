@@ -72,10 +72,10 @@ const colour = (description) => ({ type: 'string', description })
 const number = (description) => ({ type: 'number', description })
 const bool = (description) => ({ type: 'boolean', description })
 const object = (properties, required = []) => ({ type: 'object', properties, required })
+const reactorStyles = ['triangle', 'ring', 'sphere', 'wire']
 
-const THEME_GUIDE = `The HUD is drawn in one colour identity that normally follows your state: cyan
-while listening, amber while thinking, violet while a tool runs, green while you
-speak. An accent overrides that everywhere, at once.
+const THEME_GUIDE = `The HUD uses different shades of green to indicate your state.
+An accent overrides that everywhere, at once.
 
 Use it when the colour MEANS something. Red because a check came back bad.
 Amber because you are waiting on something out of your control. A colour pulled
@@ -101,7 +101,8 @@ motionless and wireframed all at once is not a state, it is a mess.
 Scale below 1 lets the panels dominate; above 1.5 the reactor owns the frame.
 Intensity 0.3 reads as standby, 2 or more as strain. Spin 0 reads as powered
 down and is worth exactly one dramatic moment; 3 and up reads as effort.
-sphere is heavier and more present; wire suits diagnostics and degraded states.
+Triangle is the default. Sphere fills the centre, ring draws a circular outline,
+and wire shows the triangular linework.
 Hide it only when something else has earned the centre of the screen, and put
 it back the moment that is over.`
 
@@ -213,7 +214,7 @@ export function uiTools(ui) {
         scale: number('Size, 0.2 to 3, default 1.'),
         intensity: number('Glow, 0 to 3, default 1.'),
         spin: number('Rotation rate, 0 to 5, default 1.'),
-        style: { type: 'string', enum: ['ring', 'sphere', 'wire'] },
+        style: { type: 'string', enum: reactorStyles },
         visible: bool('false removes the reactor.'),
       }),
       async run(input) {
@@ -223,7 +224,7 @@ export function uiTools(ui) {
         put(reactor, 'scale', clamp(a.scale, 0.2, 3))
         put(reactor, 'intensity', clamp(a.intensity, 0, 3))
         put(reactor, 'spin', clamp(a.spin, 0, 5))
-        put(reactor, 'style', oneOf(a.style, ['ring', 'sphere', 'wire'], undefined))
+        put(reactor, 'style', oneOf(a.style, reactorStyles, undefined))
         put(reactor, 'visible', toBool(a.visible))
         if (!has(reactor)) return 'No change — no reactor properties were given.'
         await ui('patch', { reactor })

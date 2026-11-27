@@ -3,20 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Drive } from './Scene'
 
-/**
- * The reactor.
- *
- * The reference is the assistant's standby display in A Second Screen
- * Experience. Its central element is a full ring: a soft teal torus with a dusty, eroded
- * outer edge and a finely textured disc inside it, on near-black. There is no
- * compass, there are no gauges, and nothing is a broken arc.
- *
- * It is drawn as a single camera-facing plane with a polar fragment shader
- * rather than as geometry. Everything here is a function of radius and angle,
- * which is exactly what a shader is good at, and it means the eroded edge is
- * real per-pixel turbulence instead of a displaced mesh pretending to be a
- * ring — which is how the old build ended up with a lumpy sphere.
- */
+/** The reactor is rendered into a single camera-facing plane. */
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -92,7 +79,7 @@ const fragment = /* glsl */ `
   }
 
   /**
-   * A soft complete circle at radius r0, w wide.
+   * A soft contour at distance r0, w wide.
    *
    * Squared by multiplication rather than by pow. Eight bands are evaluated
    * per pixel and pow is a log2 and an exp2 each time, for an exponent of two;
@@ -106,29 +93,31 @@ const fragment = /* glsl */ `
 
   #define TAU 6.28318530718
 
-  void main() {
-    // The shader field is scaled up so the ring sits in the middle of the
-    // frame with dark margin around it — the reference disc, not something that
-    // fills the screen edge to edge. Angle is scale-invariant, so the erosion
-    // pattern is untouched.
-    vec2 p = (vUv * 2.0 - 1.0) * uZoom;
-    float r = length(p);
+  // The maximum projection onto the three side normals traces an upright
+  // equilateral triangle. The factor of two makes r its circumradius.
+  float triangleRadius(vec2 p) {
+    return 2.0 * max(-p.y, 0.8660254 * abs(p.x) + 0.5 * p.y);
+  }
 
-    // -- style ---------------------------------------------------------------
-    // Weights on the terms that already exist rather than three shaders or
-    // three meshes. Every k below is exactly 1.0 and the body fill is exactly
-    // 0.0 at uStyle 0, so 'ring' is the authored look untouched, term for term.
-    //
-    // 'sphere' fills the interior and lets the outline go soft, which is the
-    // whole difference between a body and a drawn circle. 'wire' does the
-    // opposite: it keeps only the things that are genuinely lines — the
-    // concentric hairlines and the polar weave — and drops the washes and the
-    // glow that were filling the space between them.
-    //
-    // Read before anything else because the early exit below needs kGlow, and
-    // because six mixes of a uniform are the cheapest lines in the shader.
-    float wSphere = clamp(1.0 - abs(uStyle - 1.0), 0.0, 1.0);
-    float wWire   = clamp(1.0 - abs(uStyle - 2.0), 0.0, 1.0);
+  float dataRain(vec2 p) {
+    vec2 grid = p * vec2(45.0, 49.0);
+    float column = floor(grid.x);
+    float seed = hash(vec2(column, 17.0)).x * 0.5 + 0.5;
+    float y = grid.y + uPhase * (7.0 + seed * 9.0);
+    float trail = fract(y / 16.0 + seed * 11.0);
+    float glyph = step(0.13, hash(vec2(column, floor(y))).y);
+    float cell = step(abs(fract(grid.x) - 0.5), 0.19) * step(fract(y), 0.54);
+    return glyph * cell * pow(trail, 4.0);
+  }
+
+  void main() {
+    // The zoom keeps a dark margin around the silhouette in any viewport.
+    vec2 p = (vUv * 2.0 - 1.0) * uZoom;
+    bool triangular = uStyle < 0.5 || uStyle > 2.5;
+    float r = triangular ? triangleRadius(p) : length(p);
+    float roughness = triangular ? 0.28 : 1.0;
+    float wSphere = clamp(1.0 - abs(uStyle - 2.0), 0.0, 1.0);
+    float wWire   = clamp(1.0 - abs(uStyle - 3.0), 0.0, 1.0);
 
     float kOutline = mix(1.0, 0.45, wSphere) * mix(1.0, 0.70, wWire);
     float kDust    = mix(1.0, 0.30, wSphere) * mix(1.0, 0.80, wWire);
@@ -162,15 +151,11 @@ const fragment = /* glsl */ `
     // continuous across the -pi/pi seam, which a plain atan lookup is not.
     vec2 ring = vec2(cos(a), sin(a));
 
-    // -- the main ring ------------------------------------------------------
-    // Its radius wanders on two scales, so the outline is never a clean
-    // geometric circle — this dusty, breathing edge is the whole character of
-    // the thing. The slow term drifts; the fine term shivers — and since that
-    // shiver is a fiftieth of the radius at its widest, it is the one term
-    // that can afford to lose a second octave as well.
+    // The outline shimmers on two scales. Restrained turbulence keeps the
+    // straight sides and corners of the triangle easy to read.
     float wob   = fbm3(ring * 2.6 + vec2(uPhase * 0.22, 0.0)) * 0.055;
     float grain = fbm2(ring * 9.0 - vec2(uPhase * 0.4, 0.0)) * 0.020;
-    float R = 0.74 + wob + grain + uLevel * 0.03;
+    float R = 0.74 + (wob + grain) * roughness + uLevel * 0.03;
 
     // Erosion: the outer boundary is eaten away in patches, so the ring reads
     // as something luminous and unstable rather than as a drawn stroke.
@@ -216,9 +201,10 @@ const fragment = /* glsl */ `
              * (sin(r * 210.0) * 0.5 + 0.5);
     float m2 = (sin(a * 60.0 - uPhase * 0.4) * 0.5 + 0.5)
              * (sin(r * 150.0 - uPhase) * 0.5 + 0.5);
-    float mesh = mix(m1, m2, 0.5);
+    float mesh = triangular ? dataRain(p) : mix(m1, m2, 0.5);
     float core = smoothstep(0.40, 0.36, r);
     float coreTex = core * (0.04 * kWash + mesh * 0.12 * kMesh) * (0.55 + uLevel * 0.9);
+    float traces = triangular ? mesh * (1.0 - smoothstep(0.49, 0.60, r)) * 0.7 * kMesh : 0.0;
     // The disc's own soft rim.
     float coreEdge = band(r, 0.385, 0.010) * (0.55 + uLevel * 0.5);
 
@@ -238,15 +224,15 @@ const fragment = /* glsl */ `
             + dust * kDust
             + radar
             + lines * kLines
-            + coreTex + pulse
+            + coreTex + pulse + traces
             + bloom * kGlow
             + bodyFill;
 
-    // The moving highlights run hot; the body of the ring keeps its hue.
+    // The moving highlights run hot while the body keeps its hue.
     vec3 col = mix(uColor, uHot,
       clamp(edge * 1.3 + radar * 0.7 + pulse * 0.5 + dust * 0.4, 0.0, 1.0));
 
-    // Radial reveal on power-up: the ring assembles from the centre outward.
+    // Power-up reveals the contours from the centre outward.
     v *= smoothstep(0.0, 0.35, uOpen - r * 0.45);
 
     // Brightness authority for the whole orb, applied last so it scales the
@@ -259,17 +245,14 @@ const fragment = /* glsl */ `
 
 /** The plane's half-width in world units. */
 const HALF = 2.7
-/** Radius, in the shader's own field units, at which the ring is drawn. */
-const RING_R = 0.74
+/** Circumradius of the reactor in shader units. */
+const REACTOR_RADIUS = 0.74
 /**
- * Ring diameter as a fraction of the SHORTER viewport dimension.
- *
- * Framing has to be driven by the viewport rather than by a constant, because
- * the plane is a fixed size in world units while the frame is not: the same
- * scale that leaves a comfortable margin on a 16:9 monitor runs the ring off
- * both edges of a portrait window.
+ * Circumscribed diameter as a fraction of the shorter viewport dimension.
+ * The triangle occupies less of its bounding circle, so give it more room.
  */
 const FIT = 0.60
+const TRIANGLE_FIT = 0.70
 
 export function Core({ drive }: { drive: Drive }) {
   const mat = useRef<THREE.ShaderMaterial>(null)
@@ -278,17 +261,15 @@ export function Core({ drive }: { drive: Drive }) {
 
   const uniforms = useMemo(
     () => ({
-      uColor: { value: new THREE.Color('#19c4c4') },
+      uColor: { value: new THREE.Color('#50e66f') },
       // Not white — a tinted highlight keeps the hue readable once bloom
       // stacks on top, instead of washing the ring out to a grey band.
-      uHot: { value: new THREE.Color('#c9fdff') },
+      uHot: { value: new THREE.Color('#caffaf') },
       uLevel: { value: 0 },
       uPhase: { value: 0 },
       uOpen: { value: 0 },
       // Field scale, recomputed every frame from the viewport — see below.
       uZoom: { value: 1.2 },
-      // Both of these are deliberately identities at their defaults: the ring
-      // renders byte for byte as it did before they existed.
       uIntensity: { value: 1 },
       uStyle: { value: 0 },
     }),
@@ -308,7 +289,8 @@ export function Core({ drive }: { drive: Drive }) {
     mesh.current.scale.setScalar(r.scale)
 
     const fit = Math.min(viewport.width, viewport.height)
-    u.uZoom.value = (RING_R * HALF) / (FIT * 0.5 * fit)
+    const fill = r.style === 0 || r.style === 3 ? TRIANGLE_FIT : FIT
+    u.uZoom.value = (REACTOR_RADIUS * HALF) / (fill * 0.5 * fit)
     u.uLevel.value += (drive.level - u.uLevel.value) * Math.min(1, dt * 8)
     // Accumulated, not derived from elapsed time scaled by level — scaling the
     // clock would rewrite all the turbulence that has already happened, and the
@@ -323,7 +305,7 @@ export function Core({ drive }: { drive: Drive }) {
 
   return (
     <mesh ref={mesh} frustumCulled={false}>
-      {/* One quad. The ring lives entirely in the fragment shader, so there is
+      {/* One quad. The reactor lives entirely in the fragment shader, so there is
           no geometry to tessellate and nothing to displace. */}
       <planeGeometry args={[5.4, 5.4]} />
       <shaderMaterial

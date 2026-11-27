@@ -39,13 +39,10 @@ export function Ignition({ onStart }: { onStart: () => void }) {
 
   return (
     <button className="ignition" onClick={onStart}>
-      {/*
-        Spun by CSS rather than framer. As a motion element with
-        `repeat: Infinity` it was one of the things keeping the exit from ever
-        finishing — AnimatePresence waits for a leaving subtree's animations,
-        and an infinite one never ends.
-      */}
-      <span className="ignition-ring" />
+      <svg className="ignition-outline" viewBox="-110 -110 220 220" aria-hidden="true">
+        <path d="M0,-100 L86.6,50 H-86.6 Z" />
+        <path d="M0,-100 L18,-69 M-18,-69 L0,-100" />
+      </svg>
       <span className="ignition-label">
         <span className="ignition-word">INITIALISE</span>
         <span className="ignition-sub">click, or clap, to power up</span>

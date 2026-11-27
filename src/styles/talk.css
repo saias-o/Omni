@@ -21,7 +21,7 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--interface) 55%, transparent);
-  background: color-mix(in srgb, var(--interface) 9%, rgba(2, 8, 12, 0.86));
+  background: color-mix(in srgb, var(--interface) 9%, rgba(2, 10, 4, 0.86));
   color: color-mix(in srgb, var(--interface) 85%, white);
   box-shadow: 0 0 26px -8px var(--interface);
   cursor: pointer;
@@ -33,7 +33,7 @@
 .talk:active { transform: scale(0.94); }
 
 .talk-live {
-  background: color-mix(in srgb, var(--interface) 26%, rgba(2, 8, 12, 0.86));
+  background: color-mix(in srgb, var(--interface) 26%, rgba(2, 10, 4, 0.86));
   box-shadow:
     0 0 0 6px color-mix(in srgb, var(--interface) 12%, transparent),
     0 0 34px -4px var(--interface);
@@ -78,13 +78,13 @@
     gap: 14px;
   }
   .brand-mark { font-size: 14px; letter-spacing: 0.3em; white-space: nowrap; }
-  .brand-sub { display: none; }
-  .status { font-size: 9px; text-align: right; }
+  .brand-sub { font-size: 10px; }
+  .status { max-width: 42%; font-size: 9px; text-align: right; }
 
   /* The rails flank the reactor on a wide screen; here they would sit on it. */
   .rail { display: none; }
 
-  .tool-badge { top: calc(64px + env(safe-area-inset-top, 0px)); }
+  .tool-badge { top: calc(96px + env(safe-area-inset-top, 0px)); }
   .tool-name { max-width: 78vw; }
 
   .log { width: 88vw; gap: 10px; }

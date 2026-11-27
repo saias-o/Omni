@@ -8,7 +8,7 @@ import type { Drive } from './Scene'
  * pushed outward by loudness, so the whole cloud expands when OMNI speaks.
  */
 
-const COUNT = 4000
+const COUNT = 1400
 
 const vertex = /* glsl */ `
   uniform float uTime;
@@ -43,7 +43,7 @@ const vertex = /* glsl */ `
     // of the cloud at alpha zero while still shading and rasterising every one
     // of those points.
     vAlpha = smoothstep(-11.5, -2.5, mv.z)
-           * (0.30 + uLevel * 0.35)
+           * (0.17 + uLevel * 0.28)
            * (1.0 - aRadius * 0.55);
 
     // Perspective-correct sizing. The constant is tuned for the default 6-unit
@@ -96,8 +96,8 @@ export function Particles({ drive }: { drive: Drive }) {
     () => ({
       uTime: { value: 0 },
       uLevel: { value: 0 },
-      uSize: { value: 3.4 },
-      uColor: { value: new THREE.Color('#00e5ff') },
+      uSize: { value: 1.9 },
+      uColor: { value: new THREE.Color('#58f777') },
       uIntensity: { value: 1 },
     }),
     [],

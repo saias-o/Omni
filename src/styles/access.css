@@ -12,8 +12,8 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(ellipse at center, #04121c 0%, #01060c 70%);
-  color: #4fd6ff;
+  background: radial-gradient(ellipse at center, #071b0d 0%, #020904 70%);
+  color: #58f777;
   text-transform: uppercase;
 }
 
@@ -31,7 +31,7 @@
   font-weight: 600;
   letter-spacing: 0.42em;
   text-indent: 0.42em;
-  text-shadow: 0 0 26px rgba(79, 214, 255, 0.7);
+  text-shadow: 0 0 26px rgba(88, 247, 119, 0.7);
 }
 
 .access-title {
@@ -45,17 +45,17 @@
   font-size: 13px;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: #cfe9ee;
+  color: #cde9d2;
   opacity: 0.8;
 }
 
 .access-input {
   width: 100%;
   padding: 14px 10px;
-  background: rgba(79, 214, 255, 0.05);
-  border: 1px solid rgba(79, 214, 255, 0.35);
+  background: rgba(88, 247, 119, 0.05);
+  border: 1px solid rgba(88, 247, 119, 0.35);
   border-radius: 2px;
-  color: #eafcff;
+  color: #e7ffeb;
   font-family: 'JetBrains Mono', monospace;
   /* 16px is the floor below which iOS zooms the page on focus. */
   font-size: 22px;
@@ -65,19 +65,19 @@
   text-transform: uppercase;
   outline: none;
 }
-.access-input::placeholder { color: rgba(79, 214, 255, 0.22); }
+.access-input::placeholder { color: rgba(88, 247, 119, 0.22); }
 .access-input:focus {
-  border-color: rgba(79, 214, 255, 0.9);
-  box-shadow: 0 0 24px -6px rgba(79, 214, 255, 0.7);
+  border-color: rgba(88, 247, 119, 0.9);
+  box-shadow: 0 0 24px -6px rgba(88, 247, 119, 0.7);
 }
 
 .access-go {
   width: 100%;
   padding: 14px 10px;
-  background: rgba(79, 214, 255, 0.12);
-  border: 1px solid rgba(79, 214, 255, 0.6);
+  background: rgba(88, 247, 119, 0.12);
+  border: 1px solid rgba(88, 247, 119, 0.6);
   border-radius: 2px;
-  color: #eafcff;
+  color: #e7ffeb;
   font: inherit;
   font-size: 12px;
   letter-spacing: 0.3em;

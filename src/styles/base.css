@@ -1,9 +1,8 @@
 :root {
-  /* The interface cyan. `--accent` is re-declared per phase and per panel;
-     this one stays put and is what anything neutral pins itself to. */
-  --interface: #00e5ff;
+  /* Shared green for surfaces without a phase-specific accent. */
+  --interface: #58f777;
   --accent: var(--interface);
-  --bg: #01060c;
+  --bg: #020904;
   font-family: 'Chakra Petch', system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -21,7 +20,7 @@ body,
   overflow: hidden;
 }
 
-/* Faint scanlines + radial falloff so the 3D never sits on flat black. */
+/* Keep the grid subdued behind the reactor and conversation. */
 body::after {
   content: '';
   position: fixed;
@@ -30,10 +29,11 @@ body::after {
   z-index: 5;
   background:
     radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(88, 247, 119, 0.025) 39px 40px),
     repeating-linear-gradient(
       0deg,
-      rgba(0, 229, 255, 0.028) 0px,
-      rgba(0, 229, 255, 0.028) 1px,
+      rgba(88, 247, 119, 0.028) 0px,
+      rgba(88, 247, 119, 0.028) 1px,
       transparent 1px,
       transparent 3px
     );

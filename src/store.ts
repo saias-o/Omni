@@ -158,7 +158,7 @@ export type UiState = {
     intensity: number
     /** Rotation-rate multiplier. 0 .. 5, default 1. */
     spin: number
-    style: 'ring' | 'sphere' | 'wire'
+    style: 'triangle' | 'ring' | 'sphere' | 'wire'
     visible: boolean
   }
   orbits: OrbitObject[]
@@ -174,7 +174,7 @@ export type UiState = {
 
 export const UI_DEFAULTS: UiState = {
   accent: null, background: null, palette: {},
-  reactor: { color: null, scale: 1, intensity: 1, spin: 1, style: 'ring', visible: true },
+  reactor: { color: null, scale: 1, intensity: 1, spin: 1, style: 'triangle', visible: true },
   orbits: [],
   chrome: { systems: true, transcript: true, toolBadge: true, suggestions: true, brand: true },
   effect: null,
@@ -457,14 +457,14 @@ export const useStore = create<State>((set) => ({
 
 /** Colour identity per phase — shared by the 3D scene and the 2D HUD. */
 export const phaseColor: Record<Phase, string> = {
-  offline: '#0d4a4a',
-  boot: '#17b3b3',
-  dormant: '#12908f',
-  waking: '#5cf2ef',
-  listening: '#19d8d2',
-  thinking: '#f0a93c',
-  tooling: '#a97bff',
-  speaking: '#3ef2a8',
+  offline: '#2f9950',
+  boot: '#54ee71',
+  dormant: '#50e66f',
+  waking: '#a6ff63',
+  listening: '#55ff90',
+  thinking: '#b8ff6a',
+  tooling: '#85ee52',
+  speaking: '#a8ff9a',
 }
 
 /**
