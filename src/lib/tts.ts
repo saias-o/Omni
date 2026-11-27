@@ -1,4 +1,4 @@
-import { isAndroid, JarvisSpeech } from './android'
+import { isAndroid, OmniSpeech } from './android'
 import { bridgeFetch } from './bridgeAuth'
 import {
   env,
@@ -23,7 +23,7 @@ import { detect, spoken, tagFor, type Lang } from './language'
  * conversation that gap is much more noticeable than the timbre.
  *
  * Either way, text is cut at sentence boundaries as it streams in and spoken a
- * sentence at a time, so JARVIS starts talking while Claude is still writing.
+ * sentence at a time, so OMNI starts talking while Claude is still writing.
  *
  * The queue is an explicit array with a single pump rather than a promise
  * chain. A chain cannot be cut: cancelling mid-sentence left the chain's tail
@@ -151,7 +151,7 @@ export function speakingNow(): string {
 const SENTENCE_END = /([.!?]["'')\]”’]?\s)|(\n\n)/
 
 /** Full stops that are not sentence ends. Cutting on these puts an audible
- *  gap inside "Mr. Stark" and reads as a stutter. */
+ *  gap inside "Dr. Martin" and reads as a stutter. */
 const ABBREVIATION =
   /(?:^|\s)(mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|e\.g|i\.e|approx|inc|ltd|co|no|vol|fig|dept|est|min|max|hr|hrs|a\.m|p\.m|u\.s|u\.k|no)\.$/i
 
@@ -166,7 +166,7 @@ const MAX_UNSPOKEN = 220
 // Voice selection
 // ---------------------------------------------------------------------------
 
-const VOICE_PREF_KEY = 'jarvis.voice'
+const VOICE_PREF_KEY = 'omni.voice'
 
 /**
  * Rank installed voices by how close they are to the character: a British
@@ -370,7 +370,7 @@ function outputContext(): AudioContext | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Nudge the delivery toward JARVIS's cadence.
+ * Nudge the delivery toward OMNI's cadence.
  *
  * speechSynthesis ignores SSML, so punctuation is the only prosody control
  * available — the engine pauses on commas and full stops. Making sure the
@@ -521,7 +521,7 @@ export function createSpeaker(): Speaker {
         nativeBroken = true
         diag.nativeBroken = true
         diag.engine = 'elevenlabs'
-        console.warn('[jarvis] system voice is not producing sound — using the bridge speech proxy from here on')
+        console.warn('[omni] system voice is not producing sound — using the bridge speech proxy from here on')
       }
       const rescue = await fetchCloudAudio(item.text).catch(() => null)
       if (rescue && !cancelled) {
@@ -540,7 +540,7 @@ export function createSpeaker(): Speaker {
     const lang = detect(text) ?? spoken()
     if (isAndroid) {
       diag.spoken++; diag.voice = 'Android'; diag.lastText = text.slice(0, 60)
-      const result = await JarvisSpeech.speak({ text, lang: tagFor(lang) })
+      const result = await OmniSpeech.speak({ text, lang: tagFor(lang) })
       if (result.completed) diag.started++
       return result.completed
     }
@@ -564,7 +564,7 @@ export function createSpeaker(): Speaker {
         if (cancelled) return
         diag.lastError = code
         diag.failures++
-        console.error(`[jarvis] speech failed (${code}) on voice "${utterance.voice?.name ?? 'default'}"`)
+        console.error(`[omni] speech failed (${code}) on voice "${utterance.voice?.name ?? 'default'}"`)
       },
     })
     // The envelope is visual only. Audio runs to completion without the old
@@ -675,7 +675,7 @@ export function createSpeaker(): Speaker {
         if (!m) break
         const cut = m.index + m[0].length
         const candidate = buffer.slice(0, cut)
-        // "Mr. Stark" is not two sentences. Leave the text in the buffer and
+        // "Dr. Martin" is not two sentences. Leave the text in the buffer and
         // wait for a boundary that actually ends something.
         if (ABBREVIATION.test(candidate.trimEnd())) {
           const rest = buffer.slice(cut)
@@ -721,7 +721,7 @@ export function createSpeaker(): Speaker {
 
       // Only this speaker's active native utterance may be cancelled. The
       // controller also settles its promise if the browser emits no event.
-      if (isAndroid) void JarvisSpeech.stopSpeaking()
+      if (isAndroid) void OmniSpeech.stopSpeaking()
       nativeSpeech?.cancel()
       if (currentAudio) {
         currentAudio.pause()

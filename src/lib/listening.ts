@@ -32,7 +32,7 @@ export function createListening(
           await analyser?.()
         } catch {
           console.warn(
-            '[jarvis] no microphone stream — the reactor will not pulse with your ' +
+            '[omni] no microphone stream — the reactor will not pulse with your ' +
               'voice. Speech recognition is unaffected.',
           )
         }

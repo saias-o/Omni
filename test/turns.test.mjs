@@ -40,7 +40,7 @@ function harness() {
     music: { working() {}, duck() {} },
     forTool: (name) => `using ${name}`,
     attention: () => 'Yes?',
-    withoutVocative: (text) => text.replace(/^jarvis[, ]*/i, ''),
+    withoutVocative: (text) => text.replace(/^omni[, ]*/i, ''),
     newId: () => `id${seen.turns.length}`,
     timers: { set: (fn, ms) => { seen.timers.set(++timer, { fn, ms }); return timer }, clear: (id) => seen.timers.delete(id) },
   })
@@ -63,9 +63,9 @@ test('an answer is spoken, kept in history, and leaves the mic open for a follow
   await settle()
   assert.equal(state.phase, 'listening')
   assert.deepEqual([...seen.timers.values()].map((t) => t.ms), [FOLLOW_UP_MS])
-  assert.deepEqual(seen.turns.map((t) => [t.role, t.text]), [['user', 'what time is it'], ['jarvis', 'Nine o’clock.']])
+  assert.deepEqual(seen.turns.map((t) => [t.role, t.text]), [['user', 'what time is it'], ['omni', 'Nine o’clock.']])
 
-  turns.onUtterance('Jarvis, and tomorrow?')
+  turns.onUtterance('Omni, and tomorrow?')
   assert.equal(asks[1].said, 'and tomorrow?')
   assert.deepEqual(asks[1].history.map((m) => m.content), ['what time is it', 'Nine o’clock.'])
 })

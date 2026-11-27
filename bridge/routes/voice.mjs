@@ -25,7 +25,7 @@ export function elevenKey() {
   }
 }
 
-const VOICE_ID = process.env.JARVIS_VOICE_ID ?? 'JBFqnCBsd6RMkjVDRZzb'
+const VOICE_ID = process.env.OMNI_VOICE_ID ?? 'JBFqnCBsd6RMkjVDRZzb'
 
 export function voiceRoutes() {
   return async (req, res, cors) => {

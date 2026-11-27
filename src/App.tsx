@@ -162,8 +162,8 @@ export default function App() {
     }
 
     // Pull the neural voice down during the boot sequence so the first
-    // "Hey Jarvis" isn't waiting on an 86MB download. Deliberately not awaited
-    // — if it's slow, JARVIS comes up on the system voice and swaps over the
+    // "Hey Omni" isn't waiting on an 86MB download. Deliberately not awaited
+    // — if it's slow, OMNI comes up on the system voice and swaps over the
     // moment the model is ready.
     if (TTS_ENGINE === 'kokoro') {
       void kokoro.load()
@@ -238,7 +238,7 @@ export default function App() {
       // The guard must not outlive a failed boot: reset it and put the button
       // back so the user can simply press it again.
       booting.current = false
-      console.error('[jarvis] power-up failed:', err)
+      console.error('[omni] power-up failed:', err)
       useStore.getState().setPhase('offline')
       useStore
         .getState()
@@ -296,7 +296,7 @@ export default function App() {
 
     let raf = 0
     const pump = () => {
-      // While speaking, follow JARVIS's own output rather than the mic, so the
+      // While speaking, follow OMNI's own output rather than the mic, so the
       // orb lip-syncs instead of reacting to room noise.
       useStore.getState().setLevel(turns.level() ?? micLevel())
       raf = requestAnimationFrame(pump)

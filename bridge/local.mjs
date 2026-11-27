@@ -3,7 +3,7 @@
  *
  * It talks to Ollama (https://ollama.com), which runs open models behind a
  * local HTTP API. The default is `gemma4:e2b` — small enough for a laptop with
- * no graphics card worth the name — and JARVIS_LOCAL_MODEL names anything
+ * no graphics card worth the name — and OMNI_LOCAL_MODEL names anything
  * larger the machine can carry.
  *
  * This is deliberately NOT Claude Code pointed at another endpoint. Ollama can
@@ -30,17 +30,17 @@ export function localConfig(env = process.env) {
      * Where to look for the model, in order. More than one lets a weak machine
      * borrow a stronger one's Ollama over the tailnet when its own is absent.
      */
-    urls: (env.JARVIS_LOCAL_URL?.trim() || 'http://127.0.0.1:11434')
+    urls: (env.OMNI_LOCAL_URL?.trim() || 'http://127.0.0.1:11434')
       .split(',')
       .map((s) => s.trim().replace(/\/+$/, ''))
       .filter(Boolean),
-    model: env.JARVIS_LOCAL_MODEL?.trim() || 'gemma4:e2b',
+    model: env.OMNI_LOCAL_MODEL?.trim() || 'gemma4:e2b',
     /**
      * Ollama's own default context is 4,096 tokens, which the prompt and one
      * file excerpt already fill. 8,192 leaves room for a conversation and
      * still fits in the memory a small machine has to spare.
      */
-    ctx: clamp(Number(env.JARVIS_LOCAL_CTX) || 8192, 2048, 131_072),
+    ctx: clamp(Number(env.OMNI_LOCAL_CTX) || 8192, 2048, 131_072),
     /**
      * How long Ollama keeps the model loaded after an answer.
      *
@@ -53,18 +53,18 @@ export function localConfig(env = process.env) {
      * Five is still longer than any pause in a conversation, so an outage
      * that lasts a while is answered by a model that is already warm; it is
      * the silence afterwards that now gives the memory back. Raise it on a
-     * machine with room to spare, or when JARVIS_BRAIN=local makes this the
+     * machine with room to spare, or when OMNI_BRAIN=local makes this the
      * brain rather than the understudy.
      */
-    keepAlive: env.JARVIS_LOCAL_KEEP_ALIVE?.trim() || '5m',
+    keepAlive: env.OMNI_LOCAL_KEEP_ALIVE?.trim() || '5m',
     /**
      * Whether the model may reason before answering. Off by default: on a CPU a
      * reasoning Gemma spends 50 to 160 tokens thinking before a one-line answer
      * (a minute or more on a small machine), and with the tool groups it calls
-     * its tools without it. JARVIS_LOCAL_THINK=1 trades that time for more
+     * its tools without it. OMNI_LOCAL_THINK=1 trades that time for more
      * careful arguments.
      */
-    think: /^(1|true|on|yes)$/i.test(env.JARVIS_LOCAL_THINK?.trim() ?? ''),
+    think: /^(1|true|on|yes)$/i.test(env.OMNI_LOCAL_THINK?.trim() ?? ''),
   }
 }
 
@@ -184,7 +184,7 @@ export function createLocal(config = localConfig(), { fetchImpl = fetch, now = D
    * @param {string} text
    * @param {object} opts
    * @param {string} opts.system
-   * @param {{user:string, jarvis:string}[]} [opts.history]  Earlier exchanges, oldest first.
+   * @param {{user:string, omni:string}[]} [opts.history]  Earlier exchanges, oldest first.
    * @param {{name:string, description:string, parameters:object, run:Function}[]} [opts.tools]
    * @param {string[]} [opts.images]   Base64 images that came with the question.
    * @param {AbortSignal} [opts.signal]

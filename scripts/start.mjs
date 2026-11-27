@@ -1,15 +1,15 @@
 /**
- * One command to run JARVIS: the bridge (brain) and the Vite dev server (face)
+ * One command to run OMNI: the bridge (brain) and the Vite dev server (face)
  * together, so a student types `npm start` and nothing else.
  *
  * Two long-running processes normally mean two terminals. This launcher spawns
  * both as children, tags their output so you can tell them apart, and shuts
  * them down together on Ctrl-C — no extra dependency, just Node.
  *
- * Pass --writes to allow JARVIS to take real actions (drive the phone, the
+ * Pass --writes to allow OMNI to take real actions (drive the phone, the
  * browser, send things): `npm start -- --writes`.
  *
- * Pass --remote to make the same JARVIS reachable from your phone as well
+ * Pass --remote to make the same OMNI reachable from your phone as well
  * (`npm run remote`). See scripts/remote.mjs for what that does and does not
  * expose.
  */
@@ -50,7 +50,7 @@ function vendorWasm() {
 }
 
 /**
- * Bridge settings (JARVIS_MODEL, JARVIS_EFFORT …) can live in .env.local next
+ * Bridge settings (OMNI_MODEL, OMNI_EFFORT …) can live in .env.local next
  * to the frontend's, instead of being set in the shell before every start.
  * Anything already in the environment wins, so a one-off override still works.
  */
@@ -117,9 +117,9 @@ process.on('SIGTERM', () => shutdown(0))
  * without widening what the bridge trusts by default.
  */
 const port = process.env.PORT
-const bridgeEnv = writes ? { JARVIS_ALLOW_WRITES: '1' } : {}
+const bridgeEnv = writes ? { OMNI_ALLOW_WRITES: '1' } : {}
 if (port) {
-  bridgeEnv.JARVIS_ALLOWED_ORIGINS = `http://localhost:${port},http://127.0.0.1:${port}`
+  bridgeEnv.OMNI_ALLOWED_ORIGINS = `http://localhost:${port},http://127.0.0.1:${port}`
   console.log(`  serving the face on port ${port}; the bridge will accept it.\n`)
 }
 
@@ -128,7 +128,7 @@ vendorWasm()
 /**
  * Remote access. Everything that can fail does so here, before either half
  * has started, so a missing Tailscale is one clear message rather than a
- * JARVIS that runs fine and cannot be reached.
+ * OMNI that runs fine and cannot be reached.
  */
 let remoteBanner = ''
 if (process.argv.includes('--remote-off')) {
@@ -150,10 +150,10 @@ if (process.argv.includes('--remote')) {
   const published = remote.publish()
   if (!published.ok) stop(published.problem.replace(/\n/g, '\n    '))
 
-  bridgeEnv.JARVIS_REMOTE_PORT = String(remote.REMOTE_PORT)
-  bridgeEnv.JARVIS_REMOTE_HOSTS = net.name
+  bridgeEnv.OMNI_REMOTE_PORT = String(remote.REMOTE_PORT)
+  bridgeEnv.OMNI_REMOTE_HOSTS = net.name
   // Only requests the tailnet attributes to this machine's own account.
-  bridgeEnv.JARVIS_REMOTE_USERS = process.env.JARVIS_REMOTE_USERS ?? net.login
+  bridgeEnv.OMNI_REMOTE_USERS = process.env.OMNI_REMOTE_USERS ?? net.login
 
   // Killed with the rest on the way out; it also leaves on its own if this
   // process dies without getting the chance.
@@ -162,30 +162,32 @@ if (process.argv.includes('--remote')) {
     if (awake) children.push(awake)
   }
 
-  // JARVIS_REMOTE_CODE=off: the Tailscale account is the only key, so there is
+  // OMNI_REMOTE_CODE=off: the Tailscale account is the only key, so there is
   // no code to print — and none is created.
   const noCode = ['off', '0', 'false', 'no'].includes(
-    (process.env.JARVIS_REMOTE_CODE ?? '').trim().toLowerCase(),
+    (process.env.OMNI_REMOTE_CODE ?? '').trim().toLowerCase(),
   )
   remoteBanner =
     `\n  On your phone, with Tailscale switched on:  https://${net.name}\n` +
     (noCode
       ? '  No access code: any device signed in to your Tailscale account gets in.\n'
       : `  Access code, asked once per device:         ${prettyCode(loadSecrets().code)}\n`) +
-    '  This computer is kept awake while JARVIS runs (--allow-sleep to opt out).\n'
+    '  This computer is kept awake while OMNI runs (--allow-sleep to opt out).\n'
 }
 
 const localRuntime = await startLocalRuntime()
 if (localRuntime) children.push(localRuntime)
 
-console.log('\nJ.A.R.V.I.S. starting — the brain and the face.\n')
-run('bridge', 'node', ['bridge/server.mjs'], '36', bridgeEnv)
+console.log('\nOmni starting — the brain and the face.\n')
+run('bridge', process.execPath, ['bridge/server.mjs'], '36', bridgeEnv)
 // npm is a shell script on most systems; call the vite binary directly so we do
 // not need shell:true (which would break the argument handling above).
-run('face', process.execPath, ['node_modules/vite/bin/vite.js'], '35', {})
+const viteArgs = ['node_modules/vite/bin/vite.js']
+if (process.argv.includes('--open')) viteArgs.push('--open')
+run('face', process.execPath, viteArgs, '35', {})
 
 console.log(
   '\nWhen it says the dev server is ready, open the URL it prints in Chrome,\n' +
-    'click once, and say "Hey Jarvis" or type to him. Ctrl-C stops everything.\n' +
+    'click once, and say "Hey Omni" or type to him. Ctrl-C stops everything.\n' +
     remoteBanner,
 )

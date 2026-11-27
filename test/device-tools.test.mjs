@@ -18,7 +18,7 @@ import { htmlToText, webImage, webTools } from '../shared/web-tools.mjs'
 import { localTools } from '../bridge/local-tools.mjs'
 
 const phoneFiles = (run = async () => ({ result: '[]' })) => ({
-  status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.jarvis.app/files/inbox', granted: true }),
+  status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.omni.app/files/inbox', granted: true }),
   readMemory: async () => ({ text: '' }),
   run,
 })
@@ -43,7 +43,7 @@ const DDG = `<div class="result results_links"><h2 class="result__title">
 <div class="result results_links"><a class="result__a" href="https://second.example/page">Second</a></div>`
 
 test('the phone and the PC offer the same tools, from the same definitions', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-catalogue-'))
+  const dir = mkdtempSync(join(tmpdir(), 'omni-catalogue-'))
   try {
     const phone = await androidTools(phoneFiles(), { show: () => {}, ui: () => {}, http: async () => ({}) })
     const pc = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {} })

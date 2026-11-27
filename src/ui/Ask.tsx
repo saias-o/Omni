@@ -87,7 +87,7 @@ export function Ask({ onSend }: { onSend: (text: string) => void }) {
             className="ask-attach"
             type="button"
             onClick={() => picker.current?.click()}
-            aria-label={IS_FRENCH ? 'Donner un fichier à Jarvis' : 'Give Jarvis a file'}
+            aria-label={IS_FRENCH ? 'Donner un fichier à Omni' : 'Give Omni a file'}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 11.5 12 18.5a4.2 4.2 0 0 1-6-6l7.5-7.5a2.8 2.8 0 0 1 4 4L10 16.5a1.4 1.4 0 0 1-2-2l6.5-6.5" />
@@ -100,8 +100,8 @@ export function Ask({ onSend }: { onSend: (text: string) => void }) {
         className="ask-input"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={IS_FRENCH ? 'Écrire à Jarvis…' : 'Message Jarvis…'}
-        aria-label={IS_FRENCH ? 'Message pour Jarvis' : 'Message for Jarvis'}
+        placeholder={IS_FRENCH ? 'Écrire à Omni…' : 'Message Omni…'}
+        aria-label={IS_FRENCH ? 'Message pour Omni' : 'Message for Omni'}
         autoComplete="off"
         enterKeyHint="send"
         maxLength={2000}

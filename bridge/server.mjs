@@ -1,5 +1,5 @@
 /**
- * JARVIS local bridge.
+ * OMNI local bridge.
  *
  * Runs the Claude Agent SDK — Claude Code as a library — and exposes one turn
  * of conversation over a WebSocket. The browser stays the face and the voice;
@@ -44,7 +44,7 @@ import {
   fileRoots,
 } from './policy.mjs'
 
-const PORT = Number(process.env.JARVIS_BRIDGE_PORT ?? 8787)
+const PORT = Number(process.env.OMNI_BRIDGE_PORT ?? 8787)
 
 /**
  * Which interface to listen on. Loopback, unless you say otherwise.
@@ -62,34 +62,34 @@ const PORT = Number(process.env.JARVIS_BRIDGE_PORT ?? 8787)
  */
 // Blank counts as unset: listen(PORT, '') binds every interface, which is the
 // one outcome this default exists to prevent.
-const HOST = process.env.JARVIS_BRIDGE_HOST?.trim() || '127.0.0.1'
+const HOST = process.env.OMNI_BRIDGE_HOST?.trim() || '127.0.0.1'
 
 /**
  * Remote access — a phone, or any second device — on a port of its own.
  *
- * Off unless JARVIS_REMOTE_PORT is set (`npm run remote` sets it). The port
+ * Off unless OMNI_REMOTE_PORT is set (`npm run remote` sets it). The port
  * above keeps its rules exactly as they are; this one always listens on
  * loopback, serves the built interface, and refuses everything that does not
  * carry the access cookie. Something else carries it off the machine, and
- * JARVIS_REMOTE_HOSTS names what that something calls it. See remote.mjs.
+ * OMNI_REMOTE_HOSTS names what that something calls it. See remote.mjs.
  */
-const REMOTE_PORT = process.env.JARVIS_REMOTE_PORT?.trim()
-  ? Number(process.env.JARVIS_REMOTE_PORT)
+const REMOTE_PORT = process.env.OMNI_REMOTE_PORT?.trim()
+  ? Number(process.env.OMNI_REMOTE_PORT)
   : null
 const REMOTE =
   REMOTE_PORT === null
     ? null
     : createRemote({
-        hosts: (process.env.JARVIS_REMOTE_HOSTS ?? '').split(','),
+        hosts: (process.env.OMNI_REMOTE_HOSTS ?? '').split(','),
         // The access code is on unless switched off by name; a typo must not
         // be what removes a lock.
         requireCode: !['off', '0', 'false', 'no'].includes(
-          (process.env.JARVIS_REMOTE_CODE ?? '').trim().toLowerCase(),
+          (process.env.OMNI_REMOTE_CODE ?? '').trim().toLowerCase(),
         ),
-        users: (process.env.JARVIS_REMOTE_USERS ?? '').split(','),
-        origins: (process.env.JARVIS_REMOTE_ORIGINS ?? '').split(','),
+        users: (process.env.OMNI_REMOTE_USERS ?? '').split(','),
+        origins: (process.env.OMNI_REMOTE_ORIGINS ?? '').split(','),
         faceDir:
-          process.env.JARVIS_FACE_DIR?.trim() ||
+          process.env.OMNI_FACE_DIR?.trim() ||
           fileURLToPath(new URL('../dist', import.meta.url)),
       })
 
@@ -100,7 +100,7 @@ const REMOTE =
  * its own error to the browser.
  */
 process.on('unhandledRejection', (err) => {
-  console.error('[jarvis] unhandled rejection:', err)
+  console.error('[omni] unhandled rejection:', err)
 })
 
 /**
@@ -116,15 +116,15 @@ process.on('unhandledRejection', (err) => {
  *
  * A missing Origin means a non-browser client — curl, a script, a native app.
  * That is also exactly what local malware looks like, so it is refused on the
- * socket unless JARVIS_ALLOW_NO_ORIGIN=1 says otherwise.
+ * socket unless OMNI_ALLOW_NO_ORIGIN=1 says otherwise.
  */
 const EXTRA_ORIGINS = new Set(
-  (process.env.JARVIS_ALLOWED_ORIGINS ?? '')
+  (process.env.OMNI_ALLOWED_ORIGINS ?? '')
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
 )
-const ALLOW_NO_ORIGIN = process.env.JARVIS_ALLOW_NO_ORIGIN === '1'
+const ALLOW_NO_ORIGIN = process.env.OMNI_ALLOW_NO_ORIGIN === '1'
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
@@ -132,7 +132,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
  * Vite takes the next free port when 5173 is busy and `vite preview` starts at
  * 4173, so the dev ranges are allowed rather than two exact numbers. Anything
  * else — including localhost on a port some other app is serving — has to be
- * named in JARVIS_ALLOWED_ORIGINS.
+ * named in OMNI_ALLOWED_ORIGINS.
  */
 const isDevPort = (port) =>
   (port >= 5173 && port <= 5199) || (port >= 4173 && port <= 4199)
@@ -162,11 +162,11 @@ function originAllowed(origin) {
  * is talking to. So anything addressed to a name other than loopback is
  * refused before it is routed.
  *
- * JARVIS_ALLOWED_HOSTS names extra hostnames, for anyone who deliberately
+ * OMNI_ALLOWED_HOSTS names extra hostnames, for anyone who deliberately
  * serves the bridge under another name.
  */
 const EXTRA_HOSTS = new Set(
-  (process.env.JARVIS_ALLOWED_HOSTS ?? '')
+  (process.env.OMNI_ALLOWED_HOSTS ?? '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
@@ -188,34 +188,34 @@ function hostAllowed(host) {
  * click and the model can't pause for one. So the bridge decides.
  *
  * Read-only and generative tools run freely. Anything that writes to disk,
- * runs a shell, or changes the world waits for JARVIS_ALLOW_WRITES=1 (or the
+ * runs a shell, or changes the world waits for OMNI_ALLOW_WRITES=1 (or the
  * --writes flag, which `npm run bridge:writes` passes — a flag works in every
  * shell, where an inline env assignment does not run on Windows). Start
  * without it, and turn it on once you trust what you're demoing.
  */
 const ALLOW_WRITES =
-  process.env.JARVIS_ALLOW_WRITES === '1' || process.argv.includes('--writes')
+  process.env.OMNI_ALLOW_WRITES === '1' || process.argv.includes('--writes')
 
 /**
  * Built-in capabilities to leave out entirely: `browser` (the user's own
  * Chrome), `camera`, `interface` (the ui_* tools). A capability left out is
  * not merely denied — its tools never reach the model, which also saves their
  * schemas on every turn (about 3,100, 1,400 and 4,800 input tokens
- * respectively). The display itself is always on; it is how JARVIS shows
+ * respectively). The display itself is always on; it is how OMNI shows
  * anything.
  */
 const DISABLED = new Set(
-  (process.env.JARVIS_DISABLE ?? '')
+  (process.env.OMNI_DISABLE ?? '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
 )
 
 /**
- * The orchestrator model. Override with JARVIS_MODEL to trade quality for pace
+ * The orchestrator model. Override with OMNI_MODEL to trade quality for pace
  * — claude-sonnet-5 is noticeably snappier on camera if Opus feels slow.
  */
-const MODEL = process.env.JARVIS_MODEL ?? 'claude-opus-5'
+const MODEL = process.env.OMNI_MODEL ?? 'claude-opus-5'
 
 /**
  * How hard the model thinks before answering.
@@ -232,21 +232,21 @@ const MODEL = process.env.JARVIS_MODEL ?? 'claude-opus-5'
  * matters more than pace; drop back to 'low' when filming and every second of
  * dead air shows.
  */
-const EFFORT = process.env.JARVIS_EFFORT ?? 'high'
+const EFFORT = process.env.OMNI_EFFORT ?? 'high'
 
 /**
  * The second brain, and when it answers.
  *
  * Claude Code is the brain; a small model on this machine (Ollama, see
  * local.mjs) stands in when Claude cannot answer — no network, a usage limit,
- * a lapsed login, the service itself down. JARVIS_BRAIN picks the rule:
+ * a lapsed login, the service itself down. OMNI_BRAIN picks the rule:
  * `auto` (the default) falls back and comes back by itself, `claude` never
  * falls back, `local` never leaves the machine. With no Ollama installed
  * `auto` behaves exactly as the bridge always has.
  */
-const BRAIN_MODE = brainMode(process.env.JARVIS_BRAIN)
+const BRAIN_MODE = brainMode(process.env.OMNI_BRAIN)
 const LOCAL = createLocal(localConfig())
-const LOCAL_SHELL = process.env.JARVIS_LOCAL_SHELL !== '0'
+const LOCAL_SHELL = process.env.OMNI_LOCAL_SHELL !== '0'
 const CLAUDE_HEALTH = createHealth()
 const claudeReachable = createProbe()
 /** When the usage limit lifts, as last reported by the API. */
@@ -288,11 +288,11 @@ function configuredServers() {
 }
 
 /**
- * Which of those JARVIS actually gets.
+ * Which of those OMNI actually gets.
  *
  * Every server in your Claude Code config is a server a voice agent that reads
  * the open web can be talked into calling, so "all of them" is a poor default
- * for anyone whose config has grown. JARVIS_MCP_SERVERS names the ones to hand
+ * for anyone whose config has grown. OMNI_MCP_SERVERS names the ones to hand
  * over, comma separated; unset keeps the old behaviour of passing everything
  * configured, and an empty value passes none.
  */
@@ -307,7 +307,7 @@ function allowedServers(all, list) {
   return Object.fromEntries(Object.entries(all).filter(([name]) => wanted.has(name)))
 }
 
-const MCP_SERVERS = allowedServers(configuredServers(), process.env.JARVIS_MCP_SERVERS)
+const MCP_SERVERS = allowedServers(configuredServers(), process.env.OMNI_MCP_SERVERS)
 
 /**
  * Account connectors — the mail, drive, calendar and other integrations
@@ -317,12 +317,12 @@ const MCP_SERVERS = allowedServers(configuredServers(), process.env.JARVIS_MCP_S
  * after the first question. Measured on SDK 0.3.220: mail, drive, calendar
  * and other account connectors all arrived that way, with their read tools
  * running in read-only mode and their send, share and delete tools one
- * JARVIS_ALLOW_WRITES away.
+ * OMNI_ALLOW_WRITES away.
  *
  * strictMcpConfig limits the session to the servers passed below. Set
- * JARVIS_ACCOUNT_CONNECTORS=1 to let the account's connectors in as well.
+ * OMNI_ACCOUNT_CONNECTORS=1 to let the account's connectors in as well.
  */
-const ACCOUNT_CONNECTORS = process.env.JARVIS_ACCOUNT_CONNECTORS === '1'
+const ACCOUNT_CONNECTORS = process.env.OMNI_ACCOUNT_CONNECTORS === '1'
 
 /**
  * The tool policy lives in policy.mjs so it can be tested on its own. Bound to
@@ -332,51 +332,51 @@ const decideTool = (name) => decidePolicy(name, ALLOW_WRITES)
 
 /**
  * The agent's working directory, and the only folder its file tools may use
- * besides the temp directory and JARVIS_FILE_ROOTS.
+ * besides the temp directory and OMNI_FILE_ROOTS.
  *
  * This used to be the home directory, which made every file under it — SSH
  * keys, the Claude login, other projects' .env files — fair game for a Read,
  * and the CLI approves reads inside its working directory without asking
- * anyone. A dedicated folder keeps "what can a web page talk JARVIS into
- * reading" down to what JARVIS itself put there.
+ * anyone. A dedicated folder keeps "what can a web page talk OMNI into
+ * reading" down to what OMNI itself put there.
  */
 const WORKSPACE = resolvePath(
-  process.env.JARVIS_WORKSPACE ?? join(homedir(), '.jarvis', 'workspace'),
+  process.env.OMNI_WORKSPACE ?? join(homedir(), '.omni', 'workspace'),
 )
 mkdirSync(WORKSPACE, { recursive: true })
-const TRACE_DIR = resolvePath(process.env.JARVIS_TRACE_DIR || join(WORKSPACE, '..', 'logs'))
-const TRACE = process.env.JARVIS_TRACE === '0' ? noTrace : fileTrace(TRACE_DIR)
+const TRACE_DIR = resolvePath(process.env.OMNI_TRACE_DIR || join(WORKSPACE, '..', 'logs'))
+const TRACE = process.env.OMNI_TRACE === '0' ? noTrace : fileTrace(TRACE_DIR)
 void TRACE.record('service.start', { pid: process.pid, model: MODEL, mode: BRAIN_MODE, workspace: WORKSPACE })
-console.log(`[jarvis] structured traces ${process.env.JARVIS_TRACE === '0' ? 'disabled' : `in ${TRACE_DIR}`}`)
+console.log(`[omni] structured traces ${process.env.OMNI_TRACE === '0' ? 'disabled' : `in ${TRACE_DIR}`}`)
 
 /**
  * Print each question and each finished answer in the bridge's terminal.
  *
  * Off by default, like the transcripts: what is said to an assistant is not
  * something to write down unasked. But "he told me he couldn't" cannot be
- * diagnosed from a log that holds only tool names, and JARVIS_DEBUG answers it
+ * diagnosed from a log that holds only tool names, and OMNI_DEBUG answers it
  * with every stream event of every turn. This is the middle: two lines a turn,
  * in the terminal only, never on disk.
  */
-const LOG_TALK = process.env.JARVIS_LOG_TALK === '1'
+const LOG_TALK = process.env.OMNI_LOG_TALK === '1'
 const said = (text) => {
   const flat = String(text ?? '').replace(/\s+/g, ' ').trim()
   return flat.length > 700 ? `${flat.slice(0, 700)}…` : flat
 }
 
-/** The user's own folders, shared on purpose with JARVIS_FILE_ROOTS. */
-const SHARED_ROOTS = (process.env.JARVIS_FILE_ROOTS ?? '')
+/** The user's own folders, shared on purpose with OMNI_FILE_ROOTS. */
+const SHARED_ROOTS = (process.env.OMNI_FILE_ROOTS ?? '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)
 
 /**
- * Where a file handed to JARVIS lands (see inbox.mjs). Inside the workspace by
+ * Where a file handed to OMNI lands (see inbox.mjs). Inside the workspace by
  * default, so the file tools reach it with no further permission.
  */
 const INBOX = createInbox(
-  resolvePath(process.env.JARVIS_INBOX?.trim() || join(WORKSPACE, 'inbox')),
-  { maxBytes: (Number(process.env.JARVIS_UPLOAD_MAX_MB) || 1024) * 1024 * 1024 },
+  resolvePath(process.env.OMNI_INBOX?.trim() || join(WORKSPACE, 'inbox')),
+  { maxBytes: (Number(process.env.OMNI_UPLOAD_MAX_MB) || 1024) * 1024 * 1024 },
 )
 mkdirSync(INBOX.dir, { recursive: true })
 
@@ -399,7 +399,7 @@ const enforcePolicy = async (input) => {
     if (problem) reason = `Blocked: that address cannot be fetched (${problem}).`
   }
   if (!reason) return {}
-  console.log(`[jarvis] tool ${input.tool_name} -> deny (policy)`)
+  console.log(`[omni] tool ${input.tool_name} -> deny (policy)`)
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
@@ -446,7 +446,7 @@ const API_PATHS = new Set(['/pc-tools', '/inference', '/health', '/file', '/img'
 async function remoteGate(req, res) {
   if (!REMOTE.hostAllowed(req) || !REMOTE.originAllowed(req) || !REMOTE.userAllowed(req)) {
     console.warn(
-      `[jarvis] refused remote request for host ${req.headers.host ?? '(none)'}` +
+      `[omni] refused remote request for host ${req.headers.host ?? '(none)'}` +
         (req.headers.origin ? ` from origin ${req.headers.origin}` : '') +
         (REMOTE.userAllowed(req) ? '' : ' (not the Tailscale account of the owner)'),
     )
@@ -486,10 +486,10 @@ async function remoteGate(req, res) {
     }
     const verdict = REMOTE.tryCode(code)
     if (verdict === 'ok') {
-      console.log('[jarvis] remote device paired')
+      console.log('[omni] remote device paired')
       return json(200, { ok: true, token: REMOTE.appToken(req) }, { 'set-cookie': REMOTE.cookieHeader(req) })
     }
-    console.warn(`[jarvis] remote access code refused (${verdict})`)
+    console.warn(`[omni] remote access code refused (${verdict})`)
     return json(verdict === 'locked' ? 429 : 401, { ok: false, locked: verdict === 'locked' })
   }
 
@@ -509,7 +509,7 @@ async function remoteGate(req, res) {
 /** The user's Chrome, built once: its tab state belongs to the browser, not to a connection. */
 const BROWSER_TOOLS = DISABLED.has('browser') ? [] : chromeTools({ allowWrites: ALLOW_WRITES })
 const androidPcTools = pcTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, extra: BROWSER_TOOLS })
-const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.JARVIS_CLAUDE_EXECUTABLE, host: androidPcTools.manifest })
+const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidPcTools.manifest })
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
   deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
@@ -522,13 +522,13 @@ const handleRequest = async (req, res, viaRemote = false) => {
     if (await remoteGate(req, res)) return
   } else {
     if (!hostAllowed(req.headers.host)) {
-      console.warn(`[jarvis] refused http request for host ${req.headers.host ?? '(none)'}`)
+      console.warn(`[omni] refused http request for host ${req.headers.host ?? '(none)'}`)
       res.writeHead(403)
       return res.end('forbidden')
     }
     const origin = req.headers.origin
     if (origin && !originAllowed(origin)) {
-      console.warn(`[jarvis] refused http request from origin ${origin}`)
+      console.warn(`[omni] refused http request from origin ${origin}`)
       res.writeHead(403, { vary: 'origin' })
       return res.end('forbidden')
     }
@@ -554,7 +554,7 @@ const server = http.createServer((req, res) => {
   // unhandled rejection and leave the browser waiting on a socket that is
   // never going to answer.
   handleRequest(req, res).catch((err) => {
-    console.error('[jarvis] request failed:', err)
+    console.error('[omni] request failed:', err)
     if (!res.headersSent) res.writeHead(500)
     res.end()
   })
@@ -569,17 +569,17 @@ const wss = new WebSocketServer({
   verifyClient: ({ origin, req }, done) => {
     const path = (req.url ?? '/').split('?')[0]
     if (path !== '/' && path !== '/ws') {
-      console.warn(`[jarvis] rejected websocket on path ${path}`)
+      console.warn(`[omni] rejected websocket on path ${path}`)
       return done(false, 403, 'Forbidden')
     }
     if (!hostAllowed(req.headers.host)) {
-      console.warn(`[jarvis] rejected websocket for host ${req.headers.host ?? '(none)'}`)
+      console.warn(`[omni] rejected websocket for host ${req.headers.host ?? '(none)'}`)
       return done(false, 403, 'Forbidden')
     }
     if (!originAllowed(origin)) {
       console.warn(
-        `[jarvis] rejected websocket from origin ${origin ?? '(none)'}` +
-          ' — set JARVIS_ALLOWED_ORIGINS to permit it',
+        `[omni] rejected websocket from origin ${origin ?? '(none)'}` +
+          ' — set OMNI_ALLOWED_ORIGINS to permit it',
       )
       return done(false, 403, 'Forbidden')
     }
@@ -592,8 +592,8 @@ const wss = new WebSocketServer({
 server.on('error', (err) => {
   console.error(
     err.code === 'EADDRINUSE'
-      ? `[jarvis] port ${PORT} on ${HOST} is already in use — stop whatever holds it or set JARVIS_BRIDGE_PORT`
-      : `[jarvis] bridge could not listen on ${HOST}:${PORT}: ${err.message}`,
+      ? `[omni] port ${PORT} on ${HOST} is already in use — stop whatever holds it or set OMNI_BRIDGE_PORT`
+      : `[omni] bridge could not listen on ${HOST}:${PORT}: ${err.message}`,
   )
   process.exit(1)
 })
@@ -602,43 +602,43 @@ await new Promise((resolve) => server.listen(PORT, HOST, resolve))
 const LOOPBACK = HOST === '127.0.0.1' || HOST === '::1' || HOST === 'localhost'
 const bound = server.address()
 console.log(
-  `[jarvis] bridge listening on ws://${bound.family === 'IPv6' ? `[${bound.address}]` : bound.address}:${bound.port}`,
+  `[omni] bridge listening on ws://${bound.family === 'IPv6' ? `[${bound.address}]` : bound.address}:${bound.port}`,
 )
 if (!LOOPBACK) {
   console.warn(
-    `[jarvis] WARNING: listening on ${HOST}, not loopback — other machines on this network can reach the bridge`,
+    `[omni] WARNING: listening on ${HOST}, not loopback — other machines on this network can reach the bridge`,
   )
 }
 console.log(
-  `[jarvis] speech ${elevenKey() ? 'via ElevenLabs (key from MCP config)' : 'using browser fallback voice'}`,
+  `[omni] speech ${elevenKey() ? 'via ElevenLabs (key from MCP config)' : 'using browser fallback voice'}`,
 )
-console.log(`[jarvis] model ${MODEL} · effort ${EFFORT}`)
+console.log(`[omni] model ${MODEL} · effort ${EFFORT}`)
 // Asynchronous: Ollama is asked whether it has the model. Said either way,
 // because "the fallback never kicked in" has to be answerable from this log.
 if (BRAIN_MODE !== 'claude') {
   void LOCAL.problem().then((problem) => {
     console.log(
       problem
-        ? `[jarvis] local model unavailable — ${problem}` +
+        ? `[omni] local model unavailable — ${problem}` +
             (BRAIN_MODE === 'auto' ? ' (Claude only until it is)' : '')
-        : `[jarvis] local model ${LOCAL.model} ready` +
-            (BRAIN_MODE === 'auto' ? ' — takes over when Claude cannot answer' : ' — answering everything (JARVIS_BRAIN=local)'),
+        : `[omni] local model ${LOCAL.model} ready` +
+            (BRAIN_MODE === 'auto' ? ' — takes over when Claude cannot answer' : ' — answering everything (OMNI_BRAIN=local)'),
     )
   })
 }
-console.log(`[jarvis] memory in ${MEMORY_FILE}`)
-console.log(`[jarvis] dropped files in ${INBOX.dir}`)
+console.log(`[omni] memory in ${MEMORY_FILE}`)
+console.log(`[omni] dropped files in ${INBOX.dir}`)
 
 /**
  * The remote port: the same handlers and the same agent, behind the gate.
- * Always loopback, whatever JARVIS_BRIDGE_HOST says — it is reached through a
+ * Always loopback, whatever OMNI_BRIDGE_HOST says — it is reached through a
  * proxy on this machine, never directly.
  */
 let remoteWss = null
 if (REMOTE) {
   const remoteServer = http.createServer((req, res) => {
     handleRequest(req, res, true).catch((err) => {
-      console.error('[jarvis] remote request failed:', err)
+      console.error('[omni] remote request failed:', err)
       if (!res.headersSent) res.writeHead(500)
       res.end()
     })
@@ -657,7 +657,7 @@ if (REMOTE) {
         !REMOTE.userAllowed(req)
       ) {
         console.warn(
-          `[jarvis] rejected remote websocket for host ${req.headers.host ?? '(none)'} from origin ${origin ?? '(none)'}`,
+          `[omni] rejected remote websocket for host ${req.headers.host ?? '(none)'} from origin ${origin ?? '(none)'}`,
         )
         return done(false, 403, 'Forbidden')
       }
@@ -668,50 +668,50 @@ if (REMOTE) {
   remoteServer.on('error', (err) => {
     console.error(
       err.code === 'EADDRINUSE'
-        ? `[jarvis] remote port ${REMOTE_PORT} is already in use — set JARVIS_REMOTE_PORT`
-        : `[jarvis] remote access could not listen on port ${REMOTE_PORT}: ${err.message}`,
+        ? `[omni] remote port ${REMOTE_PORT} is already in use — set OMNI_REMOTE_PORT`
+        : `[omni] remote access could not listen on port ${REMOTE_PORT}: ${err.message}`,
     )
     process.exit(1)
   })
   await new Promise((resolve) => remoteServer.listen(REMOTE_PORT, '127.0.0.1', resolve))
   console.log(
-    `[jarvis] remote access listening on http://127.0.0.1:${remoteServer.address().port}` +
+    `[omni] remote access listening on http://127.0.0.1:${remoteServer.address().port}` +
       ` for ${REMOTE.hosts.join(', ') || 'loopback only'} · ` +
       (REMOTE.requireCode ? `access code in ${REMOTE_FILE}` : 'no access code') +
       (REMOTE.restrictedToUsers ? ' · Tailscale account of the owner only' : ''),
   )
   if (!REMOTE.requireCode && !REMOTE.restrictedToUsers) {
     console.warn(
-      '[jarvis] WARNING: remote access has no code and no JARVIS_REMOTE_USERS: anything that can reach this port is let in',
+      '[omni] WARNING: remote access has no code and no OMNI_REMOTE_USERS: anything that can reach this port is let in',
     )
   }
   if (!REMOTE.faceBuilt()) {
-    console.warn('[jarvis] WARNING: no built interface to serve remotely — run `npm run build`')
+    console.warn('[omni] WARNING: no built interface to serve remotely — run `npm run build`')
   }
 }
 console.log(
-  `[jarvis] MCP servers from config: ${Object.keys(MCP_SERVERS).join(', ') || 'none'}` +
+  `[omni] MCP servers from config: ${Object.keys(MCP_SERVERS).join(', ') || 'none'}` +
     (ACCOUNT_CONNECTORS ? ' · account connectors ON' : ' · account connectors off'),
 )
 console.log(
-  `[jarvis] writes ${ALLOW_WRITES ? 'ENABLED' : 'disabled'}` +
-    (ALLOW_WRITES ? '' : ' — set JARVIS_ALLOW_WRITES=1 to permit shell/file/device actions'),
+  `[omni] writes ${ALLOW_WRITES ? 'ENABLED' : 'disabled'}` +
+    (ALLOW_WRITES ? '' : ' — set OMNI_ALLOW_WRITES=1 to permit shell/file/device actions'),
 )
 // Asynchronous, so it lands a beat after the rest of the banner. Worth printing
 // at all because an extension that is simply not running is indistinguishable
 // at the tool boundary from one that is broken, and this is the one place the
 // difference can be stated before anybody asks a question that depends on it.
-if (DISABLED.size) console.log(`[jarvis] disabled: ${[...DISABLED].join(', ')}`)
+if (DISABLED.size) console.log(`[omni] disabled: ${[...DISABLED].join(', ')}`)
 if (!DISABLED.has('browser')) void chromeAvailable().then((ok) => {
   console.log(
     ok
-      ? `[jarvis] browser control ready${ALLOW_WRITES ? '' : ' (reading only — clicking and typing need JARVIS_ALLOW_WRITES=1)'}`
-      : '[jarvis] browser control unavailable — open Chrome with the Claude extension enabled',
+      ? `[omni] browser control ready${ALLOW_WRITES ? '' : ' (reading only — clicking and typing need OMNI_ALLOW_WRITES=1)'}`
+      : '[omni] browser control unavailable — open Chrome with the Claude extension enabled',
   )
 })
 
 console.log(
-  '[jarvis] accepting local dev origins' +
+  '[omni] accepting local dev origins' +
     (EXTRA_ORIGINS.size ? ` plus ${[...EXTRA_ORIGINS].join(', ')}` : '') +
     (ALLOW_NO_ORIGIN ? ' and clients that send no origin' : ''),
 )

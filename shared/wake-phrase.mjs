@@ -1,5 +1,5 @@
-/** The same name and recognition variants on every device. */
-const NAME = "(?:jarvis|jarvys|jervis|travis|jarviss|java's|jarv|djarvis|jarvi)\\b(?!'s)"
+/** The same wake name on every device. */
+const NAME = "omni\\b(?!'s)"
 const PREFIX = '(?:hey|hi|ok|okay|yo|hé|eh|et)?\\s*'
 const WAKE = new RegExp(`\\b${PREFIX}${NAME}`, 'i')
 const LEADING = new RegExp(`^${PREFIX}${NAME}[\\s,.:;!?-]*`, 'i')

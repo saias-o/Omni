@@ -1,5 +1,5 @@
 /**
- * JARVIS's eyes: `look` (one frame) and `watch` (a few seconds as a grid).
+ * OMNI's eyes: `look` (one frame) and `watch` (a few seconds as a grid).
  *
  * Defined once for every model. A device supplies `capture(request)`, which
  * asks the screen that owns the camera for a frame and resolves with

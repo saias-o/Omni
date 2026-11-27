@@ -135,7 +135,7 @@ A short readout:
 <p class="hud-note">Three of the four services are nominal. <span class="hud-hot">Vercel is degraded</span> in eu-west.</p>
 `.trim()
 
-const DISPLAY_GUIDE = `Put something on the JARVIS heads-up display.
+const DISPLAY_GUIDE = `Put something on the OMNI heads-up display.
 
 You are designing the panel, not filling in a template — compose the markup for
 the content at hand and choose the animation, position and colour that suit it.

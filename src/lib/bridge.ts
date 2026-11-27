@@ -45,7 +45,7 @@ let askSeq = 0
 // historical data; the server's current system prompt and permissions win.
 let conversation: Exchange[] = []
 let conversationUrl = ''
-const historyKey = () => `jarvis-conversation:${BRIDGE_WS_URL}`
+const historyKey = () => `omni-conversation:${BRIDGE_WS_URL}`
 const conversationIds = new Map<string, string>()
 export function conversationId(): string {
   const key = `${historyKey()}:id`
@@ -74,7 +74,7 @@ const restoreConversation = () => {
     let user: string | undefined
     for (const turn of useStore.getState().turns) {
       if (turn.role === 'user') user = turn.text
-      else if (user !== undefined) { conversation.push({ user, jarvis: turn.text }); user = undefined }
+      else if (user !== undefined) { conversation.push({ user, omni: turn.text }); user = undefined }
     }
     conversation = retainedHistory(conversation)
     saveConversation()
@@ -140,7 +140,7 @@ export function watchBlades(fn: (blade: Blade) => void) {
 }
 
 /** Commands that redress the interface — theme, reactor, orbits, effects. Same
- *  out-of-band route as panels: JARVIS issues them while he is still mid-answer
+ *  out-of-band route as panels: OMNI issues them while he is still mid-answer
  *  so the change is on screen as he says it, which means they cannot ride back
  *  on the turn's result. The op/args pair stays untyped here on purpose — this
  *  module is a transport, and the store is where the shape is decided. */
@@ -305,7 +305,7 @@ function connect(): Promise<WebSocket> {
 
   connecting = new Promise<WebSocket>((resolve, reject) => {
     const token = accessToken()
-    const ws = new WebSocket(BRIDGE_WS_URL, token ? ['jarvis', `jarvis-access.${token}`] : undefined)
+    const ws = new WebSocket(BRIDGE_WS_URL, token ? ['omni', `omni-access.${token}`] : undefined)
     let settled = false
 
     /**
@@ -356,7 +356,7 @@ function connect(): Promise<WebSocket> {
           // the page loaded and the socket did not, the likeliest cause by far
           // is a pairing that has lapsed — and a reload asks for the code.
           BRIDGE_IS_HOST
-            ? 'Cannot reach JARVIS on the computer. Reload this page; if it ' +
+            ? 'Cannot reach OMNI on the computer. Reload this page; if it ' +
                 'asks for the access code, enter it again.'
             : `Cannot reach the bridge at ${BRIDGE_WS_URL}. Either it is not ` +
               'running (start it with `npm start`), or this page is on a port it ' +
@@ -380,7 +380,7 @@ function connect(): Promise<WebSocket> {
   return connecting
 }
 
-/** Open the socket early so the first "Hey Jarvis" isn't waiting on a handshake. */
+/** Open the socket early so the first "Hey Omni" isn't waiting on a handshake. */
 export async function warmBridge(): Promise<void> {
   await connect()
   // Don't block startup if the bridge never announces — the dispatcher fills
@@ -418,7 +418,7 @@ export async function ask(
    * Two concurrent turns genuinely would corrupt each other — both listeners
    * see every delta, and the first 'done' resolves both with the other's text —
    * but refusing the new one was the wrong way to prevent that. It surfaced as
-   * "JARVIS is already answering", which is a sentence about this module's
+   * "OMNI is already answering", which is a sentence about this module's
    * bookkeeping rather than about anything the user did, and it contradicts the
    * premise the whole app is built on: say something and it becomes the turn.
    *
@@ -490,7 +490,7 @@ export async function ask(
     const fail = (err: Error, disconnected = false) => {
       if (done) return
       if (disconnected && sent && !conversation.some((entry) => entry.id === exchangeId)) {
-        appendExchange(conversation, { id: exchangeId, user: prompt, jarvis: UNCONFIRMED_RESULT })
+        appendExchange(conversation, { id: exchangeId, user: prompt, omni: UNCONFIRMED_RESULT })
         saveConversation()
       }
       cleanup()
@@ -543,7 +543,7 @@ export async function ask(
             break
 
           case 'done':
-            appendExchange(conversation, msg.exchange ?? { user: prompt, jarvis: msg.text ?? text })
+            appendExchange(conversation, msg.exchange ?? { user: prompt, omni: msg.text ?? text })
             saveConversation()
             finish(msg.text ?? '')
             break
@@ -581,7 +581,7 @@ export async function ask(
 }
 
 /**
- * Cut JARVIS off mid-answer.
+ * Cut OMNI off mid-answer.
  *
  * Tells the bridge to stop, then settles the in-flight turn here rather than
  * waiting for a 'done' that a barge-in may never produce. Whatever he had

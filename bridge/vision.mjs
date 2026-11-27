@@ -7,14 +7,14 @@ import { sdkDeviceTools } from './device-server.mjs'
  *
  * The tools are the shared catalogue's (shared/camera-tools.mjs), the same
  * entries the local model runs, built on this connection's capture request to
- * the browser. The server keeps its name, so tool names (mcp__jarvis_eyes__*)
+ * the browser. The server keeps its name, so tool names (mcp__omni_eyes__*)
  * and the policy that allows them are unchanged.
  *
  * @param {Array<{ name: string }>} catalogue  A device catalogue built with a `capture` primitive.
  */
 export function visionServer(catalogue) {
   return createSdkMcpServer({
-    name: 'jarvis_eyes',
+    name: 'omni_eyes',
     version: '1.0.0',
     instructions:
       "The camera on the user's machine, pointed at them. Use it when they ask " +

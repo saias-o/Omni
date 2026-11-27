@@ -1,10 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'dev.jarvis.app',
-  appName: 'JARVIS',
+  appId: 'dev.omni.app',
+  appName: 'OMNI',
   webDir: 'dist',
-  server: { hostname: 'jarvis.app', androidScheme: 'https' },
+  server: { hostname: 'omni.localhost', androidScheme: 'https' },
   android: { backgroundColor: '#01060c' },
 }
 

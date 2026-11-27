@@ -7,7 +7,7 @@ import * as sfx from '../lib/sfx'
 /**
  * The whole window is where a file is handed over.
  *
- * Drop one anywhere, or paste it, and it is on its way to JARVIS: no target to
+ * Drop one anywhere, or paste it, and it is on its way to OMNI: no target to
  * aim at, because nothing else on this screen takes a file. While a drag is
  * over the window a frame says so — the only feedback a drop has before it
  * lands.
@@ -75,7 +75,7 @@ export function Drop() {
   if (!live || !over) return null
   return (
     <div className="drop-veil" aria-hidden="true">
-      <span>{IS_FRENCH ? 'DÉPOSER POUR JARVIS' : 'DROP FOR JARVIS'}</span>
+      <span>{IS_FRENCH ? 'DÉPOSER POUR OMNI' : 'DROP FOR OMNI'}</span>
     </div>
   )
 }

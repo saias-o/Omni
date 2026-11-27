@@ -5,7 +5,7 @@ import { bridgeFetch } from './bridgeAuth'
 import { BACKEND, BRIDGE_HTTP_URL } from '../config'
 
 /**
- * The access code, for a device that is not the machine JARVIS runs on.
+ * The access code, for a device that is not the machine OMNI runs on.
  *
  * On the computer itself the bridge asks for nothing and this resolves 'open'
  * without anyone noticing it ran. Reached from a phone, the bridge's remote

@@ -1,5 +1,5 @@
 /**
- * Web access for every JARVIS device: search the internet and read a page.
+ * Web access for every OMNI device: search the internet and read a page.
  *
  * Browser-safe on purpose. Each device supplies only its HTTP transport
  * (Capacitor's native client on the phone, net.mjs on the PC, a fake in

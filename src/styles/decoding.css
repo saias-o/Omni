@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------
    Decoding text
 
-   JARVIS's half of the transcript resolves out of noise instead of simply
+   OMNI's half of the transcript resolves out of noise instead of simply
    appearing. Two spans do the work: the ghost is the live scramble, the veil
    is the text that has not been reached yet — present in the DOM, and so in
    the accessibility tree and in the line wrapping, but not painted. Reserving

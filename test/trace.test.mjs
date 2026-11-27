@@ -14,7 +14,7 @@ test('trace preserves exact public image URLs and removes secrets and binary pay
     messages: [{ thinking: 'private reasoning', content: 'visible' }, { type: 'thinking', thinking: 'private' }],
     images: ['a'.repeat(1000)], source: { type: 'base64', data: 'privatebinary' },
     screenshot: { type: 'image', data: 'privatebinary', mimeType: 'image/png' },
-    env: 'ELEVENLABS_API_KEY=private JARVIS_REMOTE_CODE=private',
+    env: 'ELEVENLABS_API_KEY=private OMNI_REMOTE_CODE=private',
     content: '{"authorization_token":"private"}', error: new Error('Bearer private-token') })
   assert.equal(data.url, url)
   assert.equal(data.messages[0].content, 'visible')
@@ -39,7 +39,7 @@ test('trace writes in order across child scopes and survives a failed sink', asy
 })
 
 test('file traces persist valid JSONL and rotate with a bounded file count', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'jarvis-traces-'))
+  const dir = await mkdtemp(join(tmpdir(), 'omni-traces-'))
   try {
     const trace = fileTrace(dir, { maxBytes: 400, maxFiles: 2 })
     for (let i = 0; i < 5; i++) await trace.record('image.error', { index: i, url: 'https://example.org/image.jpg', padding: 'x'.repeat(100) })
@@ -56,7 +56,7 @@ test('agent traces actual model context, tool arguments, full outcome and errors
   const logger = createTrace({ write: (line) => records.push(JSON.parse(line)) })
   let step = 0
   const result = await agentTurn('show a photo', {
-    system: 'system', history: [{ user: 'before', jarvis: 'answer' }],
+    system: 'system', history: [{ user: 'before', omni: 'answer' }],
     trace: (event, data) => logger.record(event, data),
     chat: async function* () {
       if (!step++) yield { message: { tool_calls: [{ function: { name: 'show', arguments: { image: 'https://example.org/photo.webp' } } }] } }
@@ -152,7 +152,7 @@ test('switched-off traces serialize nothing', async () => {
 })
 
 test('file traces write lines in order without blocking, and recreate a removed folder', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'jarvis-traces-'))
+  const dir = await mkdtemp(join(tmpdir(), 'omni-traces-'))
   try {
     const trace = fileTrace(join(dir, 'logs'), { maxBytes: 4096, maxFiles: 3 })
     for (let i = 0; i < 20; i++) void trace.record('step', { i })

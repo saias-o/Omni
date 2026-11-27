@@ -1,14 +1,14 @@
 # Android
 
 The Android application packages the existing face with Capacitor 8.6.2
-(`dev.jarvis.app`, origin `https://jarvis.app`). Compilation runs in GitHub
+(`dev.omni.app`, origin `https://omni.localhost`). Compilation runs in GitHub
 Actions with Node 24, JDK 21 and Android SDK 36. This PC needs none of the Android
 toolchain. The generated `android/` project and Gradle wrapper belong in Git;
 copied web assets, builds and signing material do not.
 
 ## Fork and first build
 
-The personal fork is https://github.com/saias-o/jarvis. In this checkout,
+The personal fork is https://github.com/saias-o/Omni. In this checkout,
 `origin` points at that fork and `upstream` keeps the original project.
 The local modifications have to be committed and pushed before Actions can
 build them. Creating the fork by itself does not upload those modifications.
@@ -19,13 +19,16 @@ After approval to commit and push:
    disabled on the new fork, enable it in the repository's Actions tab.
 2. Open **Actions → Android APK**, select the branch and run the workflow (pushes
    to `main`, `master` and `codex/**` also trigger it).
-3. Download the `jarvis-android-<number>` artifact from the successful run and
+3. Download the `omni-android-<number>` artifact from the successful run and
    extract `app-release.apk`.
 4. Transfer the APK to Android and allow installation from the app used to open
    it. Later APKs signed with the same key install as updates.
 
 Tags named `android-v*` build and publish a GitHub Release containing the APK.
 Pull requests compile a debug APK without access to the release signing secrets.
+
+Omni uses the Android application ID `dev.omni.app`. An APK of Omni installs
+as a separate app alongside any installation that uses the former ID.
 
 ## Persistent signature
 
@@ -38,7 +41,7 @@ once with OpenSSL and sends four repository secrets through GitHub CLI's stdin:
 - `ANDROID_KEY_PASSWORD`
 
 On Windows it uses the OpenSSL bundled with Git. On other machines OpenSSL must
-be on PATH; `JARVIS_OPENSSL` can override its path. This is a setup-script option,
+be on PATH; `OMNI_OPENSSL` can override its path. This is a setup-script option,
 not an application setting.
 
 The private backup is `.android-signing/`, excluded from Git. Back up that whole
@@ -63,17 +66,17 @@ when signing secrets are missing rather than issuing a new key.
    voice and an Android speech recognition service if the phone lacks them.
    Recognition prefers the on-device service when Android provides it; otherwise
    the system recognizer may use its provider's network service. There is no
-   background wake word. While JARVIS is open and the screen is on, say
-   « Hey Jarvis » (or « Jarvis ») to wake it; the microphone permission is
+   background wake word. While OMNI is open and the screen is on, say
+   « Hey Omni » (or « Omni ») to wake it; the microphone permission is
    requested at launch. A command can follow the name in the same sentence.
    Recognition pauses when the app is hidden and resumes on return. Tap Talk
    to start or interrupt directly.
-5. Grant shared-storage access in the Android system screen to let JARVIS list,
+5. Grant shared-storage access in the Android system screen to let OMNI list,
    read, write, move and open files. `Android/data`, `Android/obb` and credential
    locations remain refused. Text reads are limited and paged. Memory stays in
    the app's private `memory.md`. Writes are enabled for the phone tools.
 6. The clip imports small attachments (up to 16 MB) into the phone's private
-   inbox. For larger files use Android's **Share → JARVIS** (up to 1 GB).
+   inbox. For larger files use Android's **Share → OMNI** (up to 1 GB).
    Attachments stay on the phone until the agent uses `upload_to_pc` for a
    requested transfer. This reuses the native streaming upload, keeps the phone
    original, and returns the path of the received file on the PC.
@@ -123,11 +126,11 @@ Install Tailscale on both devices and connect them to the same account. Run
 `npm run remote:writes` on the PC. In its `.env.local`, add:
 
 ```dotenv
-JARVIS_REMOTE_ORIGINS=https://jarvis.app
-JARVIS_REMOTE_CODE=off
+OMNI_REMOTE_ORIGINS=https://omni.localhost
+OMNI_REMOTE_CODE=off
 ```
 
-The existing remote setup supplies `JARVIS_REMOTE_USERS` with the owner's
+The existing remote setup supplies `OMNI_REMOTE_USERS` with the owner's
 Tailscale account. A configured app origin alone never authenticates a request.
 HTTP, preflight and WebSocket requests from the APK require that identity.
 The PC bridge remains on loopback behind `tailscale serve`.

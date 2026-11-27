@@ -72,7 +72,7 @@ export function bindShortcuts(target: Window, turns: Turns, powerOn: () => void)
         )
         .then(() => {
           const d = (window as unknown as Record<string, Record<string, unknown>>).__tts
-          console.info('[jarvis] audio test →', d)
+          console.info('[omni] audio test →', d)
           if (d && d.started === 0 && d.rescued === 0) {
             store().setError(
               `No sound produced. engine=${d.engine} voice=${d.voice} error=${d.lastError || 'none'}`,

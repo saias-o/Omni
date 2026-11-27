@@ -1,7 +1,7 @@
 /**
  * Which language is being spoken, sentence by sentence.
  *
- * JARVIS answers in whatever language he is addressed in — the system prompt
+ * OMNI answers in whatever language he is addressed in — the system prompt
  * says so and the models do it — but the voice did not follow: one tag from
  * VITE_VOICE_LANG decided the recognizer, the system voice and the canned
  * lines for the whole session. Ask him something in French on an en-GB setup
@@ -31,7 +31,7 @@ export type Lang = 'fr' | 'en'
  * worth trusting is one with tests, which means it cannot drag the whole
  * browser configuration in behind it.
  *
- * The language JARVIS starts in, as a BCP 47 tag: the browser's speech
+ * The language OMNI starts in, as a BCP 47 tag: the browser's speech
  * recognition opens in it, the first voice is picked from it, and the canned
  * lines follow it until the conversation says otherwise.
  *   en-GB — the character as written (default)

@@ -4,7 +4,7 @@ import { remoteChat } from '../../shared/remote-chat.mjs'
 import { pcTools } from '../../shared/pc-agent.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
-import { JarvisFiles, JarvisLlm, JarvisModels } from './android'
+import { OmniFiles, OmniLlm, OmniModels } from './android'
 import { readDeviceSettings } from './deviceSettings'
 import { CapacitorHttp } from '@capacitor/core'
 import { webImage, type WebHttp } from '../../shared/web-tools.mjs'
@@ -19,7 +19,7 @@ import type { Trace } from '../../shared/trace.mjs'
 
 let active: AbortController | null = null
 let settled: Promise<unknown> = Promise.resolve()
-const history: Array<{ user: string; jarvis: string; messages: ChatMessage[] }> = []
+const history: Array<{ user: string; omni: string; messages: ChatMessage[] }> = []
 
 /**
  * Width ceiling for a camera frame leaving the phone.
@@ -40,13 +40,13 @@ async function* nativeChat(messages: ChatMessage[], tools: unknown[], signal?: A
   let done = false
   let failure: unknown
   let wake = () => {}
-  const listener = await JarvisLlm.addListener('token', (event) => {
+  const listener = await OmniLlm.addListener('token', (event) => {
     if (event.id !== id) return
     queue.push({ message: event.message }); wake()
   })
-  const abort = () => { void JarvisLlm.cancel(); wake() }
+  const abort = () => { void OmniLlm.cancel(); wake() }
   signal?.addEventListener('abort', abort, { once: true })
-  const generation = JarvisLlm.generate({ id, messages, tools }).catch((e) => { failure = e }).finally(() => { done = true; wake() })
+  const generation = OmniLlm.generate({ id, messages, tools }).catch((e) => { failure = e }).finally(() => { done = true; wake() })
   try {
     while (!done || queue.length) {
       signal?.throwIfAborted()
@@ -56,7 +56,7 @@ async function* nativeChat(messages: ChatMessage[], tools: unknown[], signal?: A
     if (failure) throw failure
   } finally {
     signal?.removeEventListener('abort', abort)
-    if (!done) await JarvisLlm.cancel()
+    if (!done) await OmniLlm.cancel()
     await generation
     await listener.remove()
   }
@@ -64,11 +64,11 @@ async function* nativeChat(messages: ChatMessage[], tools: unknown[], signal?: A
 
 
 export async function warm(): Promise<void> {
-  const state = await JarvisLlm.status()
+  const state = await OmniLlm.status()
   if (state.loaded) return
-  const model = await JarvisModels.status()
+  const model = await OmniModels.status()
   if (!model.path) throw new Error('Ouvrez Réglages Android pour importer ou télécharger Gemma.')
-  await JarvisLlm.load({ modelPath: model.path, backend: readDeviceSettings().backend })
+  await OmniLlm.load({ modelPath: model.path, backend: readDeviceSettings().backend })
 }
 
 export async function ask(prompt: string, handlers: AskHandlers, files: string[], { inference, pcUrl }: AndroidRoute): Promise<{ text: string; tools: string[] }> {
@@ -90,7 +90,7 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
     const fetchPc = (input: string, init?: RequestInit) => bridgeFetch(input, init, pcUrl!)
     const discover = async () => {
       try {
-        const found = await pcTools(fetchPc, pcUrl!, JarvisFiles, () => accessToken(pcUrl!),
+        const found = await pcTools(fetchPc, pcUrl!, OmniFiles, () => accessToken(pcUrl!),
           AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone)
         hostOnline = true
         return found
@@ -127,7 +127,7 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       }
       return blade
     }
-    const phone = await androidTools(JarvisFiles, {
+    const phone = await androidTools(OmniFiles, {
       // The same interface as on the PC, redressed by the same ui_* tools.
       ui: applyUiOp,
       // The camera, from the WebView that owns it — but only to a model that
@@ -174,10 +174,10 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       trace,
       maxSteps: inference === 'pc' || pc.tools.length ? 12 : 6,
       onMessages: (messages) => { turnMessages = messages },
-      onCheckpoint: (messages) => { appendExchange(history, { id: context.turnId, user: question, jarvis: '', messages }) },
+      onCheckpoint: (messages) => { appendExchange(history, { id: context.turnId, user: question, omni: '', messages }) },
       onText: handlers.onText, onTool: (name) => { used.push(name); handlers.onTool(name) },
     })
-    appendExchange(history, { id: context.turnId, user: question, jarvis: text, messages: turnMessages })
+    appendExchange(history, { id: context.turnId, user: question, omni: text, messages: turnMessages })
     await trace('turn.end', { text, tools: used })
     return { text, tools: used }
   })()
@@ -189,4 +189,4 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
 
 const diagnosticsId = crypto.randomUUID()
 
-export function cancel(): void { active?.abort(); if (active) void JarvisLlm.cancel() }
+export function cancel(): void { active?.abort(); if (active) void OmniLlm.cancel() }

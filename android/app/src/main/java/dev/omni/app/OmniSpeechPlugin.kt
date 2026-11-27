@@ -1,4 +1,4 @@
-package dev.jarvis.app
+package dev.omni.app
 
 import android.Manifest
 import android.content.Intent
@@ -11,8 +11,8 @@ import com.getcapacitor.*
 import com.getcapacitor.annotation.*
 import java.util.Locale
 
-@CapacitorPlugin(name = "JarvisSpeech", permissions = [Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO])])
-class JarvisSpeechPlugin : Plugin(), RecognitionListener {
+@CapacitorPlugin(name = "OmniSpeech", permissions = [Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO])])
+class OmniSpeechPlugin : Plugin(), RecognitionListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ready = false
@@ -83,19 +83,19 @@ class JarvisSpeechPlugin : Plugin(), RecognitionListener {
                 else SpeechRecognizer.createSpeechRecognizer(context)
             val version = recognizerGeneration
             recognizer!!.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onReadyForSpeech(params) }
-                override fun onBeginningOfSpeech() { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onBeginningOfSpeech() }
-                override fun onRmsChanged(value: Float) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onRmsChanged(value) }
-                override fun onBufferReceived(buffer: ByteArray?) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onBufferReceived(buffer) }
-                override fun onEndOfSpeech() { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onEndOfSpeech() }
-                override fun onError(error: Int) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onError(error) }
-                override fun onResults(results: Bundle?) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onResults(results) }
-                override fun onPartialResults(results: Bundle?) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onPartialResults(results) }
-                override fun onEvent(type: Int, params: Bundle?) { if (version == recognizerGeneration) this@JarvisSpeechPlugin.onEvent(type, params) }
+                override fun onReadyForSpeech(params: Bundle?) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onReadyForSpeech(params) }
+                override fun onBeginningOfSpeech() { if (version == recognizerGeneration) this@OmniSpeechPlugin.onBeginningOfSpeech() }
+                override fun onRmsChanged(value: Float) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onRmsChanged(value) }
+                override fun onBufferReceived(buffer: ByteArray?) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onBufferReceived(buffer) }
+                override fun onEndOfSpeech() { if (version == recognizerGeneration) this@OmniSpeechPlugin.onEndOfSpeech() }
+                override fun onError(error: Int) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onError(error) }
+                override fun onResults(results: Bundle?) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onResults(results) }
+                override fun onPartialResults(results: Bundle?) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onPartialResults(results) }
+                override fun onEvent(type: Int, params: Bundle?) { if (version == recognizerGeneration) this@OmniSpeechPlugin.onEvent(type, params) }
             })
         }
         active = true
-        android.util.Log.i("JARVIS-Speech", "Recognition $recognitionLanguage via ${if (offline) "on-device" else "system"}")
+        android.util.Log.i("OMNI-Speech", "Recognition $recognitionLanguage via ${if (offline) "on-device" else "system"}")
         recognizer!!.startListening(recognitionIntent ?: error("No recognition request"))
     }
 
@@ -133,7 +133,7 @@ class JarvisSpeechPlugin : Plugin(), RecognitionListener {
     override fun onPartialResults(results: Bundle?) = transcript(results, false)
     override fun onError(error: Int) {
         if (!active) return
-        android.util.Log.w("JARVIS-Speech", "Recognition error $error via ${if (usingOnDevice) "on-device" else "system"}")
+        android.util.Log.w("OMNI-Speech", "Recognition error $error via ${if (usingOnDevice) "on-device" else "system"}")
         // Service availability does not imply that this language works: the
         // on-device engine can be installed without a usable model, and it then
         // reports a client error rather than a language one. Anything but
@@ -144,7 +144,7 @@ class JarvisSpeechPlugin : Plugin(), RecognitionListener {
                 startRecognizer(false)
                 return
             } catch (e: Exception) {
-                android.util.Log.w("JARVIS-Speech", "System recognition could not start", e)
+                android.util.Log.w("OMNI-Speech", "System recognition could not start", e)
             }
         }
         active = false

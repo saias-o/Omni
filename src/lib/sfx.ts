@@ -6,7 +6,7 @@ let ctx: AudioContext | null = null
 let master: GainNode | null = null
 const samples = new Map<Cue, AudioBuffer>()
 
-/** Where the master sits when JARVIS isn't speaking. */
+/** Where the master sits when OMNI isn't speaking. */
 const volume = 0.5
 let ducked = false
 /** How far everything this module makes drops under the voice. */

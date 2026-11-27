@@ -1,8 +1,8 @@
-import { isAndroid, JarvisFiles } from './android'
+import { isAndroid, OmniFiles } from './android'
 import { useStore } from '../store'
 
 /**
- * Files shared to JARVIS from other Android apps become attachments of the
+ * Files shared to OMNI from other Android apps become attachments of the
  * next question. Polled while the app is visible; returns the stop.
  */
 export function receiveShares(): () => void {
@@ -13,9 +13,9 @@ export function receiveShares(): () => void {
     if (reading || stopped) return
     reading = true
     try {
-      const shared = await JarvisFiles.takeShares()
+      const shared = await OmniFiles.takeShares()
       if (!stopped) for (const file of shared.files) useStore.getState().addAttachment({ ...file, id: crypto.randomUUID(), state: 'ready' })
-    } catch (err) { console.warn('[jarvis] could not receive shared files', err) }
+    } catch (err) { console.warn('[omni] could not receive shared files', err) }
     finally { reading = false }
   }
   void receive()

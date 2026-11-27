@@ -4,7 +4,7 @@
 //
 // The other bridge tests stop short of a conversation because a conversation
 // needs Claude. This one does not: a fake Ollama plays the local model, and
-// the bridge is run once with JARVIS_BRAIN=local and once in `auto` with a
+// the bridge is run once with OMNI_BRAIN=local and once in `auto` with a
 // "Claude" that dies on start — a script that exits — so the fallback itself
 // is what answers. Nothing here reaches Anthropic or needs Ollama installed.
 
@@ -32,7 +32,7 @@ let replies = []
 const bridges = []
 
 before(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'jarvis-brain-'))
+  dir = mkdtempSync(join(tmpdir(), 'omni-brain-'))
   ollama = createServer(async (req, res) => {
     if (req.url === '/api/tags') {
       res.writeHead(200, { 'content-type': 'application/json' })
@@ -66,15 +66,15 @@ function startBridge(name, env) {
   const child = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
-      JARVIS_BRIDGE_PORT: '0',
-      JARVIS_REMOTE_PORT: '',
-      JARVIS_WORKSPACE: join(dir, name),
-      JARVIS_INBOX: '',
-      JARVIS_MEMORY_FILE: join(dir, `${name}-memory.md`),
-      JARVIS_LOCAL_URL: ollamaUrl,
-      JARVIS_LOCAL_MODEL: 'gemma4:e2b',
-      JARVIS_MCP_SERVERS: '',
-      JARVIS_LANGUAGE: '',
+      OMNI_BRIDGE_PORT: '0',
+      OMNI_REMOTE_PORT: '',
+      OMNI_WORKSPACE: join(dir, name),
+      OMNI_INBOX: '',
+      OMNI_MEMORY_FILE: join(dir, `${name}-memory.md`),
+      OMNI_LOCAL_URL: ollamaUrl,
+      OMNI_LOCAL_MODEL: 'gemma4:e2b',
+      OMNI_MCP_SERVERS: '',
+      OMNI_LANGUAGE: '',
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -131,9 +131,9 @@ async function open(bridge) {
   return { ws, frames, until, send: (msg) => ws.send(JSON.stringify(msg)) }
 }
 
-test('JARVIS_BRAIN=local answers on the machine and says so', async () => {
+test('OMNI_BRAIN=local answers on the machine and says so', async () => {
   asked = []
-  const bridge = await startBridge('local', { JARVIS_BRAIN: 'local' })
+  const bridge = await startBridge('local', { OMNI_BRAIN: 'local' })
   const face = await open(bridge)
 
   const brain = await face.until((f) => f.type === 'brain')
@@ -255,8 +255,8 @@ test('in auto, a Claude that cannot start is replaced by the local model', async
   writeFileSync(broken, 'process.exit(1)\n')
   asked = []
   const bridge = await startBridge('auto', {
-    JARVIS_BRAIN: 'auto',
-    JARVIS_CLAUDE_EXECUTABLE: broken,
+    OMNI_BRAIN: 'auto',
+    OMNI_CLAUDE_EXECUTABLE: broken,
   })
   const face = await open(bridge)
   face.send({ type: 'ask', text: 'are you there', id: 'c1' })
@@ -276,7 +276,7 @@ test('a Claude that cannot even be spawned leaves the bridge up and the local mo
   const unspawnable = join(dir, 'claude.cmd')
   writeFileSync(unspawnable, '@exit /b 1\r\n')
   asked = []
-  const bridge = await startBridge('unspawnable', { JARVIS_BRAIN: 'auto', JARVIS_CLAUDE_EXECUTABLE: unspawnable })
+  const bridge = await startBridge('unspawnable', { OMNI_BRAIN: 'auto', OMNI_CLAUDE_EXECUTABLE: unspawnable })
   const first = await open(bridge)
   first.ws.close()
   const face = await open(bridge)
@@ -289,8 +289,8 @@ test('a Claude that cannot even be spawned leaves the bridge up and the local mo
 
 test('in claude-only mode the same failure is reported, as it always was', async () => {
   const bridge = await startBridge('strict', {
-    JARVIS_BRAIN: 'claude',
-    JARVIS_CLAUDE_EXECUTABLE: join(dir, 'broken-claude.mjs'),
+    OMNI_BRAIN: 'claude',
+    OMNI_CLAUDE_EXECUTABLE: join(dir, 'broken-claude.mjs'),
   })
   const face = await open(bridge)
   const closed = new Promise((resolve) => face.ws.once('close', resolve))
@@ -301,7 +301,7 @@ test('in claude-only mode the same failure is reported, as it always was', async
 })
 
 test('PC tool observations and more than six exchanges survive a new bridge connection', async () => {
-  const bridge = await startBridge('continuity', { JARVIS_BRAIN: 'local', JARVIS_ALLOW_WRITES: '1' })
+  const bridge = await startBridge('continuity', { OMNI_BRAIN: 'local', OMNI_ALLOW_WRITES: '1' })
   const path = join(dir, 'continuity', 'context.txt')
   const content = 'x'.repeat(1500) + '\nThe verified reference is SAPPHIRE.'
   writeFileSync(path, content)
@@ -316,7 +316,7 @@ test('PC tool observations and more than six exchanges survive a new bridge conn
   face.ws.close()
 
   const again = await open(bridge)
-  const history = [done.exchange, ...Array.from({ length: 7 }, (_, i) => ({ user: `question ${i}`, jarvis: `réponse ${i}` }))]
+  const history = [done.exchange, ...Array.from({ length: 7 }, (_, i) => ({ user: `question ${i}`, omni: `réponse ${i}` }))]
   asked = []
   again.send({ type: 'ask', text: 'Quelle référence as-tu lue ?', id: 'follow', history })
   await again.until((f) => f.type === 'done' && f.ask === 'follow')
@@ -328,7 +328,7 @@ test('PC tool observations and more than six exchanges survive a new bridge conn
 })
 
 test('a bridge reconnection restores a confirmed action even when its turn never finished', async () => {
-  const bridge = await startBridge('partial', { JARVIS_BRAIN: 'local', JARVIS_ALLOW_WRITES: '1' })
+  const bridge = await startBridge('partial', { OMNI_BRAIN: 'local', OMNI_ALLOW_WRITES: '1' })
   const face = await open(bridge)
   const path = join(dir, 'partial', 'once.txt')
   const follow = await open(bridge)
@@ -359,7 +359,7 @@ test('a bridge reconnection restores a confirmed action even when its turn never
 
 test('real bridge persists model, tool and viewer traces with conversation identifiers', async () => {
   const logs = join(dir, 'diagnostics')
-  const bridge = await startBridge('traced', { JARVIS_BRAIN: 'local', JARVIS_TRACE_DIR: logs, JARVIS_TRACE: '1' })
+  const bridge = await startBridge('traced', { OMNI_BRAIN: 'local', OMNI_TRACE_DIR: logs, OMNI_TRACE: '1' })
   const face = await open(bridge)
   const url = 'https://images.example/photo.webp?width=900'
   replies = [

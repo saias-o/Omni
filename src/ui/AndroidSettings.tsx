@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isAndroid, JarvisFiles, JarvisLlm, JarvisModels } from '../lib/android'
+import { isAndroid, OmniFiles, OmniLlm, OmniModels } from '../lib/android'
 import { readDeviceSettings, saveDeviceSettings, pcAddress } from '../lib/deviceSettings'
 import { selectBridge } from '../config'
 import { submitCode } from '../lib/access'
@@ -22,12 +22,12 @@ export function AndroidSettings() {
     if (!isAndroid) return
     let stopped = false
     const refresh = () => {
-      void JarvisModels.status().then((s) => { if (!stopped) { setModel(s.path); setBusy(s.downloading) } })
-      void JarvisFiles.status().then((s) => { if (!stopped) setGranted(s.granted) })
+      void OmniModels.status().then((s) => { if (!stopped) { setModel(s.path); setBusy(s.downloading) } })
+      void OmniFiles.status().then((s) => { if (!stopped) setGranted(s.granted) })
     }
     refresh()
     window.addEventListener('focus', refresh)
-    const listener = JarvisModels.addListener('progress', (e) => {
+    const listener = OmniModels.addListener('progress', (e) => {
       if (!stopped && e.total > 0) setProgress(Math.min(100, e.received / e.total * 100))
     })
     return () => { stopped = true; window.removeEventListener('focus', refresh); void listener.then((l) => l.remove()) }
@@ -64,7 +64,7 @@ export function AndroidSettings() {
     {open && <div className="android-settings-backdrop">
       <section className="android-settings" role="dialog" aria-modal="true" aria-labelledby="android-title">
         <button className="android-settings-close" onClick={() => setOpen(false)} aria-label="Fermer">×</button>
-        <h2 id="android-title">JARVIS sur ce téléphone</h2>
+        <h2 id="android-title">OMNI sur ce téléphone</h2>
         <label>Cerveau
           <select value={settings.mode} onChange={(e) => setSettings({ ...settings, mode: e.target.value as typeof settings.mode })}>
             <option value="auto">Automatique : PC disponible, sinon téléphone</option>
@@ -91,19 +91,19 @@ export function AndroidSettings() {
         {progress !== null && <progress aria-label="Téléchargement du modèle" max={100} value={progress} />}
         <div className="android-actions">
           <button disabled={busy} onClick={() => void run(async () => {
-            await JarvisLlm.unload()
-            const result = await JarvisModels.download({ wifiOnly: settings.wifiOnly })
-            setModel(result.path); setStatus('Modèle prêt. Vous pouvez parler à JARVIS.')
+            await OmniLlm.unload()
+            const result = await OmniModels.download({ wifiOnly: settings.wifiOnly })
+            setModel(result.path); setStatus('Modèle prêt. Vous pouvez parler à OMNI.')
           })}>Télécharger / reprendre</button>
           <button disabled={busy} onClick={() => void run(async () => {
-            await JarvisLlm.unload()
-            setModel((await JarvisModels.importModel()).path); setStatus('Modèle importé.')
+            await OmniLlm.unload()
+            setModel((await OmniModels.importModel()).path); setStatus('Modèle importé.')
           })}>Importer</button>
-          {busy && <button onClick={() => void JarvisModels.cancel()}>Pause</button>}
+          {busy && <button onClick={() => void OmniModels.cancel()}>Pause</button>}
         </div>
         <h3>Fichiers Android</h3>
-        <p>{granted ? 'Accès au stockage accordé.' : 'Autorisez le stockage partagé pour que JARVIS puisse ranger vos fichiers.'}</p>
-        <button onClick={() => void run(async () => { await JarvisFiles.requestAccess() })}>Autoriser les fichiers</button>
+        <p>{granted ? 'Accès au stockage accordé.' : 'Autorisez le stockage partagé pour que OMNI puisse ranger vos fichiers.'}</p>
+        <button onClick={() => void run(async () => { await OmniFiles.requestAccess() })}>Autoriser les fichiers</button>
         {codePc && <>
         <h3>Ce PC demande un code supplémentaire</h3>
         <label>Code d’accès<input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX" /></label>

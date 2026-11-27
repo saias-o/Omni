@@ -42,7 +42,7 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
     tmpdir(),
     '/tmp',
     INBOX.dir,
-    ...(process.env.JARVIS_FILE_ROOTS ?? '')
+    ...(process.env.OMNI_FILE_ROOTS ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
@@ -66,7 +66,7 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
   /**
    * Remote media, fetched by the bridge instead of by the page.
    *
-   * JARVIS used to refuse to show anything he found on the web, and the refusal
+   * OMNI used to refuse to show anything he found on the web, and the refusal
    * was not squeamishness — a bare <img src="https://some-cdn/..."> in a panel
    * genuinely did not work. Three reasons, and all three are fixed by moving the
    * fetch to this side of the wire:
@@ -180,7 +180,7 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
       if (sent > maxBytes) {
         // Headers went out long ago, so a truncated body is the only way left to
         // say no. The player sees a short read; we see this line in the log.
-        console.warn(`[jarvis] proxy cut ${target.href} at ${maxBytes} bytes`)
+        console.warn(`[omni] proxy cut ${target.href} at ${maxBytes} bytes`)
         upstream.destroy()
         res.destroy()
         return

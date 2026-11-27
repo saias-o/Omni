@@ -1,10 +1,10 @@
-import { isAndroid, JarvisFiles } from './android'
+import { isAndroid, OmniFiles } from './android'
 import { bridgeFetch } from './bridgeAuth'
 import { BRIDGE_HTTP_URL } from '../config'
 import { useStore, type Attachment } from '../store'
 
 /**
- * Handing JARVIS a file.
+ * Handing OMNI a file.
  *
  * A file dropped on the page, pasted into it or picked from the phone goes to
  * the bridge, which stores it in its inbox and answers with where. It then
@@ -18,11 +18,11 @@ let seq = 0
 
 async function upload(file: File): Promise<{ path: string; name: string; size: number }> {
   if (isAndroid) {
-    if (file.size > 16 * 1024 * 1024) throw new Error('Utilisez Partager vers JARVIS pour les fichiers de plus de 16 Mo.')
+    if (file.size > 16 * 1024 * 1024) throw new Error('Utilisez Partager vers OMNI pour les fichiers de plus de 16 Mo.')
     const bytes = new Uint8Array(await file.arrayBuffer())
     let binary = ''
     for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768))
-    return JarvisFiles.saveAttachment({ name: file.name, data: btoa(binary) })
+    return OmniFiles.saveAttachment({ name: file.name, data: btoa(binary) })
   }
   const res = await bridgeFetch(`${BRIDGE_HTTP_URL}/upload?name=${encodeURIComponent(file.name)}`, {
     method: 'POST',
@@ -44,7 +44,7 @@ export async function handFiles(files: Iterable<File>): Promise<void> {
         const saved = await upload(file)
         useStore.getState().updateAttachment(id, { state: 'ready', path: saved.path, name: saved.name })
       } catch (err) {
-        console.error('[jarvis] upload failed:', err)
+        console.error('[omni] upload failed:', err)
         useStore.getState().updateAttachment(id, { state: 'failed' })
       }
     }),

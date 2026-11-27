@@ -54,16 +54,16 @@ jobs:
             echo '::error::Configure the four ANDROID_* signing secrets described in docs/android.md.'
             exit 1
           fi
-          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/jarvis.jks"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/omni.jks"
       - name: Build signed APK
         if: github.event_name != 'pull_request'
         working-directory: android
         env:
-          JARVIS_KEYSTORE: ${{ runner.temp }}/jarvis.jks
-          JARVIS_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          JARVIS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          JARVIS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          JARVIS_VERSION_CODE: ${{ github.run_number }}
+          OMNI_KEYSTORE: ${{ runner.temp }}/omni.jks
+          OMNI_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OMNI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          OMNI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          OMNI_VERSION_CODE: ${{ github.run_number }}
         run: bash gradlew --no-daemon assembleRelease
       - name: Compile pull request
         if: github.event_name == 'pull_request'
@@ -72,13 +72,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
-          name: jarvis-android-${{ github.run_number }}
+          name: omni-android-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Remove signing key
         if: always()
         shell: bash
-        run: rm -f "$RUNNER_TEMP/jarvis.jks"
+        run: rm -f "$RUNNER_TEMP/omni.jks"
 
   release:
     if: startsWith(github.ref, 'refs/tags/android-v')
@@ -89,11 +89,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: jarvis-android-${{ github.run_number }}
+          name: omni-android-${{ github.run_number }}
           path: apk
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" apk/app-release.apk --title "JARVIS $TAG" --generate-notes
+        run: gh release create "$TAG" apk/app-release.apk --title "OMNI $TAG" --generate-notes

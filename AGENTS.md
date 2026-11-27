@@ -1,9 +1,9 @@
-# JARVIS : repères pour les agents
+# OMNI : repères pour les agents
 
 ## Objectif
 
-Faire de JARVIS l’agent IA le plus capable du monde. Chaque fonctionnalité doit
-donner de nouvelles capacités au LLM derrière JARVIS. Le code fournit les outils,
+Faire de OMNI l’agent IA le plus capable du monde. Chaque fonctionnalité doit
+donner de nouvelles capacités au LLM derrière OMNI. Le code fournit les outils,
 leurs permissions et leur exécution ; le LLM comprend la demande, choisit les
 outils et organise les actions. Ne pas coder en dur des scénarios ou des réponses
 qui remplacent son raisonnement.
@@ -17,7 +17,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## Un seul code, les mêmes capacités partout
 
-- Tous les JARVIS (PC, téléphone Android, futurs supports) doivent avoir les
+- Tous les OMNI (PC, téléphone Android, futurs supports) doivent avoir les
   mêmes capacités, quelle que soit la plateforme et quel que soit le modèle qui
   réfléchit. Une capacité ajoutée sur un support est ajoutée sur tous dans le
   même changement ; un écart restant est un défaut à corriger, pas un état normal.
@@ -33,15 +33,15 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   `show`, shell) et `shared/web-tools.mjs` (`web_search`, `web_fetch`) ; garde
   réseau commune dans `shared/public-web.mjs`. Primitives du PC :
   `bridge/local-tools.mjs` et `bridge/net.mjs` ; primitives du téléphone :
-  `shared/android-agent.mjs`, `src/lib/device.ts` et `JarvisFilesPlugin.kt`.
+  `shared/android-agent.mjs`, `src/lib/device.ts` et `OmniFilesPlugin.kt`.
   `test/device-tools.test.mjs` vérifie que téléphone et PC exposent exactement
   les mêmes définitions.
 
 ## Application Android et Capacitor
 
-- Application Capacitor, identifiant `dev.jarvis.app`, origine
-  `https://jarvis.app`. Interface React/Vite dans `src/`, projet natif dans
-  `android/`, plugins Kotlin dans `android/app/src/main/java/dev/jarvis/app/`.
+- Application Capacitor, identifiant `dev.omni.app`, origine
+  `https://omni.localhost`. Interface React/Vite dans `src/`, projet natif dans
+  `android/`, plugins Kotlin dans `android/app/src/main/java/dev/omni/app/`.
 - `src/lib/device.ts` orchestre l’agent Android. `shared/android-agent.mjs`
   branche le téléphone sur le catalogue commun ; `shared/pc-agent.mjs` expose
   les outils du PC connecté. Les outils `pc_*` agissent sur le PC, les outils
@@ -59,20 +59,20 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## GitHub Actions et installation
 
-- Dépôt personnel : `saias-o/jarvis`, remote `origin`. Le workflow
+- Dépôt personnel : `saias-o/Omni`, remote `origin`. Le workflow
   `.github/workflows/android.yml` construit et signe l’APK sur un push vers
   `main`, `master` ou `codex/**`, ou via `workflow_dispatch`.
 - Quand une livraison Android est demandée, pousser les changements concernés,
   suivre le run jusqu’à son résultat, puis télécharger son artefact
-  `jarvis-android-<numéro>`. Vérifier que le run correspond au commit livré.
+  `omni-android-<numéro>`. Vérifier que le run correspond au commit livré.
   Commandes utiles : `gh run list`, `gh run view`, `gh run download` avec
-  `--repo saias-o/jarvis`.
+  `--repo saias-o/Omni`.
 - Garder la même signature pour les mises à jour. Les secrets `ANDROID_*` sont
   configurés dans GitHub ; la sauvegarde privée est dans `.android-signing/`.
   Ne jamais publier les clés, les secrets ou `.env.local`.
 - ADB est disponible dans `.tools/platform-tools/adb.exe` si absent du PATH.
   Vérifier `adb devices -l`, installer avec `adb install -r <apk>`, puis ouvrir
-  avec `adb shell am start -W -n dev.jarvis.app/.MainActivity`.
+  avec `adb shell am start -W -n dev.omni.app/.MainActivity`.
   Ne pas désinstaller l’application ni effacer ses données pour une mise à jour.
 - Vérifier sur le téléphone : ouverture, connexion PC, outils concernés et
   résultat réel. Ne pas confondre build réussi et fonctionnalité validée.
@@ -84,7 +84,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   `npx cap sync android`. Les tests du bridge nécessitent les connexions locales.
 - Lancement PC distant avec actions : `npm run remote:writes` ; Tailscale relie
   les appareils. `.env.local` contient la configuration locale. Identifier les
-  processus JARVIS avant un redémarrage ; ne pas arrêter les autres processus Node.
+  processus OMNI avant un redémarrage ; ne pas arrêter les autres processus Node.
 - Respecter les dossiers partagés et les permissions existantes. Expliquer un
   blocage réel précisément ; ne pas déclarer une action impossible sans vérifier
   les capacités disponibles. Ne pas supposer l’outillage absent : inspecter

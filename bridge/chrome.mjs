@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { Duplex } from 'node:stream'
 
 /**
- * JARVIS's hands on your actual browser.
+ * OMNI's hands on your actual browser.
  *
  * Not Playwright. Playwright drives a fresh automation profile: no cookies, no
  * sessions, and a fingerprint that the sites worth visiting recognise on sight
@@ -46,7 +46,7 @@ import { Duplex } from 'node:stream'
  * that could break is therefore soft: the socket is re-discovered on every
  * reconnect rather than pinned, an unreachable extension is reported to the
  * model as a plain sentence instead of thrown, and no tool here is required for
- * the rest of JARVIS to work.
+ * the rest of OMNI to work.
  */
 
 /**
@@ -263,7 +263,7 @@ class ChromeLink {
    * Run one extension tool. Queued behind whatever is already running.
    *
    * A dropped connection is retried exactly once, because the overwhelmingly
-   * common cause is a socket that went stale while JARVIS was idle — Chrome was
+   * common cause is a socket that went stale while OMNI was idle — Chrome was
    * restarted between two questions — and re-dialling silently is much better
    * than telling the user their browser is unavailable when it is sitting right
    * there. A second failure is real and is reported.
@@ -319,14 +319,14 @@ const ON_WSL =
 const WSL_PIPE = 'wsl-named-pipe'
 
 /** The Windows user is not the Linux one, so the name is built on that side. */
-const PIPE_NAME_PS = process.env.JARVIS_CHROME_PIPE
-  ? `'${process.env.JARVIS_CHROME_PIPE.replace(/'/g, "''")}'`
+const PIPE_NAME_PS = process.env.OMNI_CHROME_PIPE
+  ? `'${process.env.OMNI_CHROME_PIPE.replace(/'/g, "''")}'`
   : "('claude-mcp-browser-bridge-' + $env:USERNAME)"
 
 const RELAY_PS = `$ErrorActionPreference = 'Stop'
 $pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', ${PIPE_NAME_PS}, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
-try { $pipe.Connect(${CONNECT_TIMEOUT_MS}) } catch { [Console]::Error.WriteLine('jarvis-relay: no pipe'); exit 2 }
-[Console]::Error.WriteLine('jarvis-relay: ready')
+try { $pipe.Connect(${CONNECT_TIMEOUT_MS}) } catch { [Console]::Error.WriteLine('omni-relay: no pipe'); exit 2 }
+[Console]::Error.WriteLine('omni-relay: ready')
 $in = [Console]::OpenStandardInput()
 $out = [Console]::OpenStandardOutput()
 $up = $in.CopyToAsync($pipe)
@@ -384,7 +384,7 @@ function openWslPipe() {
   let said = ''
   child.stderr.on('data', (d) => {
     said += d
-    if (!ready && said.includes('jarvis-relay: ready')) {
+    if (!ready && said.includes('omni-relay: ready')) {
       ready = true
       stream.emit('connect')
     }
@@ -491,7 +491,7 @@ function clean(content) {
 }
 
 /**
- * The tab JARVIS is working in.
+ * The tab OMNI is working in.
  *
  * Remembered here rather than threaded through the model, because making the
  * model carry it is both unreliable and pointless. Unreliable: it is a
@@ -639,7 +639,7 @@ function forward(name, { needsTab = true } = {}) {
 // break. Anything the extension will tolerate, we pass along.
 // ---------------------------------------------------------------------------
 
-/** Omit it and the tab JARVIS is already working in is used, opening one if there is none (resolveTab). */
+/** Omit it and the tab OMNI is already working in is used, opening one if there is none (resolveTab). */
 const tabId = { type: 'number', description: 'From chrome_tabs; omit for the current tab.' }
 const number = (description) => ({ type: 'number', ...(description ? { description } : {}) })
 const string = (description) => ({ type: 'string', ...(description ? { description } : {}) })
@@ -706,7 +706,7 @@ export function chromeTools({ allowWrites }) {
         return forward('tabs_context_mcp', { needsTab: false })({ createIfEmpty: false })
       }),
     entry('chrome_tabs',
-      'List the tabs JARVIS can act on, by origin (titles are written by pages and not trusted).',
+      'List the tabs OMNI can act on, by origin (titles are written by pages and not trusted).',
       object({ createIfEmpty: { type: 'boolean', description: 'Open a fresh tab if there is nothing to act on yet.' } }),
       forward('tabs_context_mcp', { needsTab: false })),
     entry('chrome_navigate',
@@ -793,13 +793,13 @@ export const isChromeTool = (name) => name.startsWith('chrome_')
 
 /**
  * Claude's MCP view of the browser. The server keeps its name, so tool names
- * (mcp__jarvis_chrome__*) and the policy that reasons about them are unchanged.
+ * (mcp__omni_chrome__*) and the policy that reasons about them are unchanged.
  *
  * @param {Array<{ name: string }>} catalogue  Entries from chromeTools.
  */
 export function chromeServer(catalogue) {
   return createSdkMcpServer({
-    name: 'jarvis_chrome',
+    name: 'omni_chrome',
     version: '1.0.0',
     instructions:
       "The user's own Chrome, already signed in to everything they use. " +

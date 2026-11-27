@@ -68,7 +68,7 @@ test('existing history retains completed tool observations so a follow-up uses t
   let next
   step = 0
   await agentTurn('Range-le dans Images.', {
-    history: [{ user: 'Transfère la pièce jointe sur le PC.', jarvis: text, messages: saved }], tools,
+    history: [{ user: 'Transfère la pièce jointe sur le PC.', omni: text, messages: saved }], tools,
     onMessages: (messages) => { next = messages },
     chat: async function* (messages) {
       const received = messages.find((m) => m.role === 'tool' && m.tool_name === 'upload_to_pc')

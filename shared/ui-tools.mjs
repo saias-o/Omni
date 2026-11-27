@@ -1,5 +1,5 @@
 /**
- * The `ui_*` tools: JARVIS's control of his own face, on every device.
+ * The `ui_*` tools: OMNI's control of his own face, on every device.
  *
  * The interface is the same React code on the PC and the phone, so the tools
  * are defined once here. A device supplies one primitive, `ui(op, args)`, that

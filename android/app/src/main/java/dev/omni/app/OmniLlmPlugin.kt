@@ -1,4 +1,4 @@
-package dev.jarvis.app
+package dev.omni.app
 
 import com.getcapacitor.*
 import com.getcapacitor.annotation.CapacitorPlugin
@@ -10,8 +10,8 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.io.File
 
-@CapacitorPlugin(name = "JarvisLlm")
-class JarvisLlmPlugin : Plugin() {
+@CapacitorPlugin(name = "OmniLlm")
+class OmniLlmPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private var engine: Engine? = null

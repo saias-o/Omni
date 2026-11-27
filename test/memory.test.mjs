@@ -11,10 +11,10 @@ import { join } from 'node:path'
 import { androidTools } from '../shared/android-agent.mjs'
 import { forgetIn, MAX_FACTS, memoryStore, parseFacts, rememberIn } from '../shared/memory.mjs'
 
-const dir = mkdtempSync(join(tmpdir(), 'jarvis-memory-'))
+const dir = mkdtempSync(join(tmpdir(), 'omni-memory-'))
 const pcFile = join(dir, 'memory.md')
-process.env.JARVIS_MEMORY_FILE = pcFile
-// Imported after the variable is set, so the PC writes here and not to ~/.jarvis.
+process.env.OMNI_MEMORY_FILE = pcFile
+// Imported after the variable is set, so the PC writes here and not to ~/.omni.
 const { localTools } = await import('../bridge/local-tools.mjs')
 const { memoryPrompt } = await import('../bridge/memory.mjs')
 test.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -36,7 +36,7 @@ const runner = (tools) => (name, args) => tools.find((tool) => tool.name === nam
 test('remember, deduplicate and forget give the same results on the phone and the PC', async () => {
   // Each device starts from its own existing format.
   const phone = phoneFiles('# Memory\n\n- Lives in Lyon\n')
-  writeFileSync(pcFile, '# JARVIS memory\n\n- Lives in Lyon (2026-01-02)\n')
+  writeFileSync(pcFile, '# OMNI memory\n\n- Lives in Lyon (2026-01-02)\n')
   const devices = {
     phone: runner((await androidTools(phone, {})).tools),
     pc: runner(localTools({ cwd: dir, roots: [dir] })),
@@ -58,7 +58,7 @@ test('remember, deduplicate and forget give the same results on the phone and th
   const facts = (text) => parseFacts(text).map((line) => line.replace(/ \(\d{4}-\d{2}-\d{2}\)$/, ''))
   assert.deepEqual(facts(phone.file.text), ['- Daughter is called Léa'])
   assert.deepEqual(facts(readFileSync(pcFile, 'utf8')), facts(phone.file.text))
-  assert.match(phone.file.text, /^# JARVIS memory\n\n- Daughter is called Léa \(\d{4}-\d{2}-\d{2}\)\n$/)
+  assert.match(phone.file.text, /^# OMNI memory\n\n- Daughter is called Léa \(\d{4}-\d{2}-\d{2}\)\n$/)
   assert.match(memoryPrompt(), /- Daughter is called Léa/)
 })
 

@@ -1,5 +1,5 @@
 /**
- * The one tool catalogue of the JARVIS device agent.
+ * The one tool catalogue of the OMNI device agent.
  *
  * The phone and the PC offer their model the same tools from this same code:
  * names, schemas, paging, what goes on screen and the web all live here. A

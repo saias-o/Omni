@@ -42,7 +42,7 @@ async function play(tools, ops) {
 }
 
 test('the phone and the PC redress the interface with the same operations and answers', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-ui-'))
+  const dir = mkdtempSync(join(tmpdir(), 'omni-ui-'))
   try {
     const phoneOps = [], pcOps = []
     const phone = await androidTools(phoneFiles, { ui: (op, args) => { phoneOps.push([op, args]) } })

@@ -171,7 +171,7 @@ export async function androidTools(files, { show, ui, http, capture, music, cont
     camera: Boolean(capture),
   }
   const tools = deviceTools(platform)
-  const intro = `JARVIS sur le téléphone Android. Réponds brièvement en français. ${new Date().toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}.
+  const intro = `OMNI sur le téléphone Android. Réponds brièvement en français. ${new Date().toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}.
 Les outils sans préfixe agissent sur le téléphone.`
   const facts = `Stockage partagé : ${storage.root} (Download, Documents, DCIM). Accès : ${storage.granted ? 'lecture et écriture' : 'autorisation requise dans Réglages Android'}. Pièces jointes : ${storage.inbox}.`
   // Facts are appended: keep the newest that fit. Gemma's window is shared with the turn itself.

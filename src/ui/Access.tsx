@@ -56,7 +56,7 @@ export function AccessGate({ onOpen }: { onOpen: () => void }) {
   return (
     <form className="access" onSubmit={submit}>
       <div className="access-box">
-        <span className="access-mark">J.A.R.V.I.S.</span>
+        <span className="access-mark">Omni</span>
         <span className="access-title">{T.title}</span>
         <label className="access-sub" htmlFor="access-code">
           {T.sub}

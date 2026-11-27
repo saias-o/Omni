@@ -7,16 +7,16 @@ import { sdkDeviceTools } from './device-server.mjs'
  *
  * The tools themselves are the shared catalogue's (shared/ui-tools.mjs), the
  * same entries the local model and the phone run. This keeps the server name,
- * so tool names (mcp__jarvis_ui__*) and the code that names them are unchanged.
+ * so tool names (mcp__omni_ui__*) and the code that names them are unchanged.
  *
  * @param {Array<{ name: string }>} catalogue  A device catalogue built with a `ui` primitive.
  */
 export function uiServer(catalogue) {
   return createSdkMcpServer({
-    name: 'jarvis_ui',
+    name: 'omni_ui',
     version: '1.0.0',
     instructions:
-      'JARVIS\'s control of his own interface — colour, reactor, orbiting ' +
+      'OMNI\'s control of his own interface — colour, reactor, orbiting ' +
       'images, chrome, effects. Change it when the change carries meaning, ' +
       'and put it back afterwards with ui_reset.',
     // Behind tool search it would never occur to the model that the interface

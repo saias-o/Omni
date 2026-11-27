@@ -34,7 +34,7 @@ export function connectBridgeEvents(): () => void {
     // The player, which answers rather than only receiving: "next" on a
     // single track is a thing the model has to be told.
     watchMusic((op) => applyMusicOp(op as unknown as MusicOp)),
-    // The interface is JARVIS's to drive. These arrive out of band, pushed
+    // The interface is OMNI's to drive. These arrive out of band, pushed
     // mid-turn the way panels are, so a command can retint the reactor or put
     // something into orbit while he is still speaking the sentence about it.
     watchUi(applyUiOp),

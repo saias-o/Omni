@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 
 /**
- * Reaching JARVIS from another device — a phone, mostly.
+ * Reaching OMNI from another device — a phone, mostly.
  *
  * The bridge's ordinary port answers this machine only, and trusts whatever
  * arrives on it from a local dev origin. That is the right rule for a socket on
@@ -17,7 +17,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path
  *     real TLS. The bridge never binds a public interface.
  *   - Who gets in is the owner's choice between two locks. By default every
  *     device gives the access code once and keeps a long-lived cookie. With
- *     JARVIS_REMOTE_CODE=off there is nothing to type: the proxy says which
+ *     OMNI_REMOTE_CODE=off there is nothing to type: the proxy says which
  *     Tailscale account each request came from, and only the owner's is let
  *     in. That is one lock fewer — a device signed in to the tailnet IS the
  *     key — and it is the right trade for someone who would otherwise be
@@ -30,10 +30,10 @@ import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path
  */
 
 export const REMOTE_FILE = resolve(
-  process.env.JARVIS_REMOTE_FILE ?? join(homedir(), '.jarvis', 'remote.json'),
+  process.env.OMNI_REMOTE_FILE ?? join(homedir(), '.omni', 'remote.json'),
 )
 
-const COOKIE = 'jarvis_access'
+const COOKIE = 'omni_access'
 /** Browsers cap a cookie's life at 400 days; ask for all of it. */
 const COOKIE_MAX_AGE = 400 * 24 * 60 * 60
 
@@ -137,7 +137,7 @@ export function createRemote({ hosts = [], faceDir, file = REMOTE_FILE, requireC
   const appOrigins = new Set(origins.map((value) => {
     if (!value.trim()) return ''
     const url = new URL(value.trim())
-    if (url.protocol !== 'https:' || url.origin !== value.trim()) throw new Error('JARVIS_REMOTE_ORIGINS must contain exact HTTPS origins')
+    if (url.protocol !== 'https:' || url.origin !== value.trim()) throw new Error('OMNI_REMOTE_ORIGINS must contain exact HTTPS origins')
     return url.origin
   }).filter(Boolean))
   const isApp = (req) => appOrigins.has(String(req.headers.origin ?? ''))
@@ -224,9 +224,9 @@ export function createRemote({ hosts = [], faceDir, file = REMOTE_FILE, requireC
   const authed = (req) => {
     if (!requireCode) return true
     const protocol = String(req.headers['sec-websocket-protocol'] ?? '').split(',')
-      .map((s) => s.trim()).find((s) => s.startsWith('jarvis-access.'))
+      .map((s) => s.trim()).find((s) => s.startsWith('omni-access.'))
     const bearer = /^Bearer ([a-f0-9]{64})$/.exec(String(req.headers.authorization ?? ''))?.[1]
-    const got = isApp(req) ? bearer ?? protocol?.slice('jarvis-access.'.length) ?? cookieOf(req, COOKIE) : cookieOf(req, COOKIE)
+    const got = isApp(req) ? bearer ?? protocol?.slice('omni-access.'.length) ?? cookieOf(req, COOKIE) : cookieOf(req, COOKIE)
     return got !== null && sameBytes(got, token)
   }
 

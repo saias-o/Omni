@@ -18,7 +18,7 @@ export async function agentTurn(text, {
     { role: 'system', content: system ?? '' },
     ...history.flatMap((exchange) => exchange.messages?.map(({ thinking: _thinking, ...message }) => ({ ...message })) ?? [
       { role: 'user', content: String(exchange.user ?? '') },
-      { role: 'assistant', content: String(exchange.jarvis ?? '') },
+      { role: 'assistant', content: String(exchange.omni ?? '') },
     ]),
     { role: 'user', content: text, ...(images.length ? { images } : {}) },
     ...observations.map((message) => ({ ...message })),

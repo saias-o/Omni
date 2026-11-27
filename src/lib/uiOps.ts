@@ -29,6 +29,6 @@ export function applyUiOp(op: string, args: unknown): void {
       s.clearScreen(a.what ?? 'all')
       break
     default:
-      console.warn('[jarvis] unknown ui op:', op, args)
+      console.warn('[omni] unknown ui op:', op, args)
   }
 }

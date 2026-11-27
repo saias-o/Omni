@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 
 const folder = resolve('.android-signing')
-const key = join(folder, 'jarvis.p12')
+const key = join(folder, 'omni.p12')
 const credentials = join(folder, 'credentials.json')
-const openssl = process.env.JARVIS_OPENSSL || (process.platform === 'win32'
+const openssl = process.env.OMNI_OPENSSL || (process.platform === 'win32'
   ? 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe' : 'openssl')
 
 function run(command, args, options = {}) {
@@ -20,14 +20,14 @@ mkdirSync(folder, { recursive: true, mode: 0o700 })
 if (!existsSync(key)) {
   if (existsSync(credentials)) throw new Error('Signing credentials already exist without their key; restore the backup before continuing.')
   const password = randomBytes(32).toString('hex')
-  const env = { ...process.env, JARVIS_SIGNING_PASSWORD: password }
+  const env = { ...process.env, OMNI_SIGNING_PASSWORD: password }
   run(openssl, ['req', '-x509', '-newkey', 'rsa:3072', '-keyout', join(folder, 'private.pem'),
-    '-out', join(folder, 'certificate.pem'), '-days', '10000', '-subj', '/CN=JARVIS Android/',
-    '-passout', 'env:JARVIS_SIGNING_PASSWORD'], { env })
+    '-out', join(folder, 'certificate.pem'), '-days', '10000', '-subj', '/CN=OMNI Android/',
+    '-passout', 'env:OMNI_SIGNING_PASSWORD'], { env })
   run(openssl, ['pkcs12', '-export', '-out', key, '-inkey', join(folder, 'private.pem'),
-    '-in', join(folder, 'certificate.pem'), '-name', 'jarvis',
-    '-passin', 'env:JARVIS_SIGNING_PASSWORD', '-passout', 'env:JARVIS_SIGNING_PASSWORD'], { env })
-  writeFileSync(credentials, JSON.stringify({ password, alias: 'jarvis' }), { mode: 0o600 })
+    '-in', join(folder, 'certificate.pem'), '-name', 'omni',
+    '-passin', 'env:OMNI_SIGNING_PASSWORD', '-passout', 'env:OMNI_SIGNING_PASSWORD'], { env })
+  writeFileSync(credentials, JSON.stringify({ password, alias: 'omni' }), { mode: 0o600 })
 }
 
 if (process.argv.includes('--github')) {

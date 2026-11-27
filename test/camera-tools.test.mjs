@@ -18,7 +18,7 @@ import { sdkDeviceTools } from '../bridge/device-server.mjs'
 const FRAME = 'iVBORw0KGgo='
 
 test('a frame from look reaches the local model with the result, and is not kept in history', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-camera-'))
+  const dir = mkdtempSync(join(tmpdir(), 'omni-camera-'))
   try {
     const asked = []
     const tools = localTools({ cwd: dir, roots: [dir], capture: async (request) => { asked.push(request); return { data: FRAME, mimeType: 'image/png' } } })

@@ -9,7 +9,7 @@
  */
 type Row = { line: string; bytes: number }
 
-export function browserTraceStore(factory: IDBFactory, budget: number, name = 'jarvis-diagnostics') {
+export function browserTraceStore(factory: IDBFactory, budget: number, name = 'omni-diagnostics') {
   let database: Promise<IDBDatabase> | undefined
   /** Bytes stored, once counted; unknown again after a failed transaction. */
   let total: number | undefined

@@ -261,7 +261,7 @@
  * The user's half stays bare on purpose: it is set at half opacity because it
  * is the quieter of the two, and a box around it would undo that.
  */
-.log-jarvis .log-text {
+.log-omni .log-text {
   color: #eaf9ff;
   text-shadow: 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
   padding: 5px 12px;
@@ -330,7 +330,7 @@ kbd {
 .pk-bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
 .pk-br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
 
-/* The design system JARVIS composes with. These class names live in three
+/* The design system OMNI composes with. These class names live in three
    places and all three have to agree: here, in ALLOWED_CLASSES in
    src/ui/sanitise.ts — anything absent from that set is stripped before it
    reaches the DOM — and in the `display` tool description in
@@ -424,7 +424,7 @@ kbd {
 
 /* Web media -----------------------------------------------------------------
 
-   Everything below shows something JARVIS found rather than something he made:
+   Everything below shows something OMNI found rather than something he made:
    image-search thumbnails, a clip, a YouTube result. It is loaded through the
    bridge proxy (see rewriteMedia in src/ui/sanitise.ts), so as far as the page
    is concerned it all comes from localhost.

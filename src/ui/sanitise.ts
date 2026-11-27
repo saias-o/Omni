@@ -6,7 +6,7 @@ import { mediaUrl } from '../lib/mediaUrl'
 /**
  * The safety boundary for model-authored markup.
  *
- * Everything JARVIS composes for the screen passes through here — panel bodies
+ * Everything OMNI composes for the screen passes through here — panel bodies
  * and blade markup alike. It lives in its own file so there is exactly one
  * implementation of these rules: a second surface that rendered model HTML with
  * its own slightly different allowlist would be a hole with a changelog.

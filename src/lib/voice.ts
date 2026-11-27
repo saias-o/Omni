@@ -1,4 +1,4 @@
-import { isAndroid, JarvisSpeech } from './android'
+import { isAndroid, OmniSpeech } from './android'
 import { startAndroidVoice } from './androidVoice'
 import { bridgeFetch } from './bridgeAuth'
 import { BRIDGE_HTTP_URL } from '../config'
@@ -14,7 +14,7 @@ import { wakePhrase } from '../../shared/wake-phrase.mjs'
  *
  * One recogniser, running for the life of the page. It is never torn down for
  * a turn, and that single fact is most of what separates this from a kiosk:
- * the microphone is still open while JARVIS is talking, so you can cut him off
+ * the microphone is still open while OMNI is talking, so you can cut him off
  * the way you would cut off a person.
  *
  * The obvious design — one recogniser hunting for the wake word, a second one
@@ -23,7 +23,7 @@ import { wakePhrase } from '../../shared/wake-phrase.mjs'
  * nothing is listening during an answer, so barge-in is impossible, and every
  * restart leaves a quarter-second of deafness that eats whole wake words.
  *
- * Keeping the mic open costs one thing: JARVIS hears himself through the
+ * Keeping the mic open costs one thing: OMNI hears himself through the
  * speakers. That is handled here in text rather than in acoustics — see
  * `isEcho` — because the browser gives SpeechRecognition its own capture and
  * won't let us put a canceller in front of it.
@@ -43,7 +43,7 @@ export type VoiceHandlers = {
   /** Read fresh on every result, so the app never has to re-subscribe. */
   mode: () => VoiceMode
   /** Fired on his name, from a partial — waiting for endpointing feels slow.
-   *  `trailing` is whatever followed it, so "Jarvis, what's the weather" is
+   *  `trailing` is whatever followed it, so "Omni, what's the weather" is
    *  one breath rather than two turns. */
   onWake: (trailing: string) => void
   /** The user has genuinely started talking. This is the barge-in trigger. */
@@ -73,14 +73,8 @@ const WAKE_DEBOUNCE = 1500
  * His name, and the only wake phrase.
  *
  * The optional prefix is genuinely optional: addressing him by name alone is
- * correct, and during an answer "Jarvis" on its own is the natural way to cut
- * in. The negative lookahead keeps possessives ("Jarvis's job") from waking him.
- *
- * The alternates are not padding. "Jarvis" is not in a general dictation
- * model's high-frequency vocabulary, and Chrome routinely returns Travis,
- * Jervis, Jarvys or Java's for a perfectly clear utterance — every one of which
- * used to be silently discarded, so the wake word "just didn't work" with no
- * indication why. Better a rare false wake than a name that does not answer.
+ * correct, and during an answer "Omni" on its own is the natural way to cut
+ * in. The negative lookahead keeps possessives ("Omni's job") from waking him.
  */
 // ---------------------------------------------------------------------------
 // Assembling one utterance out of several segments
@@ -127,7 +121,7 @@ const TRAILS = /[,;:–—-]$/
  * reaching the detector, but the attack of the very first syllable is the
  * loudest, least-cancelled thing in the whole answer — it arrives before the
  * canceller has adapted to it. Without this, a long answer could interrupt
- * itself on its own first word, which reads as JARVIS refusing to speak.
+ * itself on its own first word, which reads as OMNI refusing to speak.
  *
  * Kept short deliberately. This is the one window where a genuine interruption
  * is also least likely: the user has not yet heard enough to want to stop him.
@@ -259,7 +253,7 @@ const norm = (s: string) =>
  * would be the single most infuriating failure this file could have.
  */
 const OVERRIDE =
-  /\b(stop|wait|jarvis|cancel|enough|quiet|hold on|shut up|never ?mind|forget it|no)\b/i
+  /\b(stop|wait|omni|cancel|enough|quiet|hold on|shut up|never ?mind|forget it|no)\b/i
 
 /**
  * Words too common to be evidence of anything.
@@ -379,7 +373,7 @@ if (typeof window !== 'undefined') {
  * rather than surfacing later as an unexplained deafness, whichever engine runs.
  */
 export async function startVoice(h: VoiceHandlers): Promise<Voice> {
-  if (isAndroid) return startAndroidVoice(JarvisSpeech, () => tagFor(spoken()), h)
+  if (isAndroid) return startAndroidVoice(OmniSpeech, () => tagFor(spoken()), h)
   try {
     await getMic()
   } catch (err) {

@@ -35,7 +35,7 @@ export type TurnState = {
   setActiveTool(name: string | null): void
   setError(message: string | null): void
   clearBlades(): void
-  pushTurn(turn: { id: string; role: 'user' | 'jarvis'; text: string }): void
+  pushTurn(turn: { id: string; role: 'user' | 'omni'; text: string }): void
   appendToLastTurn(delta: string): void
 }
 
@@ -181,7 +181,7 @@ export function createTurns(deps: TurnDeps) {
             // clear the readout while a slow tool was still running.
             state().setActiveTool(null)
             music.working(false)
-            state().pushTurn({ id: turnId, role: 'jarvis', text: '' })
+            state().pushTurn({ id: turnId, role: 'omni', text: '' })
           }
           state().appendToLastTurn(delta)
           spk.push(delta)
@@ -262,7 +262,7 @@ export function createTurns(deps: TurnDeps) {
     state().setError(null)
     sounds.play('wake')
 
-    // "Jarvis, what's happening in AI this week" in one breath. Waiting for a
+    // "Omni, what's happening in AI this week" in one breath. Waiting for a
     // greeting he didn't need is the most common way an assistant wastes time.
     if (trailing) {
       void respond(trailing)
@@ -310,7 +310,7 @@ export function createTurns(deps: TurnDeps) {
     if (disposed || ASLEEP.includes(phase)) return
 
     // People keep using his name as a vocative once they're already talking to
-    // him. Strip it rather than sending "jarvis" to the model as a question.
+    // him. Strip it rather than sending "omni" to the model as a question.
     const said = deps.withoutVocative(text)
     if (!said) {
       listen(AWAIT_SPEECH_MS)
@@ -369,7 +369,7 @@ export function createTurns(deps: TurnDeps) {
       spk.say(line)
       return spk.end()
     },
-    /** JARVIS's own loudness while he speaks, for the reactor; null otherwise. */
+    /** OMNI's own loudness while he speaks, for the reactor; null otherwise. */
     level: () => (state().phase === 'speaking' && speaker ? speaker.level() : null),
     /**
      * The app is going away: no timer fires, nothing keeps speaking, and the

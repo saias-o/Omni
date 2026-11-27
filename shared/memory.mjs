@@ -1,10 +1,10 @@
 /**
- * JARVIS's long-term memory rules, the same on every device.
+ * OMNI's long-term memory rules, the same on every device.
  *
  * One Markdown file of short facts, one bullet each. A device supplies only
  * reading and writing its own file; the format, the limits, deduplication and
  * what `forget` matches live here. Both existing files are read: the PC's
- * `# JARVIS memory` with dated facts and the phone's older `# Memory` with
+ * `# OMNI memory` with dated facts and the phone's older `# Memory` with
  * plain ones. Any line starting with "- " is a fact.
  *
  * Browser-safe: the phone runs this inside its WebView.
@@ -13,7 +13,7 @@
 /** Every fact is in every prompt, so the file is capped rather than trusted. */
 export const MAX_FACTS = 200
 export const MAX_FACT_CHARS = 300
-const HEADER = '# JARVIS memory\n\n'
+const HEADER = '# OMNI memory\n\n'
 
 export const parseFacts = (text) => String(text ?? '').split(/\r?\n/).filter((line) => line.startsWith('- '))
 export const formatFacts = (facts) => HEADER + facts.join('\n') + (facts.length ? '\n' : '')

@@ -21,13 +21,6 @@ Music by Kevin MacLeod (incompetech.com)
 http://creativecommons.org/licenses/by/4.0/
 ```
 
-## Why not the actual Iron Man score
-
-Disney/Marvel run one of the most aggressive Content ID operations on YouTube.
-Real film score or JARVIS dialogue in an upload means a near-certain claim,
-demonetisation, or a strike — on a video whose whole point is to be seen. These
-tracks are in the same register and cost you a line of text instead.
-
 ## Replacing them
 
 Drop in any MP3 with the same filename and it takes over — nothing in the code

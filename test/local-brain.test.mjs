@@ -62,7 +62,7 @@ after(() => server.close())
 const fresh = (env = {}) => {
   script = []
   asked = []
-  return createLocal(localConfig({ JARVIS_LOCAL_URL: url, ...env }))
+  return createLocal(localConfig({ OMNI_LOCAL_URL: url, ...env }))
 }
 
 test('the defaults are a small model on this machine', () => {
@@ -74,13 +74,13 @@ test('the defaults are a small model on this machine', () => {
 
 test('several Ollama addresses are tried in order', async () => {
   const local = createLocal(
-    localConfig({ JARVIS_LOCAL_URL: `http://127.0.0.1:9/, ${url}/` }),
+    localConfig({ OMNI_LOCAL_URL: `http://127.0.0.1:9/, ${url}/` }),
   )
   assert.equal(await local.available(), true)
 })
 
 test('a model that has not been pulled is reported, with the command that fixes it', async () => {
-  const local = fresh({ JARVIS_LOCAL_MODEL: 'gemma4:26b' })
+  const local = fresh({ OMNI_LOCAL_MODEL: 'gemma4:26b' })
   assert.equal(await local.available(), false)
   assert.match(await local.problem(), /ollama pull gemma4:26b/)
 })
@@ -88,7 +88,7 @@ test('a model that has not been pulled is reported, with the command that fixes 
 test('an untagged model name matches :latest', async () => {
   models = ['llama9:latest']
   try {
-    assert.equal(await fresh({ JARVIS_LOCAL_MODEL: 'llama9' }).available(), true)
+    assert.equal(await fresh({ OMNI_LOCAL_MODEL: 'llama9' }).available(), true)
   } finally {
     models = ['gemma4:e2b']
   }
@@ -112,7 +112,7 @@ test('earlier exchanges are given as history', async () => {
   script.push([{ message: { content: 'Paris.' } }])
   await local.turn('and its capital?', {
     system: 's',
-    history: [{ user: 'tell me about France', jarvis: 'A country in Europe.' }],
+    history: [{ user: 'tell me about France', omni: 'A country in Europe.' }],
   })
   assert.deepEqual(
     asked[0].messages.map((m) => [m.role, m.content]),
@@ -211,9 +211,9 @@ test('a model without a reasoning mode is asked again without the setting, and n
   }
 })
 
-test('reasoning is off unless JARVIS_LOCAL_THINK asks for it', async () => {
+test('reasoning is off unless OMNI_LOCAL_THINK asks for it', async () => {
   assert.equal(localConfig({}).think, false)
-  const local = fresh({ JARVIS_LOCAL_THINK: '1' })
+  const local = fresh({ OMNI_LOCAL_THINK: '1' })
   script.push([{ message: { content: 'Thought about it.' } }])
   assert.equal(await local.turn('a', { system: 's' }), 'Thought about it.')
   assert.equal('think' in asked[0], false, 'the model reasons by its own default')
@@ -227,7 +227,7 @@ test('an aborted turn rejects instead of answering', async () => {
 })
 
 test('with nothing to talk to, a turn fails with the reason', async () => {
-  const local = createLocal(localConfig({ JARVIS_LOCAL_URL: 'http://127.0.0.1:9' }))
+  const local = createLocal(localConfig({ OMNI_LOCAL_URL: 'http://127.0.0.1:9' }))
   assert.equal(await local.available(), false)
   await assert.rejects(local.turn('hello', { system: 's' }), /no Ollama answering/)
 })
@@ -236,7 +236,7 @@ test('with nothing to talk to, a turn fails with the reason', async () => {
 // When to fall back
 // ---------------------------------------------------------------------------
 
-test('JARVIS_BRAIN accepts three values and treats anything else as auto', () => {
+test('OMNI_BRAIN accepts three values and treats anything else as auto', () => {
   assert.equal(brainMode('local'), 'local')
   assert.equal(brainMode(' Claude '), 'claude')
   assert.equal(brainMode(undefined), 'auto')
@@ -318,9 +318,9 @@ test('behind a proxy the probe proves nothing, so it always says yes', async () 
 // ---------------------------------------------------------------------------
 
 test('the file tools stay inside their folders and refuse credentials', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-local-'))
+  const dir = mkdtempSync(join(tmpdir(), 'omni-local-'))
   const memory = join(dir, 'memory.md')
-  process.env.JARVIS_MEMORY_FILE = memory
+  process.env.OMNI_MEMORY_FILE = memory
   // Imported here so the memory file above is the one it uses.
   const { localSystemPrompt, localTools } = await import('../bridge/local-tools.mjs')
   try {
@@ -365,13 +365,13 @@ test('the file tools stay inside their folders and refuse credentials', async ()
     assert.match(localSystemPrompt({ language: 'French', roots: [root] }), /ALWAYS ANSWER IN FRENCH[\s\S]*Rex/)
     assert.equal(await run('forget', { match: 'rex' }), 'Forgot 1 fact(s).')
   } finally {
-    delete process.env.JARVIS_MEMORY_FILE
+    delete process.env.OMNI_MEMORY_FILE
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
 test('the PC\'s local model reads the core tools and loads a group only when it asks', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-groups-'))
+  const dir = mkdtempSync(join(tmpdir(), 'omni-groups-'))
   try {
     const { localTools, localToolGroups } = await import('../bridge/local-tools.mjs')
     const ops = []

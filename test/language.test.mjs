@@ -36,7 +36,7 @@ test('ordinary French and English are told apart', () => {
 })
 
 test('a sentence with no evidence says so rather than guessing', () => {
-  for (const line of ['', '   ', '42', 'MARK VII', 'JARVIS', 'npm run build', '...']) {
+  for (const line of ['', '   ', '42', 'MARK VII', 'OMNI', 'npm run build', '...']) {
     assert.equal(detect(line), null, JSON.stringify(line))
   }
 })

@@ -67,7 +67,7 @@ function seek(to: number): void {
 export function attachPlayer(element: HTMLIFrameElement): void {
   frame = element
   ready = true
-  post({ event: 'listening', id: 'jarvis', channel: 'widget' })
+  post({ event: 'listening', id: 'omni', channel: 'widget' })
   for (const body of pending.splice(0)) element.contentWindow?.postMessage(body, ORIGIN)
 }
 

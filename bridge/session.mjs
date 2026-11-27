@@ -64,7 +64,7 @@ export function createSession({
     said,
 }) {
   return (socket) => {
-    console.log('[jarvis] client connected')
+    console.log('[omni] client connected')
 
     // Answer the HUD straight away rather than making it wait for the agent's
     // first turn. Refined later by the real init message.
@@ -128,7 +128,7 @@ export function createSession({
     }
 
     function retainTurn(turn, messages, text = '') {
-      const exchange = { id: turn.exchangeId, user: turn.text, jarvis: text, messages }
+      const exchange = { id: turn.exchangeId, user: turn.text, omni: text, messages }
       if (!turn.retained) {
         completedCount++
         turn.retained = true
@@ -282,7 +282,7 @@ export function createSession({
         clearTimeout(timer)
         stopping = null
         if (finished || claude !== session || socketClosed) return
-        console.warn('[jarvis] the interrupted turn did not end; replacing the Claude session')
+        console.warn('[omni] the interrupted turn did not end; replacing the Claude session')
         turn.done = true
         session.close()
         claude = null
@@ -309,15 +309,15 @@ export function createSession({
       if (!name || (id && seenTools.has(id))) return
       if (id) seenTools.add(id)
       // The display tool isn't work being done, it's the HUD drawing itself —
-      // announcing it would put "jarvis · display" in the tool badge and trigger
+      // announcing it would put "omni · display" in the tool badge and trigger
       // a "working on it" filler for something already on screen.
-      if (name === 'mcp__jarvis__display') return
+      if (name === 'mcp__omni__display') return
       // The ui_* tools are the same case one step further: retinting the
       // interface is the interface talking about itself, not work being done for
       // the user, and the badge would be describing the very thing they can see.
-      if (name.startsWith('mcp__jarvis_ui__')) return
+      if (name.startsWith('mcp__omni_ui__')) return
       // Noting a fact is not work the user is waiting on; no badge, no filler.
-      if (name.startsWith('mcp__jarvis_memory__')) return
+      if (name.startsWith('mcp__omni_memory__')) return
       if (decideTool(name)) return sendTurn({ type: 'tool', name })
       if (id) heldTools.set(id, name)
     }
@@ -339,8 +339,8 @@ export function createSession({
       if (first && kind === 'claude') return
       console.log(
         kind === 'local'
-          ? `[jarvis] answering with the local model ${LOCAL.model}${reason ? ` (${reason})` : ''}`
-          : '[jarvis] answering with Claude again',
+          ? `[omni] answering with the local model ${LOCAL.model}${reason ? ` (${reason})` : ''}`
+          : '[omni] answering with Claude again',
       )
       send({ type: 'brain', brain: kind, model: kind === 'local' ? LOCAL.model : MODEL, reason })
     }
@@ -370,7 +370,7 @@ export function createSession({
     const host = { ...androidPcTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })
 
-    /** Tools that are JARVIS keeping house, not work the user is waiting on. */
+    /** Tools that are OMNI keeping house, not work the user is waiting on. */
     const QUIET_LOCAL_TOOLS = new Set(['remember', 'forget', 'show', 'display', 'select_tools', ...UI_TOOLS])
 
     /**
@@ -430,11 +430,11 @@ export function createSession({
         })
         if (abort.signal.aborted) return
         const exchange = retainTurn(turn, messages, text)
-        if (LOG_TALK) console.log(`[jarvis] answered (local): ${said(text)}`)
+        if (LOG_TALK) console.log(`[omni] answered (local): ${said(text)}`)
         if (mine()) sendTurn({ type: 'done', text, costUsd: 0, exchange })
       } catch (err) {
         if (abort.signal.aborted) return
-        console.error(`[jarvis] local turn failed: ${err?.message ?? err}`)
+        console.error(`[omni] local turn failed: ${err?.message ?? err}`)
         if (mine()) {
           sendTurn({
             type: 'error',
@@ -474,14 +474,14 @@ export function createSession({
       'this conversation, which you do not otherwise remember. Carry on from it ' +
       'without mentioning it.\n' +
       exchanges
-        .map((e) => e.messages?.length ? JSON.stringify(e.messages) : `User: ${e.user}\nJARVIS: ${e.jarvis}`)
+        .map((e) => e.messages?.length ? JSON.stringify(e.messages) : `User: ${e.user}\nOMNI: ${e.omni}`)
         .join('\n') +
       ']\n\n'
 
     /** Claude has shown it cannot answer; the question in hand may change brains. */
     const noteClaudeDown = (reason) => {
       CLAUDE_HEALTH.markDown(reason, reason === 'rate_limit' ? rateResetAt : undefined)
-      console.warn(`[jarvis] Claude is unavailable (${reason})`)
+      console.warn(`[omni] Claude is unavailable (${reason})`)
       if (current && current.brain === 'claude' && !current.spoke) current.fallback = reason
     }
 
@@ -533,28 +533,28 @@ export function createSession({
       // connection rather than once.
       mcpServers: {
         ...MCP_SERVERS,
-        // remember, forget, the screen and ui_* tools travel under jarvis_memory,
-        // jarvis and jarvis_ui, once: the same entries, not a second copy.
-        jarvis_device: deviceServer(localToolset.filter((entry) =>
+        // remember, forget, the screen and ui_* tools travel under omni_memory,
+        // omni and omni_ui, once: the same entries, not a second copy.
+        omni_device: deviceServer(localToolset.filter((entry) =>
           !MEMORY_TOOLS.has(entry.name) && !UI_TOOLS.has(entry.name) && !DISPLAY_TOOLS.has(entry.name) && !CAMERA_TOOLS.has(entry.name) && !isChromeTool(entry.name))),
-        jarvis: displayServer(localToolset),
+        omni: displayServer(localToolset),
         // The interface controls, on the same socket. A separate key because
         // MCP tool names are `mcp__<key>__<tool>` and one key can only carry
         // one server; the underscore in it is why decideTool and announceTool
-        // both name `jarvis_ui` explicitly.
+        // both name `omni_ui` explicitly.
         ...(DISABLED.has('interface')
           ? {}
-          : { jarvis_ui: uiServer(localToolset) }),
+          : { omni_ui: uiServer(localToolset) }),
         // The user's own Chrome, over the extension's native-host socket. It
         // holds no per-connection state, but it is built here with the rest so
         // the write gate is read once, at the same point as everything else.
         ...(DISABLED.has('browser')
           ? {}
-          : { jarvis_chrome: chromeServer(localToolset) }),
+          : { omni_chrome: chromeServer(localToolset) }),
         // The camera, which unlike everything else here has to ask and wait.
-        ...(DISABLED.has('camera') ? {} : { jarvis_eyes: visionServer(localToolset) }),
+        ...(DISABLED.has('camera') ? {} : { omni_eyes: visionServer(localToolset) }),
         // Long-term memory: a file of facts that outlives the session.
-        jarvis_memory: memoryServer(localToolset),
+        omni_memory: memoryServer(localToolset),
       },
       // A plain system prompt, not the claude_code preset. The preset is
       // tuned for a coding agent — verbose, file-oriented, and a large chunk
@@ -563,12 +563,12 @@ export function createSession({
       // added in startClaude, read afresh for each session, so what was
       // remembered last time is known now.
       //
-      // Run from JARVIS's own workspace rather than the home directory. MCP
+      // Run from OMNI's own workspace rather than the home directory. MCP
       // discovery does not depend on it — settingSources is empty and the
       // servers are passed in explicitly above — and file tools resolve
       // relative paths, and get auto-approved, only inside it.
       cwd: WORKSPACE,
-      // Only the built-ins JARVIS uses. Everything else is not merely denied
+      // Only the built-ins OMNI uses. Everything else is not merely denied
       // but absent from the model's context. See builtinTools in policy.mjs.
       tools: builtinTools(ALLOW_WRITES),
       hooks: { PreToolUse: [{ hooks: [async (input) => {
@@ -602,20 +602,20 @@ export function createSession({
       model: MODEL,
       effort: EFFORT,
       maxTurns: 24,
-      // Nothing resumes a JARVIS session — every socket starts a new one — so
+      // Nothing resumes an Omni session — every socket starts a new one — so
       // the transcript the SDK writes by default is only ever a record: every
-      // question, every tool result (a page JARVIS read, a mail it opened, a
+      // question, every tool result (a page OMNI read, a mail it opened, a
       // camera frame as base64) in ~/.claude/projects, beside your own Claude
       // Code history and listed by `claude --resume`. Off unless asked for.
-      persistSession: process.env.JARVIS_KEEP_TRANSCRIPTS === '1',
+      persistSession: process.env.OMNI_KEEP_TRANSCRIPTS === '1',
       // Run the agent through something else — typically a sandbox wrapper
       // (bubblewrap, firejail, sandbox-exec) that execs the real CLI with the
       // arguments it was given. The SDK's bundled CLI is used when unset.
-      ...(process.env.JARVIS_CLAUDE_EXECUTABLE
-        ? { pathToClaudeCodeExecutable: process.env.JARVIS_CLAUDE_EXECUTABLE }
+      ...(process.env.OMNI_CLAUDE_EXECUTABLE
+        ? { pathToClaudeCodeExecutable: process.env.OMNI_CLAUDE_EXECUTABLE }
         : {}),
       permissionMode: 'default',
-      // Without this the SDK only emits whole assistant messages, and JARVIS
+      // Without this the SDK only emits whole assistant messages, and OMNI
       // would sit silent until the entire answer was written. Partial events
       // are what let speech start on the first finished sentence.
       includePartialMessages: true,
@@ -630,7 +630,7 @@ export function createSession({
       // stays so that anything the CLI does ask about is still decided here.
       canUseTool: async (toolName) => {
         const ok = decideTool(toolName)
-        console.log(`[jarvis] tool ${toolName} -> ${ok ? 'allow' : 'deny'}`)
+        console.log(`[omni] tool ${toolName} -> ${ok ? 'allow' : 'deny'}`)
         return ok
           ? { behavior: 'allow' }
           : {
@@ -638,7 +638,7 @@ export function createSession({
               // Every word of this can end up spoken, so it carries no command
               // to read out — the persona is forbidden from saying one aloud.
               message:
-                'Blocked: JARVIS is running in read-only mode and cannot take' +
+                'Blocked: OMNI is running in read-only mode and cannot take' +
                 ' actions that change anything. Tell the user this action is' +
                 ' unavailable until they enable write access on the machine.',
             }
@@ -730,7 +730,7 @@ export function createSession({
       try {
         return startClaude()
       } catch (err) {
-        console.error('[jarvis] Claude could not start:', err?.message ?? err)
+        console.error('[omni] Claude could not start:', err?.message ?? err)
         if (BRAIN_MODE === 'auto') CLAUDE_HEALTH.markDown('crashed')
         return null
       }
@@ -743,7 +743,7 @@ export function createSession({
       // Closed on purpose: the page went away, or the turn was handed over.
       if (ours || socketClosed) return
 
-      console.error('[jarvis] session error:', err ?? 'the session ended unexpectedly')
+      console.error('[omni] session error:', err ?? 'the session ended unexpectedly')
       finishTurn?.()
       finishTurn = null
       const turn = current
@@ -792,7 +792,7 @@ export function createSession({
           if (msg.type === 'assistant' && msg.error) await trace('model.error', { provider: 'claude', error: msg.error })
           if (msg.type === 'system' && msg.subtype === 'init') await trace('model.capabilities', { provider: 'claude', model: msg.model, tools: msg.tools, servers: msg.mcp_servers })
           if (msg.type === 'result') await trace('model.result', { subtype: msg.subtype, errors: msg.errors, usage: msg.usage, costUsd: msg.total_cost_usd })
-          if (process.env.JARVIS_DEBUG === '1') {
+          if (process.env.OMNI_DEBUG === '1') {
             console.log(
               '[msg]',
               msg.type,
@@ -808,7 +808,7 @@ export function createSession({
             // This is the ONLY place spoken text arrives: there is no top-level
             // text_delta message in the SDK union and the 'assistant' message
             // carries no deltas either. Turn includePartialMessages off and
-            // JARVIS goes completely mute.
+            // OMNI goes completely mute.
             case 'stream_event': {
               const ev = msg.event
               if (ev?.type === 'message_start') {
@@ -831,8 +831,8 @@ export function createSession({
                 ev?.type === 'content_block_start' &&
                 ev.content_block?.type === 'tool_use'
               ) {
-                if (held && process.env.JARVIS_DEBUG === '1') {
-                  console.log('[jarvis] dropped pre-tool narration:', JSON.stringify(held))
+                if (held && process.env.OMNI_DEBUG === '1') {
+                  console.log('[omni] dropped pre-tool narration:', JSON.stringify(held))
                 }
                 held = ''
                 holding = false
@@ -892,7 +892,7 @@ export function createSession({
               // A result is not automatically a success. The error subtypes
               // carry no `result` field at all, so reporting them as 'done' with
               // empty text is indistinguishable from a turn that simply had
-              // nothing to say — the HUD stops spinning and JARVIS stands there
+              // nothing to say — the HUD stops spinning and OMNI stands there
               // silent. Say what happened instead.
               if (!turn || turn.brain !== 'claude') {
                 // The tail of a turn the local model has already taken over:
@@ -907,7 +907,7 @@ export function createSession({
                 // Claude could not answer and nothing has been said yet, so the
                 // same question goes to the local model. This is the whole of
                 // the fallback: the user asked once and hears one answer.
-                console.warn(`[jarvis] Claude could not take this turn (${turn.fallback}); the local model does`)
+                console.warn(`[omni] Claude could not take this turn (${turn.fallback}); the local model does`)
                 if (current === turn && !socketClosed) void runLocal(turn, turn.fallback)
               } else if (msg.subtype === 'success') {
                 turn.done = true
@@ -916,7 +916,7 @@ export function createSession({
                 if (turn.messages.at(-1)?.role !== 'assistant') turn.messages.push({ role: 'assistant', content: msg.result ?? '' })
                 const exchange = retainTurn(turn, turn.messages, msg.result ?? '')
                 claudeSeen = completedCount
-                if (LOG_TALK) console.log(`[jarvis] answered: ${said(msg.result)}`)
+                if (LOG_TALK) console.log(`[omni] answered: ${said(msg.result)}`)
                 sendTurn({
                   type: 'done',
                   text: msg.result ?? '',
@@ -930,11 +930,11 @@ export function createSession({
                 // this id — sending an error would be a message nobody reads,
                 // and logging one puts a failure in the log for a feature that
                 // worked.
-                console.log('[jarvis] turn interrupted')
+                console.log('[omni] turn interrupted')
               } else {
                 turn.done = true
                 console.error(
-                  `[jarvis] turn failed: ${msg.subtype}`,
+                  `[omni] turn failed: ${msg.subtype}`,
                   msg.errors ?? '',
                 )
                 sendTurn({
@@ -975,7 +975,7 @@ export function createSession({
                 ) {
                   const reason = unavailable(msg.error) ? msg.error : 'server_error'
                   CLAUDE_HEALTH.markDown(reason)
-                  console.warn(`[jarvis] Claude is not answering (${reason}); the local model takes this turn`)
+                  console.warn(`[omni] Claude is not answering (${reason}); the local model takes this turn`)
                   handle.close()
                   claude = null
                   finishTurn?.()
@@ -990,7 +990,7 @@ export function createSession({
                   .filter((s) => s.status !== 'needs-auth' && s.status !== 'failed')
                   .map((s) => s.name)
                 send({ type: 'ready', servers: usable })
-                console.log(`[jarvis] ${usable.length} MCP servers available`)
+                console.log(`[omni] ${usable.length} MCP servers available`)
               }
               break
           }
@@ -1031,7 +1031,7 @@ export function createSession({
          */
         stopCurrentTurn()
         const text = msg.text
-        if (LOG_TALK) console.log(`[jarvis] asked: ${said(text)}`)
+        if (LOG_TALK) console.log(`[omni] asked: ${said(text)}`)
         const id = typeof msg.id === 'string' ? msg.id : null
         const exchangeId = typeof msg.exchangeId === 'string' && /^[\w-]{1,80}$/.test(msg.exchangeId) ? msg.exchangeId : crypto.randomUUID()
         // Files dropped on the interface since the last question. Only paths;
@@ -1042,7 +1042,7 @@ export function createSession({
         void settling.then(() => {
           answering = id
           void route(text, id, files, msg.history, exchangeId).catch((err) => {
-            console.error('[jarvis] could not route the question:', err)
+            console.error('[omni] could not route the question:', err)
             if (answering === id) sendTurn({ type: 'error', message: 'The question could not be delivered.' })
           })
         })
@@ -1064,7 +1064,7 @@ export function createSession({
     })
 
     socket.on('close', () => {
-      console.log('[jarvis] client disconnected')
+      console.log('[omni] client disconnected')
       socketClosed = true
       void trace('connection.close')
       localAbort?.abort()

@@ -8,7 +8,7 @@
  *
  * The file primitives obey the same rules as Claude's: the same folders, the
  * same refusal of anything that holds credentials (policy.mjs). Writing waits
- * for JARVIS_ALLOW_WRITES like everything else. The bridge supplies the same
+ * for OMNI_ALLOW_WRITES like everything else. The bridge supplies the same
  * shell primitive to every PC model when writes are enabled.
  */
 
@@ -125,8 +125,8 @@ function openTarget(target) {
     process.platform === 'win32'
       ? [
           'powershell.exe',
-          ['-NoProfile', '-NonInteractive', '-Command', 'Start-Process -FilePath $env:JARVIS_OPEN_TARGET'],
-          { ...process.env, JARVIS_OPEN_TARGET: target },
+          ['-NoProfile', '-NonInteractive', '-Command', 'Start-Process -FilePath $env:OMNI_OPEN_TARGET'],
+          { ...process.env, OMNI_OPEN_TARGET: target },
         ]
       : [process.platform === 'darwin' ? 'open' : 'xdg-open', [target], process.env]
   return new Promise((resolve, reject) => {
@@ -168,7 +168,7 @@ export function localSystemPrompt({ language, roots = [], inbox, allowWrites = f
     language
       ? `ALWAYS ANSWER IN ${String(language).toUpperCase()}, whatever language anything else is in.`
       : 'Answer in the language the user speaks to you in.',
-    'You are JARVIS, an assistant that acts through function calls. Only your FINAL natural-language answer is read aloud. Function calls are not spoken answers and must use the tool protocol.',
+    'You are OMNI, an assistant that acts through function calls. Only your FINAL natural-language answer is read aloud. Function calls are not spoken answers and must use the tool protocol.',
     'When a request needs data or an action from a tool, call the function instead of announcing an intention, asking for confirmation already given, or inventing a result. After the result, continue the task. Give the final answer only when supported by the actual results.',
     'Keep FINAL answers to one or two short sentences of plain speech. Use show for longer material. These voice-style rules apply only to the final answer, never to function calls or their arguments.',
     agentContext({ tools, host }),

@@ -33,5 +33,5 @@ export function sdkDeviceTools(catalogue) {
 }
 
 export function deviceServer(catalogue) {
-  return createSdkMcpServer({ name: 'jarvis-device', version: '1.0.0', tools: sdkDeviceTools(catalogue) })
+  return createSdkMcpServer({ name: 'omni-device', version: '1.0.0', tools: sdkDeviceTools(catalogue) })
 }

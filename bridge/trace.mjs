@@ -14,20 +14,20 @@ import { createTrace, TRACE_FILE_BYTES, TRACE_FILES } from '../shared/trace.mjs'
  */
 export function fileTrace(dir, { maxBytes = TRACE_FILE_BYTES, maxFiles = TRACE_FILES, context = {} } = {}) {
   let file, bytes = 0, index = 0, ready
-  const stem = `jarvis-trace-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`
+  const stem = `omni-trace-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`
 
   /** A new file, and the oldest beyond the budget removed. */
   async function rotate() {
     file = join(dir, `${stem}-${String(index++).padStart(4, '0')}.jsonl`)
     bytes = 0
-    const names = (await readdir(dir)).filter((name) => /^jarvis-trace-.*\.jsonl$/.test(name))
+    const names = (await readdir(dir)).filter((name) => /^omni-trace-.*\.jsonl$/.test(name))
     const previous = (await Promise.all(names.map(async (name) => ({ name, time: (await stat(join(dir, name))).mtimeMs }))))
       .sort((a, b) => b.time - a.time)
     await Promise.all(previous.slice(Math.max(0, maxFiles - 1)).map((old) => unlink(join(dir, old.name))))
   }
 
   return createTrace({ context: { device: 'pc', ...context },
-    onError: (err) => console.error('[jarvis] trace write failed:', err.message),
+    onError: (err) => console.error('[omni] trace write failed:', err.message),
     async write(line) {
       const size = Buffer.byteLength(line)
       const append = async () => {

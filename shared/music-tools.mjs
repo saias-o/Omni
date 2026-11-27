@@ -4,7 +4,7 @@
  * Defined once for every model, like the rest of the catalogue. A device that
  * can carry a player supplies `play(op)`; one that cannot is simply not
  * offered these. The player itself is the small panel in the corner of the
- * interface — the point of this is that the music plays inside JARVIS, under
+ * interface — the point of this is that the music plays inside OMNI, under
  * his hand and the user's, rather than being handed off to a browser tab he
  * has no further say over.
  *
@@ -53,7 +53,7 @@ export function musicTools(play, { search } = {}) {
   return [
     {
       name: 'play_music',
-      description: 'Play a video, a track or a playlist in the player inside JARVIS.',
+      description: 'Play a video, a track or a playlist in the player inside OMNI.',
       guide: PLAY_GUIDE,
       parameters: {
         type: 'object',

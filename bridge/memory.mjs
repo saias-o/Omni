@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 /**
- * JARVIS's long-term memory.
+ * OMNI's long-term memory.
  *
  * Every socket starts a new agent session, so without this he forgets the
  * user's name, their preferences and everything they told him the moment the
@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 export const MEMORY_TOOLS = new Set(['remember', 'forget'])
 
 export const MEMORY_FILE = resolve(
-  process.env.JARVIS_MEMORY_FILE ?? join(homedir(), '.jarvis', 'memory.md'),
+  process.env.OMNI_MEMORY_FILE ?? join(homedir(), '.omni', 'memory.md'),
 )
 
 export function readFacts() {
@@ -72,14 +72,14 @@ Your memory:
 /**
  * Claude's MCP view of memory. The tools are the shared catalogue's own
  * remember and forget; the server keeps its name so that tool names
- * (mcp__jarvis_memory__*) and the policy that exempts them are unchanged.
+ * (mcp__omni_memory__*) and the policy that exempts them are unchanged.
  */
 export function memoryServer(catalogue) {
   return createSdkMcpServer({
-    name: 'jarvis_memory',
+    name: 'omni_memory',
     version: '1.0.0',
     instructions:
-      'JARVIS\'s long-term memory: short facts about the user that survive ' +
+      'OMNI\'s long-term memory: short facts about the user that survive ' +
       'restarts and are shown to him at the start of every conversation.',
     tools: sdkDeviceTools(catalogue.filter((entry) => MEMORY_TOOLS.has(entry.name))),
   })

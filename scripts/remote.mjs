@@ -1,5 +1,5 @@
 /**
- * What `npm run remote` adds to `npm start`: JARVIS reachable from your phone.
+ * What `npm run remote` adds to `npm start`: OMNI reachable from your phone.
  *
  * Nothing here opens the machine to the internet. The bridge grows a second
  * port that still listens on loopback only, and Tailscale — a private network
@@ -21,7 +21,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
-export const REMOTE_PORT = Number(process.env.JARVIS_REMOTE_PORT ?? 8788)
+export const REMOTE_PORT = Number(process.env.OMNI_REMOTE_PORT ?? 8788)
 
 const TAILSCALE_PATHS = [
   'tailscale',
@@ -119,7 +119,7 @@ export function buildFace() {
 }
 
 /**
- * Hold the machine awake while JARVIS is reachable.
+ * Hold the machine awake while OMNI is reachable.
  *
  * A request to the operating system, not a change to its settings: Windows and
  * macOS both drop it the moment the asking process exits, so the power plan is
@@ -130,7 +130,7 @@ export function buildFace() {
 export function keepAwake() {
   if (process.platform === 'win32') {
     const script =
-      "$k = Add-Type -PassThru -Name Power -Namespace Jarvis -MemberDefinition " +
+      "$k = Add-Type -PassThru -Name Power -Namespace Omni -MemberDefinition " +
       "'[DllImport(\"kernel32.dll\")] public static extern uint SetThreadExecutionState(uint f);'; " +
       // ES_CONTINUOUS | ES_SYSTEM_REQUIRED
       `while (Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue) ` +

@@ -3,7 +3,7 @@
 //   node --test test/
 //
 // Starts the real bridge with remote access on, pointed at a throwaway code
-// file and a throwaway interface, so nothing here touches ~/.jarvis or dist.
+// file and a throwaway interface, so nothing here touches ~/.omni or dist.
 // As in bridge-network.test.mjs, no agent session is ever started.
 
 import { test, before, after } from 'node:test'
@@ -80,7 +80,7 @@ function wsHandshake(headers) {
 }
 
 before(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'jarvis-remote-'))
+  dir = mkdtempSync(join(tmpdir(), 'omni-remote-'))
   mkdirSync(join(dir, 'face', 'assets'), { recursive: true })
   writeFileSync(join(dir, 'face', 'index.html'), '<!doctype html><title>face</title>')
   writeFileSync(join(dir, 'face', 'assets', 'app.js'), 'export {}')
@@ -89,13 +89,13 @@ before(async () => {
   child = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
-      JARVIS_BRIDGE_PORT: '0',
-      JARVIS_REMOTE_PORT: '0',
-      JARVIS_REMOTE_HOSTS: NAME,
-      JARVIS_REMOTE_ORIGINS: 'https://jarvis.app',
-      JARVIS_REMOTE_USERS: 'owner@example.com',
-      JARVIS_REMOTE_FILE: join(dir, 'remote.json'),
-      JARVIS_FACE_DIR: join(dir, 'face'),
+      OMNI_BRIDGE_PORT: '0',
+      OMNI_REMOTE_PORT: '0',
+      OMNI_REMOTE_HOSTS: NAME,
+      OMNI_REMOTE_ORIGINS: 'https://omni.localhost',
+      OMNI_REMOTE_USERS: 'owner@example.com',
+      OMNI_REMOTE_FILE: join(dir, 'remote.json'),
+      OMNI_FACE_DIR: join(dir, 'face'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -147,7 +147,7 @@ test('every endpoint is closed until the code has been given', async () => {
     assert.equal((await call(path)).status, 401, path)
   }
   assert.equal((await call('/tts', { method: 'POST', body: '{"text":"hi"}' })).status, 401)
-  // Handing JARVIS a file writes to the computer's disk: not without the code.
+  // Handing OMNI a file writes to the computer's disk: not without the code.
   assert.equal((await call('/upload?name=x.txt', { method: 'POST', body: 'x' })).status, 401)
   assert.equal((await call('/inference', { method: 'POST', body: '{}' })).status, 401)
   assert.equal((await call('/pc-tools', { method: 'POST', body: '{}' })).status, 401)
@@ -177,7 +177,7 @@ test('the code buys a cookie, and the cookie opens everything', async () => {
   // Nor a pass on a name nobody configured.
   assert.equal((await call('/health', { headers: { cookie, host: 'attacker.example' } })).status, 403)
   // A forged cookie is just a wrong one.
-  assert.equal((await call('/health', { headers: { cookie: 'jarvis_access=' + 'a'.repeat(64) } })).status, 401)
+  assert.equal((await call('/health', { headers: { cookie: 'omni_access=' + 'a'.repeat(64) } })).status, 401)
 })
 
 test('a signed image URL fetches that image and no other', async () => {
@@ -221,7 +221,7 @@ test('the local port is unchanged: no code, and no interface', async () => {
 })
 
 test('the Android origin needs an owner identity, CORS and a bearer token', async () => {
-  const app = { origin: 'https://jarvis.app', 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2' }
+  const app = { origin: 'https://omni.localhost', 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2' }
   assert.equal((await call('/health', { headers: { origin: app.origin } })).status, 403)
   assert.equal((await call('/health', { headers: { ...app, 'tailscale-user-login': 'guest@example.com' } })).status, 403)
   assert.equal((await call('/health', { headers: app })).status, 401)
@@ -242,10 +242,10 @@ test('the Android origin needs an owner identity, CORS and a bearer token', asyn
   assert.ok(JSON.parse(pc.text).tools.some((tool) => tool.name === 'list_files'))
   assert.equal((await call('/pc-tools', { headers: { origin: app.origin, authorization: `Bearer ${token}` } })).status, 403)
   assert.equal((await call('/health', { headers: { ...app, origin: 'https://attacker.example', authorization: `Bearer ${token}` } })).status, 403)
-  assert.equal((await call('/health', { headers: { ...app, origin: 'https://jarvis.app.evil', authorization: `Bearer ${token}` } })).status, 403)
+  assert.equal((await call('/health', { headers: { ...app, origin: 'https://omni.localhost.evil', authorization: `Bearer ${token}` } })).status, 403)
   assert.equal((await call('/health', { headers: { origin: app.origin, authorization: `Bearer ${token}` } })).status, 403)
-  assert.equal(await wsHandshake({ ...app, host: NAME, 'Sec-WebSocket-Protocol': `jarvis, jarvis-access.${token}` }), 101)
-  assert.equal(await wsHandshake({ origin: app.origin, host: NAME, 'Sec-WebSocket-Protocol': `jarvis, jarvis-access.${token}` }), 403)
+  assert.equal(await wsHandshake({ ...app, host: NAME, 'Sec-WebSocket-Protocol': `omni, omni-access.${token}` }), 101)
+  assert.equal(await wsHandshake({ origin: app.origin, host: NAME, 'Sec-WebSocket-Protocol': `omni, omni-access.${token}` }), 403)
 })
 
 // Last, because it shuts the door for five minutes.
@@ -256,7 +256,7 @@ test('wrong codes lock the door, even against the right one', async () => {
 })
 
 // ---------------------------------------------------------------------------
-// JARVIS_REMOTE_CODE=off — the Tailscale account is the only key.
+// OMNI_REMOTE_CODE=off — the Tailscale account is the only key.
 
 const OWNER = 'owner@example.com'
 
@@ -264,13 +264,13 @@ async function startOpen(t) {
   const open = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
-      JARVIS_BRIDGE_PORT: '0',
-      JARVIS_REMOTE_PORT: '0',
-      JARVIS_REMOTE_HOSTS: NAME,
-      JARVIS_REMOTE_CODE: 'off',
-      JARVIS_REMOTE_USERS: OWNER,
-      JARVIS_REMOTE_FILE: join(dir, 'never-written.json'),
-      JARVIS_FACE_DIR: join(dir, 'face'),
+      OMNI_BRIDGE_PORT: '0',
+      OMNI_REMOTE_PORT: '0',
+      OMNI_REMOTE_HOSTS: NAME,
+      OMNI_REMOTE_CODE: 'off',
+      OMNI_REMOTE_USERS: OWNER,
+      OMNI_REMOTE_FILE: join(dir, 'never-written.json'),
+      OMNI_FACE_DIR: join(dir, 'face'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

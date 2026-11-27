@@ -1,4 +1,4 @@
-package dev.jarvis.app;
+package dev.omni.app;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -20,7 +20,7 @@ public class SharedFileTest {
     @Test
     public void inboxAttachmentCanBeReadThroughTheAppsFileProvider() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assertEquals("dev.jarvis.app", context.getPackageName());
+        assertEquals("dev.omni.app", context.getPackageName());
         File inbox = new File(context.getFilesDir(), "inbox");
         assertTrue(inbox.isDirectory() || inbox.mkdirs());
         File file = File.createTempFile("attachment-", ".txt", inbox);

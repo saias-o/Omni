@@ -1,4 +1,4 @@
-# PLAN — JARVIS multi-appareils
+# PLAN — OMNI multi-appareils
 
 Document de passation. Il décrit l'objectif, ce qui est déjà fait, les décisions
 prises, et tout ce qui reste à faire, dans l'ordre. Il est écrit pour un agent
@@ -19,7 +19,7 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
 
 ### Reprise en cours (Codex, 14 novembre 2026)
 
-- Fork créé : `https://github.com/saias-o/jarvis` ; `origin` = fork,
+- Fork créé : `https://github.com/saias-o/Omni` ; `origin` = fork,
   `upstream` = dépôt original. Accord explicite reçu pour commit et push sur
   `codex/android`, avec le travail antérieur nécessaire.
 - A1 : Capacitor 8.6.2, projet `android/`, workflow de build et signature
@@ -37,21 +37,21 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
 - A6 : réglages du PC et du cerveau ; CORS, identité Tailscale obligatoire pour
   l'origine native et jeton de session HTTP/WebSocket. Tests de sécurité passent.
   Les médias inter-origines avec code activé restent à compléter ; le réglage
-  choisi `JARVIS_REMOTE_CODE=off` fonctionne sans cookie inter-origine.
+  choisi `OMNI_REMOTE_CODE=off` fonctionne sans cookie inter-origine.
 - A7 : icônes et documentation `docs/android.md` ajoutées ; service de premier
   plan optionnel non implémenté. B et restes de phase 1 toujours en attente.
 - Vérification locale : 90 tests passent, 1 ignoré ; TypeScript et build Vite OK ;
   seulement les deux avertissements de lint préexistants. Pas de JDK/SDK installé.
 - Tailscale PC rétabli en lançant son client Windows (le service seul restait
-  en NoState). JARVIS démarré avec accès distant, sans code et limité au compte
+  en NoState). OMNI démarré avec accès distant, sans code et limité au compte
   propriétaire. `/auth` réel avec origine APK : required=false, ok=true ; une
   question depuis l'APK a réellement été traitée par le PC. Mode automatique
   et adresse du PC enregistrés dans l'app.
 - Le processus PC est désormais lancé avec `--remote --writes` et
-  `JARVIS_ALLOW_WRITES=1`. L'utilisateur a explicitement autorisé le mode complet
+  `OMNI_ALLOW_WRITES=1`. L'utilisateur a explicitement autorisé le mode complet
   après le refus initial du contrôle automatique. Vérifié : journal « writes
   ENABLED », interface et cerveau HTTP 200, accès Tailscale sans code toujours actif.
-- APK de test local : `artifacts/JARVIS-Android14.apk` (dossier ignoré par Git).
+- APK de test local : `artifacts/OMNI-Android14.apk` (dossier ignoré par Git).
   VersionCode 7 installée, avec corrections du micro et du contexte, sans champ de code superflu.
 - Régression réelle sur les téléchargements : résultat de fichiers trop long
   (4189 tokens pour une fenêtre de 4096). Correctif : listes Android paginées,
@@ -70,12 +70,12 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
 
 ## 1. Objectif
 
-Un JARVIS présent sur tous les appareils de l'utilisateur, et non plus un seul
+Un OMNI présent sur tous les appareils de l'utilisateur, et non plus un seul
 PC qu'on atteint depuis un téléphone.
 
-- Un **nœud JARVIS par appareil** : PC1 (cette machine), PC2 (l'autre PC), le
+- Un **nœud OMNI par appareil** : PC1 (cette machine), PC2 (l'autre PC), le
   téléphone Android.
-- Les nœuds **se parlent** : « envoie ce fichier au JARVIS de PC2 et range-le
+- Les nœuds **se parlent** : « envoie ce fichier au OMNI de PC2 et range-le
   dans tel dossier », et l'inverse ; déléguer une demande à l'agent d'un autre
   nœud.
 - **Conserver** l'accès actuel téléphone → PC1 (port distant via Tailscale).
@@ -83,7 +83,7 @@ PC qu'on atteint depuis un téléphone.
   sur le téléphone**, avec reconnaissance vocale et accès aux fichiers Android.
 - **Partout** : si Claude Code est indisponible, bascule sur un LLM local
   (`gemma4:e2b` par défaut, configurable vers plus puissant).
-- On peut **donner un fichier** à JARVIS, qui le lit et en fait ce qu'on demande.
+- On peut **donner un fichier** à OMNI, qui le lit et en fait ce qu'on demande.
 
 ## 2. Décisions prises (ne pas les rouvrir sans raison)
 
@@ -96,7 +96,7 @@ PC qu'on atteint depuis un téléphone.
 | LLM local sur PC | **Ollama**, API `/api/chat`. |
 | LLM local sur Android | **LiteRT-LM** (Kotlin), fichier `.litertlm`. |
 | Agent local | Une **boucle légère maison** avec peu d'outils, pas Claude Code pointé sur Ollama (trop de schémas d'outils pour un modèle de 2 milliards de paramètres). |
-| Préférences utilisateur | Écritures activées, pas de code d'accès (`JARVIS_REMOTE_CODE=off`), pas d'animation de démarrage, réponses en français. Choisir l'option « capable ». |
+| Préférences utilisateur | Écritures activées, pas de code d'accès (`OMNI_REMOTE_CODE=off`), pas d'animation de démarrage, réponses en français. Choisir l'option « capable ». |
 
 ## 3. État actuel
 
@@ -105,9 +105,9 @@ PC qu'on atteint depuis un téléphone.
 - **Repli sur LLM local** : `bridge/router.mjs` (quand basculer), `bridge/local.mjs`
   (client Ollama + boucle d'agent), `bridge/local-tools.mjs` (outils + prompt
   court), intégration dans `bridge/server.mjs` (`route`, `runLocal`,
-  `startClaude`, `sessionEnded`). Variables : `JARVIS_BRAIN` (`auto|claude|local`),
-  `JARVIS_LOCAL_MODEL`, `JARVIS_LOCAL_URL`, `JARVIS_LOCAL_CTX`,
-  `JARVIS_LOCAL_KEEP_ALIVE`, `JARVIS_LOCAL_SHELL`.
+  `startClaude`, `sessionEnded`). Variables : `OMNI_BRAIN` (`auto|claude|local`),
+  `OMNI_LOCAL_MODEL`, `OMNI_LOCAL_URL`, `OMNI_LOCAL_CTX`,
+  `OMNI_LOCAL_KEEP_ALIVE`, `OMNI_LOCAL_SHELL`.
 - **Dépôt de fichiers** : `POST /upload?name=` → `bridge/inbox.mjs` → stockage dans
   `<workspace>/inbox/<date>/`. Le client envoie `{type:'ask', text, id, files:[chemins]}` ;
   le bridge vérifie les chemins et préfixe la question par `[Dropped file: <chemin> | <taille>]`.
@@ -129,8 +129,6 @@ PC qu'on atteint depuis un téléphone.
 
 - **62 fichiers non commités**, dont beaucoup de travail antérieur (accès distant,
   mise en page mobile). Ne rien écraser, ne pas commiter sans demande explicite.
-- Le remote `origin` est `github.com/adewaskar/jarvis` : **ce n'est pas le dépôt de
-  l'utilisateur**. Ne jamais y pousser.
 - Fins de ligne **mélangées** (CRLF et LF) ; `grep`/`cat` de Git Bash masquent les
   `\r`. Tout script d'édition doit respecter la fin de ligne du fichier.
 
@@ -141,7 +139,7 @@ PC qu'on atteint depuis un téléphone.
   dans le ton des fichiers existants. Pas de commentaires qui paraphrasent le code.
 - Tests avec `node --test`, sans dépendance de test. **Aucun test n'ouvre de
   session Claude ni n'appelle le réseau** : on démarre le vrai bridge sur un port
-  aléatoire avec des dossiers temporaires (`JARVIS_WORKSPACE`, `JARVIS_MEMORY_FILE`),
+  aléatoire avec des dossiers temporaires (`OMNI_WORKSPACE`, `OMNI_MEMORY_FILE`),
   et on simule les services (faux Ollama).
 - Sécurité, à préserver : le bridge n'écoute que sur loopback ; vérification de
   `Host` et d'`Origin` ; outils de fichiers confinés aux racines
@@ -190,7 +188,7 @@ Faits vérifiés dans la documentation :
 ### A1. Pipeline de build (à faire en premier)
 
 - [ ] Ajouter Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`),
-      `capacitor.config.ts` (appId du type `dev.jarvis.app`, `webDir: 'dist'`).
+      `capacitor.config.ts` (appId du type `dev.omni.app`, `webDir: 'dist'`).
 - [ ] `npx cap add android` et **commiter le dossier `android/`**.
 - [ ] Workflow `.github/workflows/android.yml` : Node 20+, JDK, SDK Android,
       `npm ci`, build Vite, `npx cap sync android`, Gradle, APK en artefact
@@ -200,7 +198,7 @@ Faits vérifiés dans la documentation :
       pas par-dessus le précédent.
 - [ ] Critère de fin : l'APK s'installe et affiche l'interface (sans cerveau).
 
-### A2. Module natif Gemma (`JarvisLlm`)
+### A2. Module natif Gemma (`OmniLlm`)
 
 - [ ] Plugin Capacitor Kotlin : `load({ modelPath, backend })`, `generate(...)` avec
       **jetons diffusés par événements**, `cancel()`, `unload()`, `status()`.
@@ -225,7 +223,7 @@ Faits vérifiés dans la documentation :
       `ask(prompt, handlers, files)` que `src/lib/bridge.ts`, et le choix du
       cerveau dans `src/lib/brain.ts` (aujourd'hui `bridge | direct`).
 
-### A4. Module natif voix (`JarvisSpeech`)
+### A4. Module natif voix (`OmniSpeech`)
 
 - [ ] Reconnaissance : `SpeechRecognizer` d'Android (préférer la reconnaissance
       sur l'appareil quand elle existe), résultats partiels et finaux, langue
@@ -239,7 +237,7 @@ Faits vérifiés dans la documentation :
 - [ ] Permissions `RECORD_AUDIO` ; pas de mot de réveil sur téléphone, le bouton
       `Talk` existant suffit.
 
-### A5. Module natif fichiers (`JarvisFiles`)
+### A5. Module natif fichiers (`OmniFiles`)
 
 - [ ] Permission **`MANAGE_EXTERNAL_STORAGE`** (accès à tout le stockage partagé),
       avec l'écran système pour l'accorder. Acceptable parce que l'APK est
@@ -249,10 +247,10 @@ Faits vérifiés dans la documentation :
 - [ ] Outils du cerveau embarqué : mêmes noms et mêmes schémas que
       `bridge/local-tools.mjs` (`list_files`, `read_file`, `write_file`,
       `move_file`, `open`, `remember`, `forget`, `show`).
-- [ ] **Recevoir un partage Android** (« Partager vers JARVIS ») : le fichier
+- [ ] **Recevoir un partage Android** (« Partager vers OMNI ») : le fichier
       devient une pièce jointe, comme un dépôt sur ordinateur.
 - [ ] Mémoire long terme locale au téléphone (même format que
-      `~/.jarvis/memory.md`) ; la synchronisation viendra avec le maillage.
+      `~/.omni/memory.md`) ; la synchronisation viendra avec le maillage.
 
 ### A6. Mode « cerveau du PC » depuis l'app
 
@@ -263,7 +261,7 @@ et doit joindre `https://<pc>.<tailnet>.ts.net` en inter-origine.
 
 - [ ] Donner à l'app une **origine distinctive** (`server.hostname` de Capacitor),
       pas `localhost`, et ajouter au bridge une liste d'origines d'app autorisées
-      (par exemple `JARVIS_REMOTE_ORIGINS`), avec les en-têtes CORS correspondants
+      (par exemple `OMNI_REMOTE_ORIGINS`), avec les en-têtes CORS correspondants
       sur le port distant et l'acceptation de cette origine pour le WebSocket.
       L'identité Tailscale (`userAllowed`) reste exigée.
 - [ ] Avec le code d'accès activé, le cookie `SameSite=Strict` ne passera pas en
@@ -293,11 +291,11 @@ But : les nœuds se découvrent, s'envoient des fichiers et se délèguent des d
 
 ### B1. Identité et découverte
 
-- [ ] `~/.jarvis/node.json` : identifiant stable et nom (`JARVIS_NODE_NAME`,
+- [ ] `~/.omni/node.json` : identifiant stable et nom (`OMNI_NODE_NAME`,
       sinon le nom de machine). Noms prononçables : « PC1 », « PC2 », « téléphone ».
 - [ ] Découverte : `tailscale status --json` (déjà utilisé dans `scripts/remote.mjs`),
       puis sonde de `GET /peer/hello` sur chaque pair en ligne ; cache court ;
-      liste manuelle possible (`JARVIS_PEERS`).
+      liste manuelle possible (`OMNI_PEERS`).
 
 ### B2. API entre pairs (sur le port distant existant)
 
@@ -312,16 +310,16 @@ But : les nœuds se découvrent, s'envoient des fichiers et se délèguent des d
 - [ ] `GET /peer/file?path=` → récupérer un fichier d'un pair (mêmes règles).
 - [ ] Authentification : compte Tailscale du propriétaire obligatoire
       (`Tailscale-User-Login`, déjà vérifié par `userAllowed`). Refuser d'activer
-      le maillage si `JARVIS_REMOTE_USERS` est vide. Étiqueter l'expéditeur à
+      le maillage si `OMNI_REMOTE_USERS` est vide. Étiqueter l'expéditeur à
       partir de `X-Forwarded-For` et de la table des pairs, pas d'un nom déclaré.
 
 ### B3. Outils de l'agent
 
-- [ ] Serveur MCP en processus `jarvis_mesh` : `nodes`, `send_file(node, path, dest)`,
+- [ ] Serveur MCP en processus `omni_mesh` : `nodes`, `send_file(node, path, dest)`,
       `ask_node(node, request)`, `fetch_file(node, path, dest)`.
 - [ ] Mêmes outils pour le cerveau local (`bridge/local-tools.mjs`).
 - [ ] `send_file`, `ask_node` et `fetch_file` comptent comme des actions : ils
-      attendent `JARVIS_ALLOW_WRITES` (voir `decideTool` dans `bridge/policy.mjs`).
+      attendent `OMNI_ALLOW_WRITES` (voir `decideTool` dans `bridge/policy.mjs`).
 - [ ] Section de prompt décrivant les nœuds, ajoutée seulement s'il y en a.
 
 ### B4. Nœuds hors ligne et téléphone
@@ -335,7 +333,7 @@ But : les nœuds se découvrent, s'envoient des fichiers et se délèguent des d
 ### B5. Autour
 
 - [ ] Liste des nœuds et de leur état dans l'interface.
-- [ ] Repli vers le LLM d'un autre nœud (`JARVIS_LOCAL_URL` accepte déjà
+- [ ] Repli vers le LLM d'un autre nœud (`OMNI_LOCAL_URL` accepte déjà
       plusieurs adresses ; à relier à la découverte).
 - [ ] Synchronisation de la mémoire long terme entre nœuds (union des faits,
       suppression propagée).
@@ -353,7 +351,7 @@ But : les nœuds se découvrent, s'envoient des fichiers et se délèguent des d
 - [ ] Les fichiers en attente recouvrent la ligne de suggestions au-dessus du
       champ de saisie (ordinateur).
 - [ ] Test automatique de l'interruption, via un faux exécutable Claude
-      (`JARVIS_CLAUDE_EXECUTABLE`) qui parle le protocole du CLI.
+      (`OMNI_CLAUDE_EXECUTABLE`) qui parle le protocole du CLI.
 - [ ] Option « agent complet en local » pour les gros modèles : Claude Code
       pointé sur Ollama (`ANTHROPIC_BASE_URL=http://127.0.0.1:11434`,
       `ANTHROPIC_AUTH_TOKEN=ollama`).

@@ -1,4 +1,4 @@
-package dev.jarvis.app
+package dev.omni.app
 
 import android.content.Intent
 import android.Manifest
@@ -14,8 +14,8 @@ import com.getcapacitor.annotation.PermissionCallback
 import kotlinx.coroutines.*
 import java.io.File
 
-@CapacitorPlugin(name = "JarvisFiles", permissions = [Permission(alias = "storage", strings = [Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE])])
-class JarvisFilesPlugin : Plugin() {
+@CapacitorPlugin(name = "OmniFiles", permissions = [Permission(alias = "storage", strings = [Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE])])
+class OmniFilesPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val shared get() = Environment.getExternalStorageDirectory().canonicalFile
     private val inbox get() = File(context.filesDir, "inbox").apply { mkdirs() }
@@ -30,12 +30,12 @@ class JarvisFilesPlugin : Plugin() {
                 val maxBytes = (call.getInt("maxBytes") ?: 10485760).coerceIn(1024, 10485760)
                 val maxFiles = (call.getInt("maxFiles") ?: 10).coerceIn(1, 10)
                 require(bytes.size <= 4 * 1024 * 1024 && line.endsWith("\n")) { "Invalid trace line" }
-                val path = synchronized(this@JarvisFilesPlugin) {
+                val path = synchronized(this@OmniFilesPlugin) {
                     val dir = File(context.filesDir, "traces").apply { mkdirs() }
                     if (traceFile == null || traceFile!!.length() + bytes.size > maxBytes) {
-                        dir.listFiles().orEmpty().filter { it.name.startsWith("jarvis-trace-") && it.extension == "jsonl" }
+                        dir.listFiles().orEmpty().filter { it.name.startsWith("omni-trace-") && it.extension == "jsonl" }
                             .sortedByDescending { it.lastModified() }.drop(maxFiles - 1).forEach { it.delete() }
-                        traceFile = File(dir, "jarvis-trace-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.jsonl")
+                        traceFile = File(dir, "omni-trace-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.jsonl")
                     }
                     traceFile!!.appendBytes(bytes)
                     traceFile!!.path
@@ -83,7 +83,7 @@ class JarvisFilesPlugin : Plugin() {
             try {
                 val args = call.getObject("args") ?: JSObject()
                 val name = call.getString("name") ?: ""
-                android.util.Log.i("JarvisFiles", "Running $name on Android")
+                android.util.Log.i("OmniFiles", "Running $name on Android")
                 // Primitives only: filtering, paging and wording belong to the tool
                 // catalogue shared with the PC (shared/tools.mjs).
                 val result: String = when (name) {
@@ -235,7 +235,7 @@ class JarvisFilesPlugin : Plugin() {
                 conn.connectTimeout = 15_000; conn.readTimeout = 120_000
                 conn.setFixedLengthStreamingMode(file.length())
                 conn.setRequestProperty("Content-Type", "application/octet-stream")
-                conn.setRequestProperty("Origin", "https://jarvis.app")
+                conn.setRequestProperty("Origin", "https://omni.localhost")
                 val token = call.getString("token") ?: ""
                 if (token.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $token")
                 conn.outputStream.use { output -> file.inputStream().use { it.copyTo(output, 128 * 1024) } }

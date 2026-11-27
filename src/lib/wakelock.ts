@@ -1,5 +1,5 @@
 /**
- * Keep the screen on while JARVIS is up.
+ * Keep the screen on while OMNI is up.
  *
  * A phone dims and locks after half a minute without a touch, and a locked
  * page loses its microphone — so a voice assistant that is only ever spoken to

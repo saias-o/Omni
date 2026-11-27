@@ -2,13 +2,13 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
-    namespace = "dev.jarvis.app"
+    namespace = "dev.omni.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "dev.jarvis.app"
+        applicationId "dev.omni.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode Integer.parseInt(System.getenv('JARVIS_VERSION_CODE') ?: '1')
+        versionCode Integer.parseInt(System.getenv('OMNI_VERSION_CODE') ?: '1')
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -19,12 +19,12 @@ android {
     }
     signingConfigs {
         release {
-            if (System.getenv('JARVIS_KEYSTORE')) {
+            if (System.getenv('OMNI_KEYSTORE')) {
                 storeType 'PKCS12'
-                storeFile file(System.getenv('JARVIS_KEYSTORE'))
-                storePassword System.getenv('JARVIS_STORE_PASSWORD')
-                keyAlias System.getenv('JARVIS_KEY_ALIAS')
-                keyPassword System.getenv('JARVIS_KEY_PASSWORD')
+                storeFile file(System.getenv('OMNI_KEYSTORE'))
+                storePassword System.getenv('OMNI_STORE_PASSWORD')
+                keyAlias System.getenv('OMNI_KEY_ALIAS')
+                keyPassword System.getenv('OMNI_KEY_PASSWORD')
             }
         }
     }

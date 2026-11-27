@@ -3,7 +3,7 @@ import { wakePhrase } from '../../shared/wake-phrase.mjs'
 
 type Recognition = { text?: string; final?: boolean; error?: number }
 
-/** The native recogniser, as the JarvisSpeech plugin exposes it. */
+/** The native recogniser, as the OmniSpeech plugin exposes it. */
 export type SpeechEngine = {
   addListener(event: string, callback: (event: Recognition) => void): Promise<{ remove(): Promise<void> }>
   start(options: { lang: string }): Promise<void>

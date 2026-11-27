@@ -33,7 +33,7 @@ export type CameraRequest = {
 }
 
 /**
- * JARVIS asking to see something.
+ * OMNI asking to see something.
  *
  * Announced on screen for as long as it takes, with whatever he said he was
  * looking for. The camera's own light is on too, but a hardware light that

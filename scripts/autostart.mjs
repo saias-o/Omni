@@ -1,8 +1,8 @@
 /**
- * Start JARVIS, with remote access, when you sign in to Windows.
+ * Start OMNI, with remote access, when you sign in to Windows.
  *
  *   npm run remote:autostart              turn it on
- *   npm run remote:autostart -- --writes  …and let JARVIS act, not only look
+ *   npm run remote:autostart -- --writes  …and let OMNI act, not only look
  *   npm run remote:autostart -- --off     turn it off again
  *
  * A phone is only as useful as the computer behind it, and a computer that
@@ -23,11 +23,11 @@ if (process.platform !== 'win32' || !process.env.APPDATA) {
 }
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const file = join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'JARVIS.cmd')
+const file = join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'OMNI.cmd')
 
 if (process.argv.includes('--off')) {
   if (existsSync(file)) rmSync(file)
-  console.log('  JARVIS no longer starts when you sign in.')
+  console.log('  OMNI no longer starts when you sign in.')
   process.exit(0)
 }
 
@@ -37,15 +37,15 @@ writeFileSync(
   file,
   [
     '@echo off',
-    'rem Starts JARVIS with remote access at sign-in.',
+    'rem Starts OMNI with remote access at sign-in.',
     'rem Created by "npm run remote:autostart"; remove with "npm run remote:autostart -- --off".',
     `cd /d "${root}"`,
     // Minimised, in its own window, so the log is there when you want it.
-    `start "JARVIS" /min cmd /k ${command}`,
+    `start "OMNI" /min cmd /k ${command}`,
     '',
   ].join('\r\n'),
 )
 
-console.log(`  JARVIS will start (${command}) each time you sign in to Windows.`)
+console.log(`  OMNI will start (${command}) each time you sign in to Windows.`)
 console.log(`  The file that does it: ${file}`)
 console.log('  Undo with: npm run remote:autostart -- --off')

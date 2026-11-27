@@ -9,7 +9,7 @@ import { wakePhrase, withoutVocative } from '../shared/wake-phrase.mjs'
 
 const { startAndroidVoice } = await tsImport('../src/lib/androidVoice.ts', import.meta.url)
 
-/** A scripted JarvisSpeech plugin and the handlers the app would pass. */
+/** A scripted OmniSpeech plugin and the handlers the app would pass. */
 async function voice(t, { start = async () => {}, mode = 'command' } = {}) {
   t.mock.timers.enable({ apis: ['setInterval', 'Date'] })
   const listeners = {}
@@ -40,9 +40,9 @@ test('Android listens in standby, wakes only on its name and keeps the command i
   assert.deepEqual(seen.wakes, [])
   assert.deepEqual(seen.utterances, [])
   await advance(800)
-  emit({ text: 'Hey Jarvis, liste', final: false })
+  emit({ text: 'Hey Omni, liste', final: false })
   assert.deepEqual(seen.wakes, [], 'wait for the whole sentence')
-  emit({ text: 'Hey Jarvis, liste les fichiers', final: true })
+  emit({ text: 'Hey Omni, liste les fichiers', final: true })
   assert.deepEqual(seen.wakes, ['liste les fichiers'])
   assert.deepEqual(seen.utterances, [], 'the command is delivered just once, through onWake')
   await advance(800)
@@ -53,14 +53,14 @@ test('Android listens in standby, wakes only on its name and keeps the command i
 test('a bare wake phrase opens the next Android command session and standby can wake again', async (t) => {
   const { running, seen, advance, emit, setMode } = await voice(t, { mode: 'wake' })
   await advance(200)
-  emit({ text: 'Hé Djarvis !', final: true })
+  emit({ text: 'Hé Omni !', final: true })
   assert.deepEqual(seen.wakes, [''])
   await advance(800)
   emit({ text: 'Quel temps fait-il ?', final: true })
   assert.deepEqual(seen.utterances, ['Quel temps fait-il ?'])
   setMode('wake')
   await advance(800)
-  emit({ text: 'Jarvis', final: true })
+  emit({ text: 'Omni', final: true })
   assert.deepEqual(seen.wakes, ['', ''])
   running.stop()
 })
@@ -76,7 +76,7 @@ test('Android pauses while hidden and restarts recognition on return', async (t)
   document.hidden = true
   document.dispatchEvent(new Event('visibilitychange'))
   assert.equal(seen.stops, 1)
-  emit({ text: 'Hey Jarvis', final: true })
+  emit({ text: 'Hey Omni', final: true })
   assert.deepEqual(seen.wakes, [], 'a late native callback cannot wake a hidden app')
   await advance(1000)
   assert.equal(seen.starts, 1)
@@ -84,7 +84,7 @@ test('Android pauses while hidden and restarts recognition on return', async (t)
   document.dispatchEvent(new Event('visibilitychange'))
   await advance(200)
   assert.equal(seen.starts, 2)
-  emit({ text: 'Hey Jarvis', final: true })
+  emit({ text: 'Hey Omni', final: true })
   assert.deepEqual(seen.wakes, [''])
   running.stop()
 })
@@ -103,13 +103,13 @@ test('a native final arriving before start resolves does not leave Android stuck
 })
 
 test('phone, browser and command cleanup share the same French and English wake phrases', () => {
-  for (const text of ['Hey Jarvis', 'Jarvis', 'Hé Djarvis !', 'eh jarvi', 'okay Jervis']) {
+  for (const text of ['Hey Omni', 'Omni', 'Hé Omni !', 'eh Omni', 'okay Omni']) {
     assert.deepEqual(wakePhrase(text), { trailing: '' }, text)
     assert.equal(withoutVocative(text), '', text)
   }
-  assert.deepEqual(wakePhrase('Hey Jarvis, liste mes documents.'), { trailing: 'liste mes documents.' })
-  assert.equal(withoutVocative('Hé Djarvis, liste mes documents.'), 'liste mes documents.')
-  for (const text of ['bonjour', 'jarvison', "Jarvis's job"]) assert.equal(wakePhrase(text), null, text)
+  assert.deepEqual(wakePhrase('Hey Omni, liste mes documents.'), { trailing: 'liste mes documents.' })
+  assert.equal(withoutVocative('Hé Omni, liste mes documents.'), 'liste mes documents.')
+  for (const text of ['bonjour', 'omnimode', "Omni's job"]) assert.equal(wakePhrase(text), null, text)
 })
 
 test('a failed recognition session is retried instead of ending voice for good', async (t) => {
@@ -133,9 +133,9 @@ test('a failed recognition session is retried instead of ending voice for good',
 
   // It works again: the transcript goes through and the next failure starts a fresh count.
   emit({ text: 'bonjour', final: false })
-  emit({ text: 'bonjour Jarvis', final: true })
-  assert.deepEqual(seen.partials, ['bonjour', 'bonjour Jarvis'])
-  assert.deepEqual(seen.utterances, ['bonjour Jarvis'])
+  emit({ text: 'bonjour Omni', final: true })
+  assert.deepEqual(seen.partials, ['bonjour', 'bonjour Omni'])
+  assert.deepEqual(seen.utterances, ['bonjour Omni'])
   await advance(800)
   assert.equal(seen.starts, 4)
   emit({ error: 2, final: true })

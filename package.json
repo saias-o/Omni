@@ -1,8 +1,8 @@
 {
-  "name": "jarvis",
+  "name": "omni",
   "private": true,
   "version": "0.0.0",
-  "description": "A browser voice assistant with an Iron Man holographic interface, driven by Claude Code through a small Node bridge.",
+  "description": "A browser voice assistant with a holographic interface, driven by Claude Code through a small Node bridge.",
   "license": "MIT",
   "type": "module",
   "engines": {

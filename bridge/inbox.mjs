@@ -1,5 +1,5 @@
 /**
- * The inbox: where a file handed to JARVIS lands.
+ * The inbox: where a file handed to OMNI lands.
  *
  * Dropping a file on the interface (or picking one on a phone) uploads it to
  * the bridge, which stores it here and tells the agent where it is. The inbox

@@ -1,4 +1,4 @@
-package dev.jarvis.app
+package dev.omni.app
 
 import android.app.Activity
 import android.content.Intent
@@ -14,8 +14,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
-@CapacitorPlugin(name = "JarvisModels")
-class JarvisModelsPlugin : Plugin() {
+@CapacitorPlugin(name = "OmniModels")
+class OmniModelsPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val downloading = AtomicBoolean(false)
     @Volatile private var cancelled = false

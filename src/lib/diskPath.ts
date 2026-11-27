@@ -1,5 +1,5 @@
 /**
- * Is this a file on the machine JARVIS runs on?
+ * Is this a file on the machine OMNI runs on?
  *
  * Everything he makes or captures — a screenshot, a render, a download — lands
  * on disk as an absolute path, and a page cannot load one: it has to be handed

@@ -1,7 +1,7 @@
 /**
  * Which brain answers: Claude Code, or the local model standing in for it.
  *
- * JARVIS used to have one brain and no plan for losing it. Off the network,
+ * OMNI used to have one brain and no plan for losing it. Off the network,
  * past a usage limit, or with a login that had lapsed, every question ended in
  * the same spoken error. The bridge now keeps a second, much smaller brain on
  * the machine itself (see local.mjs) and this file decides when to use it.

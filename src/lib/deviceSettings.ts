@@ -1,5 +1,5 @@
 export type DeviceSettings = { mode: 'auto' | 'pc' | 'device'; pcs: string[]; backend: 'gpu' | 'cpu'; wifiOnly: boolean }
-const KEY = 'jarvis-device-settings-v1'
+const KEY = 'omni-device-settings-v1'
 
 export function readDeviceSettings(): DeviceSettings {
   try {

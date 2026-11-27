@@ -1,4 +1,4 @@
-package dev.jarvis.app;
+package dev.omni.app;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSArray;
@@ -19,10 +19,10 @@ public class MainActivity extends BridgeActivity {
     private final java.util.concurrent.ExecutorService imports = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(JarvisLlmPlugin.class);
-        registerPlugin(JarvisModelsPlugin.class);
-        registerPlugin(JarvisSpeechPlugin.class);
-        registerPlugin(JarvisFilesPlugin.class);
+        registerPlugin(OmniLlmPlugin.class);
+        registerPlugin(OmniModelsPlugin.class);
+        registerPlugin(OmniSpeechPlugin.class);
+        registerPlugin(OmniFilesPlugin.class);
         super.onCreate(savedInstanceState);
         receive(getIntent());
     }
@@ -84,7 +84,7 @@ public class MainActivity extends BridgeActivity {
                     }
                 } catch (Exception e) {
                     if (target != null) target.delete();
-                    android.util.Log.w("JARVIS", "Could not import shared file", e);
+                    android.util.Log.w("OMNI", "Could not import shared file", e);
                 }
             });
         }

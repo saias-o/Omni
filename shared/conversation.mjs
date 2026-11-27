@@ -23,7 +23,7 @@ function compactCall(call, limit) {
 }
 
 function compact(exchange, limit) {
-  const copy = { ...exchange, user: excerpt(exchange.user, limit), jarvis: excerpt(exchange.jarvis, limit) }
+  const copy = { ...exchange, user: excerpt(exchange.user, limit), omni: excerpt(exchange.omni, limit) }
   if (exchange.messages) {
     copy.messages = exchange.messages.map((message) => {
       const reduced = { ...message, content: excerpt(message.content, limit) }
@@ -40,8 +40,8 @@ export function retainedHistory(raw, maxBytes = 256 * 1024) {
   const kept = []
   let size = 0
   for (const exchange of raw.slice(-40).reverse()) {
-    if (typeof exchange?.user !== 'string' || typeof exchange.jarvis !== 'string') continue
-    let copy = { user: exchange.user, jarvis: exchange.jarvis }
+    if (typeof exchange?.user !== 'string' || typeof exchange.omni !== 'string') continue
+    let copy = { user: exchange.user, omni: exchange.omni }
     if (typeof exchange.id === 'string' && /^[\w-]{1,80}$/.test(exchange.id)) copy.id = exchange.id
     if (exchange.messages !== undefined) {
       if (!Array.isArray(exchange.messages) || exchange.messages.length > 128 ||

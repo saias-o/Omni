@@ -1,9 +1,9 @@
-// Handing JARVIS a file: what the bridge stores, and what it refuses.
+// Handing OMNI a file: what the bridge stores, and what it refuses.
 //
 //   node --test test/
 //
 // Starts the real bridge with a throwaway workspace, so nothing here touches
-// ~/.jarvis. As in the other bridge tests, no agent session is ever started.
+// ~/.omni. As in the other bridge tests, no agent session is ever started.
 
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -40,17 +40,17 @@ function post(path, body, headers = {}) {
 }
 
 before(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'jarvis-upload-'))
+  dir = mkdtempSync(join(tmpdir(), 'omni-upload-'))
   child = spawn(process.execPath, [SERVER], {
     env: {
       ...process.env,
-      JARVIS_BRIDGE_PORT: '0',
-      JARVIS_WORKSPACE: join(dir, 'workspace'),
-      JARVIS_INBOX: '',
-      JARVIS_UPLOAD_MAX_MB: '1',
+      OMNI_BRIDGE_PORT: '0',
+      OMNI_WORKSPACE: join(dir, 'workspace'),
+      OMNI_INBOX: '',
+      OMNI_UPLOAD_MAX_MB: '1',
       // No Ollama is looked for, so the log stays about the thing under test.
-      JARVIS_BRAIN: 'claude',
-      JARVIS_REMOTE_PORT: '',
+      OMNI_BRAIN: 'claude',
+      OMNI_REMOTE_PORT: '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

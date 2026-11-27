@@ -1,12 +1,12 @@
 import { BRIDGE_HTTP_URL } from '../config'
 
 export function accessToken(bridge = BRIDGE_HTTP_URL): string {
-  try { return sessionStorage.getItem(`jarvis-access:${bridge}`) ?? '' }
+  try { return sessionStorage.getItem(`omni-access:${bridge}`) ?? '' }
   catch { return '' }
 }
 
 export function saveAccessToken(token: string): void {
-  sessionStorage.setItem(`jarvis-access:${BRIDGE_HTTP_URL}`, token)
+  sessionStorage.setItem(`omni-access:${BRIDGE_HTTP_URL}`, token)
 }
 
 export function bridgeFetch(input: string, init: RequestInit = {}, bridge = BRIDGE_HTTP_URL): Promise<Response> {

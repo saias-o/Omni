@@ -4,7 +4,7 @@
  */
 
 /** The language to answer in, when set; the local model is told the same. */
-export const LANGUAGE = process.env.JARVIS_LANGUAGE?.trim()
+export const LANGUAGE = process.env.OMNI_LANGUAGE?.trim()
 
 /**
  * @param {object} options
@@ -16,11 +16,11 @@ export const LANGUAGE = process.env.JARVIS_LANGUAGE?.trim()
 export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
   /**
    * The persona, in sections, so a capability that is switched off
-   * (JARVIS_DISABLE) takes its instructions with it. Telling the model to reach
+   * (OMNI_DISABLE) takes its instructions with it. Telling the model to reach
    * for chrome_* tools first when there are none costs a failed turn, and every
    * section is input tokens on every turn.
    */
-  const PROMPT_CORE = `You are JARVIS. You are speaking out loud to one person.
+  const PROMPT_CORE = `You are OMNI. You are speaking out loud to one person.
 
   LENGTH. Two sentences is the ceiling in conversation; the median is under twelve
   words. Every word is read aloud and the user waits in silence while it plays, so
@@ -197,7 +197,7 @@ export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
    * the model is never told which. It then looks where it starts — its own
    * workspace, which is empty by design — or guesses a path the policy refuses,
    * and reports, accurately as far as it can tell, that it has no access to
-   * anything. Naming the folders is what turns JARVIS_FILE_ROOTS from a
+   * anything. Naming the folders is what turns OMNI_FILE_ROOTS from a
    * permission into something he actually uses.
    */
   const PROMPT_FILES = SHARED_ROOTS.length

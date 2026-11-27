@@ -34,14 +34,14 @@ export function deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN
         let input
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { return json(400, { error: 'Invalid JSON' }) }
         if (!input || typeof input !== 'object') return json(400, { error: 'Invalid PC tool request' })
-        console.log(`[jarvis] PC tool: ${input.name}`)
+        console.log(`[omni] PC tool: ${input.name}`)
         await logger.record('tool.start', { name: input.name, arguments: input.args, client: input.trace })
         const result = await androidPcTools.run(input, controller.signal)
         await logger.record('tool.result', { result, durationMs: Date.now() - started })
         if (!res.destroyed) return json(200, { result })
       } catch (err) {
         await logger.record('tool.error', { error: err, cancelled: controller.signal.aborted, durationMs: Date.now() - started })
-        console.warn('[jarvis] PC tool refused:', err.message)
+        console.warn('[omni] PC tool refused:', err.message)
         if (!res.destroyed) return json(403, { error: err.message })
       } finally {
         res.off('close', disconnected)
@@ -73,15 +73,15 @@ export function deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN
         let input
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { return json(400, { error: 'Invalid JSON' }) }
         await logger.record('inference.start', { client: input.trace })
-        console.log('[jarvis] Android inference tools:', input.tools?.map((tool) => tool.function?.name).join(', ') || '(none)')
+        console.log('[omni] Android inference tools:', input.tools?.map((tool) => tool.function?.name).join(', ') || '(none)')
         const last = input.messages?.at(-1)
-        if (last?.role === 'tool' && /^(That failed:|There is no tool)/.test(last.content)) console.warn(`[jarvis] ${last.tool_name}: ${last.content}`)
+        if (last?.role === 'tool' && /^(That failed:|There is no tool)/.test(last.content)) console.warn(`[omni] ${last.tool_name}: ${last.content}`)
         const result = await inferAndroid(input, controller.signal, (event, data) => logger.record(event, data))
         await logger.record('model.response', result)
         if (!res.destroyed) return json(200, result)
       } catch (err) {
         await logger.record('model.error', { error: err, cancelled: controller.signal.aborted })
-        console.error('[jarvis] Android inference:', err.message)
+        console.error('[omni] Android inference:', err.message)
         if (!res.destroyed) return json(err.message === 'Invalid inference request' ? 400 : 503, { error: 'Android inference unavailable' })
       } finally {
         clearTimeout(timeout)
@@ -115,14 +115,14 @@ export function deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN
       )
     }
 
-    // A file handed to JARVIS: the raw bytes as the body, the name in the query.
+    // A file handed to OMNI: the raw bytes as the body, the name in the query.
     // It lands in the inbox and the page is told where, so the next question can
     // name it. See inbox.mjs for what is and is not accepted.
     if (req.method === 'POST' && req.url?.startsWith('/upload')) {
       const name = new URL(req.url, 'http://x').searchParams.get('name') ?? ''
       try {
         const saved = await INBOX.receive(req, name)
-        console.log(`[jarvis] file received: ${saved.name} (${saved.size} bytes)`)
+        console.log(`[omni] file received: ${saved.name} (${saved.size} bytes)`)
         res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' })
         return res.end(JSON.stringify(saved))
       } catch (err) {

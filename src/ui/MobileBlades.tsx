@@ -38,7 +38,7 @@ export function MobileBlades({ blades, active, expanded, onSelect, onExpand, onC
     <span className="pk pk-tl" aria-hidden="true" /><span className="pk pk-tr" aria-hidden="true" />
     <span className="pk pk-bl" aria-hidden="true" /><span className="pk pk-br" aria-hidden="true" />
     <header className="bl-head mb-header">
-      <div className="mb-heading"><span className="mb-eyebrow"><span />J.A.R.V.I.S. <span className="mb-separator">/</span> {t.viewer}</span><h2 className="bl-title" title={active.title}>{active.title}</h2></div>
+      <div className="mb-heading"><span className="mb-eyebrow"><span />Omni <span className="mb-separator">/</span> {t.viewer}</span><h2 className="bl-title" title={active.title}>{active.title}</h2></div>
       <button className="iv-button" aria-label={expanded ? t.collapse : t.expand} onClick={onExpand}><ViewerIcon name={expanded ? 'collapse' : 'expand'} /></button>
       <button className="iv-button mb-close" aria-label={t.close} onClick={onClose}><ViewerIcon name="close" /></button>
     </header>
