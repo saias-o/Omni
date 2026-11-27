@@ -6,10 +6,8 @@ import type { Drive } from './Scene'
 /**
  * The reactor.
  *
- * Modelled on the OMNI: A Second Screen Experience interface rather than on
- * the suit HUD, because that is the thing this app actually is — an assistant
- * you talk to, sitting idle and listening, not a targeting display. That
- * interface is one big COMPLETE ring: a soft teal torus with a dusty, eroded
+ * The reference is the assistant's standby display in A Second Screen
+ * Experience. Its central element is a full ring: a soft teal torus with a dusty, eroded
  * outer edge and a finely textured disc inside it, on near-black. There is no
  * compass, there are no gauges, and nothing is a broken arc.
  *
