@@ -1,5 +1,10 @@
 import { create } from 'zustand'
 
+export type SaiasModels = {
+  defaultModel: string
+  models: Array<{ id: string; name: string; vision: boolean }>
+}
+
 export type Phase =
   | 'offline'   // waiting for the click that unlocks audio
   | 'boot'      // startup sequence
@@ -275,6 +280,8 @@ type State = {
   attachments: Attachment[]
   /** Null until the bridge says otherwise, which means Claude. */
   brain: BrainInfo | null
+  saiasModels: SaiasModels | null
+  saiasModelChoice: string
 
   addAttachment: (a: Attachment) => void
   updateAttachment: (id: string, patch: Partial<Attachment>) => void
@@ -333,6 +340,8 @@ export const useStore = create<State>((set) => ({
   ui: defaultUi(),
   attachments: [],
   brain: null,
+  saiasModels: null,
+  saiasModelChoice: '',
 
   addAttachment: (a) => set((s) => ({ attachments: [...s.attachments, a] })),
   updateAttachment: (id, patch) =>

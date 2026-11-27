@@ -1,0 +1,52 @@
+.model-settings-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #385a3f;
+  background: #06150a;
+  color: #b6f3bf;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.model-settings-toggle svg { width: 20px; height: 20px; }
+.model-settings-toggle:hover { border-color: #58f777; }
+
+.model-settings {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: clamp(16px, 5vw, 26px);
+  border: 1px solid #42694b;
+  background: #06150a;
+  color: #e7ffeb;
+  box-shadow: 0 0 34px #58f77724;
+  pointer-events: auto;
+  text-transform: none;
+  letter-spacing: normal;
+  font: 14px/1.5 'Chakra Petch', system-ui, sans-serif;
+}
+
+.model-settings::backdrop { background: #000b; }
+.model-settings h2 { margin: 0 0 16px; font-size: 22px; }
+.model-settings label { display: block; margin-bottom: 6px; font-weight: 600; }
+.model-settings p { margin: 12px 0; color: #a7ccb0; }
+.model-settings select,
+.model-settings button {
+  padding: 8px 10px;
+  border: 1px solid #42694b;
+  background: #0b2512;
+  color: inherit;
+  font: inherit;
+}
+.model-settings select { width: 100%; }
+.model-settings button { cursor: pointer; }
+.model-settings :focus-visible,
+.model-settings-toggle:focus-visible { outline: 2px solid #58f777; outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .model-settings-toggle { width: 32px; height: 32px; }
+  .model-settings select { font-size: 16px; }
+}

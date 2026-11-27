@@ -15,6 +15,7 @@ import { appendExchange, retainedHistory } from '../shared/conversation.mjs'
 import { recordClaudeMessage } from './claude-history.mjs'
 import { traceData } from '../shared/trace.mjs'
 import { readFile, stat } from 'node:fs/promises'
+import { extname } from 'node:path'
 import { builtinTools } from './policy.mjs'
 
 /**
@@ -37,6 +38,21 @@ const RESULT_FAILURES = {
   default: 'The turn ended without an answer.',
 }
 
+const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+
+async function imageBlocks(paths) {
+  const images = []
+  for (const path of paths.slice(0, 4)) {
+    const type = IMAGE_TYPES[extname(path).toLowerCase()]
+    if (!type) continue
+    const info = await stat(path).catch(() => null)
+    if (!info?.isFile() || info.size > 6 * 1024 * 1024) continue
+    const data = await readFile(path).catch(() => null)
+    if (data) images.push({ type: 'image', source: { type: 'base64', media_type: type, data: data.toString('base64') } })
+  }
+  return images
+}
+
 export function createSession({
     ACCOUNT_CONNECTORS,
     ALLOW_WRITES,
@@ -52,6 +68,7 @@ export function createSession({
     LOG_TALK,
     MCP_SERVERS,
     MODEL,
+    SAIAS = null,
     RETRY_PATIENCE,
     SYSTEM_PROMPT,
     TOOL_ROOTS,
@@ -69,10 +86,11 @@ export function createSession({
     // Answer the HUD straight away rather than making it wait for the agent's
     // first turn. Refined later by the real init message.
     socket.send(
-      JSON.stringify({ type: 'ready', servers: Object.keys(MCP_SERVERS) }),
+      JSON.stringify({ type: 'ready', servers: Object.keys(MCP_SERVERS), saias: SAIAS }),
     )
 
     let socketClosed = false
+    let activeModel = MODEL
 
     /**
      * Two brains, one conversation.
@@ -331,18 +349,19 @@ export function createSession({
 
     /** Tells the interface which brain is answering, when that changes. */
     const showBrain = (kind, reason = null) => {
-      void trace('route.selected', { model: kind === 'local' ? LOCAL.model : MODEL, provider: kind, reason })
+      const model = kind === 'local' ? LOCAL.model : activeModel
+      void trace('route.selected', { model, provider: kind, reason })
       if (shownBrain === kind) return
       const first = shownBrain === null
       shownBrain = kind
       // Claude answering the first question is the normal case, not news.
-      if (first && kind === 'claude') return
-      console.log(
+      if (first && kind === 'claude' && !SAIAS) return
+      if (!first || kind === 'local') console.log(
         kind === 'local'
           ? `[omni] answering with the local model ${LOCAL.model}${reason ? ` (${reason})` : ''}`
           : '[omni] answering with Claude again',
       )
-      send({ type: 'brain', brain: kind, model: kind === 'local' ? LOCAL.model : MODEL, reason })
+      send({ type: 'brain', brain: kind, model, reason })
     }
 
     /** The local model's tools, drawing on this connection's screen. */
@@ -486,7 +505,7 @@ export function createSession({
     }
 
     /** Send one question to whichever brain should answer it. */
-    const route = async (text, id, files, history, exchangeId) => {
+    const route = async (text, id, files, history, exchangeId, profile) => {
       if (!transcript.length) {
         transcript.push(...retainedHistory(history))
         completedCount = transcript.length
@@ -503,6 +522,7 @@ export function createSession({
       }
       turn.messages.push({ role: 'user', content: turn.text })
       const why = await localReason()
+      const images = !why && profile?.vision ? await imageBlocks(turn.images) : []
       // The checks above take a moment; a newer question, an interrupt or a
       // closed page may have overtaken this one.
       if (current !== turn || turn.cancelled || socketClosed) return
@@ -523,7 +543,8 @@ export function createSession({
       showBrain('claude')
       const unseen = transcript.slice(Math.max(0, claudeSeen - (completedCount - transcript.length)))
       claudeSeen = completedCount
-      claude.push(unseen.length ? recap(unseen) + turn.text : turn.text)
+      const prompt = unseen.length ? recap(unseen) + turn.text : turn.text
+      claude.push({ text: prompt, images })
     }
 
     const claudeOptions = {
@@ -599,7 +620,6 @@ export function createSession({
       // Normally your own `/model` preference would decide, but that lives in
       // the settings files `settingSources: []` deliberately stops loading, so
       // without this line nothing in the project has a say at all.
-      model: MODEL,
       effort: EFFORT,
       maxTurns: 24,
       // Nothing resumes an Omni session — every socket starts a new one — so
@@ -655,6 +675,12 @@ export function createSession({
      * Claude is given a question.
      */
     const startClaude = () => {
+      const model = activeModel
+      // The launcher points every Claude Code model slot at SAIAS. Keep those
+      // slots on the same profile when this browser selects a different one.
+      const env = SAIAS ? Object.fromEntries(Object.entries(process.env).map(([key, value]) => [
+        key, value === MODEL && /^(ANTHROPIC_.*MODEL|CLAUDE_CODE_SUBAGENT_MODEL)$/.test(key) ? model : value,
+      ])) : undefined
       /** Resolves the pending user message into the SDK's input generator. */
       let deliver = null
       let closed = false
@@ -662,26 +688,27 @@ export function createSession({
 
       async function* userMessages() {
         while (!closed) {
-          const text =
+          const input =
             inbox.shift() ??
             (await new Promise((resolve) => {
               deliver = resolve
             }))
-          if (closed || text == null) return
-          await trace('model.input', { provider: 'claude', model: MODEL, text })
+          if (closed || input == null) return
+          const { text, images } = input
+          await trace('model.input', { provider: 'claude', model, text, images: images.length })
           yield {
             type: 'user',
-            message: { role: 'user', content: text },
+            message: { role: 'user', content: images.length ? [{ type: 'text', text }, ...images] : text },
             parent_tool_use_id: null,
           }
         }
       }
 
       const systemPrompt = SYSTEM_PROMPT + '\n' + capabilityContext + memoryPrompt()
-      void trace('model.context', { provider: 'claude', model: MODEL, system: systemPrompt, tools: localToolset.map(({ name, description, parameters }) => ({ name, description, parameters })) })
+      void trace('model.context', { provider: 'claude', model, system: systemPrompt, tools: localToolset.map(({ name, description, parameters }) => ({ name, description, parameters })) })
       const session = query({
         prompt: userMessages(),
-        options: { ...claudeOptions, systemPrompt },
+        options: { ...claudeOptions, systemPrompt, model, ...(env ? { env } : {}) },
       })
 
       const handle = {
@@ -1011,6 +1038,13 @@ export function createSession({
       }
 
       if (msg.type === 'ask' && typeof msg.text === 'string') {
+        const id = typeof msg.id === 'string' ? msg.id : null
+        const requested = SAIAS && typeof msg.model === 'string' ? msg.model : MODEL
+        const profile = SAIAS?.models.find((entry) => entry.id === requested)
+        if (SAIAS && !profile) {
+          send({ type: 'error', ask: id, message: `The profile ${requested} is not available. Choose an installed model in Omni settings or install saias-omni.` })
+          return
+        }
         if (typeof msg.conversationId === 'string' && /^[\w-]{1,80}$/.test(msg.conversationId)) conversationId = msg.conversationId
         /**
          * Queued behind any interrupt that is still settling.
@@ -1032,7 +1066,6 @@ export function createSession({
         stopCurrentTurn()
         const text = msg.text
         if (LOG_TALK) console.log(`[omni] asked: ${said(text)}`)
-        const id = typeof msg.id === 'string' ? msg.id : null
         const exchangeId = typeof msg.exchangeId === 'string' && /^[\w-]{1,80}$/.test(msg.exchangeId) ? msg.exchangeId : crypto.randomUUID()
         // Files dropped on the interface since the last question. Only paths;
         // the bridge checks each one is really in its inbox before naming it.
@@ -1040,8 +1073,14 @@ export function createSession({
           ? msg.files.filter((f) => typeof f === 'string')
           : []
         void settling.then(() => {
+          if (activeModel !== requested) {
+            claude?.close()
+            claude = null
+            activeModel = requested
+            shownBrain = null
+          }
           answering = id
-          void route(text, id, files, msg.history, exchangeId).catch((err) => {
+          void route(text, id, files, msg.history, exchangeId, profile).catch((err) => {
             console.error('[omni] could not route the question:', err)
             if (answering === id) sendTurn({ type: 'error', message: 'The question could not be delivered.' })
           })
@@ -1075,6 +1114,6 @@ export function createSession({
     // when it comes. Not while Claude is known to be out of reach: the session
     // would only fail, and the first question is going to the local model.
     if (BRAIN_MODE === 'local') showBrain('local', 'chosen')
-    else if (!CLAUDE_HEALTH.down()) claude = tryStartClaude()
+    else if (!CLAUDE_HEALTH.down() && (!SAIAS || SAIAS.models.some((entry) => entry.id === MODEL))) claude = tryStartClaude()
   }
 }

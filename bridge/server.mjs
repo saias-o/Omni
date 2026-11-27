@@ -216,6 +216,9 @@ const DISABLED = new Set(
  * — claude-sonnet-5 is noticeably snappier on camera if Opus feels slow.
  */
 const MODEL = process.env.OMNI_MODEL ?? 'claude-opus-5'
+const SAIAS = process.env.OMNI_SAIAS_MODELS
+  ? { defaultModel: MODEL, models: JSON.parse(process.env.OMNI_SAIAS_MODELS) }
+  : null
 
 /**
  * How hard the model thinks before answering.
@@ -736,6 +739,7 @@ const onConnection = createSession({
   LOG_TALK,
   MCP_SERVERS,
   MODEL,
+  SAIAS,
   RETRY_PATIENCE,
   SYSTEM_PROMPT,
   TOOL_ROOTS,

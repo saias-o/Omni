@@ -4,6 +4,7 @@ import { useStore, accentFor, type Phase } from '../store'
 import { Suggestions } from './Suggestions'
 import { BladeSweep, Blades } from './Blades'
 import { IS_FRENCH } from '../config'
+import { ModelSettings } from './ModelSettings'
 import { Effects } from './Effects'
 import { Pointer } from './Pointer'
 import { GestureGuide } from './GestureGuide'
@@ -313,6 +314,7 @@ export function Hud() {
                 : statusText[phase]}
           </span>
         </div>
+        <ModelSettings />
       </header>
 
       {/* Left rail: which integrations are live */}

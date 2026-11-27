@@ -1,6 +1,6 @@
 import { accessToken } from './bridgeAuth'
 import type { AskHandlers } from './anthropic'
-import { useStore, type Blade, type BrainInfo } from '../store'
+import { useStore, type Blade, type BrainInfo, type SaiasModels } from '../store'
 import { BRIDGE_IS_HOST, BRIDGE_WS_URL } from '../config'
 import { appendExchange, retainedHistory, UNCONFIRMED_RESULT, type Exchange } from '../../shared/conversation.mjs'
 
@@ -37,6 +37,27 @@ type Frame = {
   model?: string
   servers?: Array<string | { name?: string }>
   exchange?: Exchange
+  saias?: SaiasModels | null
+}
+
+const modelPreferenceKey = () => `omni-saias-model:${BRIDGE_WS_URL}`
+
+export function chooseSaiasModel(id: string) {
+  if (id && !useStore.getState().saiasModels?.models.some(model => model.id === id)) return
+  useStore.setState({ saiasModelChoice: id })
+  try {
+    if (id) localStorage.setItem(modelPreferenceKey(), id)
+    else localStorage.removeItem(modelPreferenceKey())
+  } catch { /* selection still works in this tab */ }
+}
+
+function readSaiasModels(saiasModels: SaiasModels | null) {
+  let choice = ''
+  try { choice = localStorage.getItem(modelPreferenceKey()) ?? '' } catch { /* storage unavailable */ }
+  useStore.setState({
+    saiasModels,
+    saiasModelChoice: saiasModels?.models.some(model => model.id === choice) ? choice : '',
+  })
 }
 
 /** Every question gets an id so its answer can be told from anyone else's. */
@@ -236,6 +257,7 @@ function dispatch(ws: WebSocket) {
     }
 
     if (msg.type === 'ready') {
+      if (msg.saias !== undefined) readSaiasModels(msg.saias)
       // The bridge announces immediately on connect from Claude Code's config,
       // then again with live status once the agent initialises. Keep listening
       // so the later, more accurate list wins.
@@ -383,12 +405,17 @@ function connect(): Promise<WebSocket> {
 /** Open the socket early so the first "Hey Omni" isn't waiting on a handshake. */
 export async function warmBridge(): Promise<void> {
   await connect()
+  await waitForReady()
+}
+
+function waitForReady(): Promise<void> {
   // Don't block startup if the bridge never announces — the dispatcher fills
   // the rail in whenever the list does turn up.
-  await Promise.race([
+  let timer = 0
+  return Promise.race([
     firstReady.promise,
-    new Promise<void>((resolve) => setTimeout(resolve, 2500)),
-  ])
+    new Promise<void>((resolve) => { timer = window.setTimeout(resolve, 2500) }),
+  ]).finally(() => clearTimeout(timer))
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +476,7 @@ export async function ask(
   let ws: WebSocket
   try {
     ws = await connect()
+    await waitForReady()
   } catch (err) {
     pending = null
     throw err
@@ -461,6 +489,7 @@ export async function ask(
   }
 
   const id = `a${++askSeq}`
+  const model = useStore.getState().saiasModelChoice || undefined
   const exchangeId = crypto.randomUUID()
   const tools: string[] = []
   let text = ''
@@ -571,7 +600,7 @@ export async function ask(
     arm()
 
     try {
-      ws.send(JSON.stringify({ type: 'ask', text: prompt, id, exchangeId, conversationId: conversationId(), history: conversation, ...(files.length ? { files } : {}) }))
+      ws.send(JSON.stringify({ type: 'ask', text: prompt, id, model, exchangeId, conversationId: conversationId(), history: conversation, ...(files.length ? { files } : {}) }))
       sent = true
     } catch (err) {
       // The socket can go into CLOSING between connect() resolving and here.
