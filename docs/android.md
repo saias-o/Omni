@@ -1,7 +1,7 @@
 # Android
 
 The Android application packages the existing face with Capacitor 8.6.2
-(`dev.omni.app`, origin `https://omni.localhost`). Compilation runs in GitHub
+(`dev.saias_omni.app`, origin `https://omni.localhost`). Compilation runs in GitHub
 Actions with Node 24, JDK 21 and Android SDK 36. This PC needs none of the Android
 toolchain. The generated `android/` project and Gradle wrapper belong in Git;
 copied web assets, builds and signing material do not.
@@ -27,7 +27,7 @@ After approval to commit and push:
 Tags named `android-v*` build and publish a GitHub Release containing the APK.
 Pull requests compile a debug APK without access to the release signing secrets.
 
-Omni uses the Android application ID `dev.omni.app`. An APK of Omni installs
+Omni uses the Android application ID `dev.saias_omni.app`. An APK of Omni installs
 as a separate app alongside any installation that uses the former ID.
 
 ## Persistent signature

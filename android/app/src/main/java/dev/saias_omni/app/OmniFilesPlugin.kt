@@ -1,4 +1,4 @@
-package dev.omni.app
+package dev.saias_omni.app
 
 import android.content.Intent
 import android.Manifest

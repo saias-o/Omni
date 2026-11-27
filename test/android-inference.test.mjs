@@ -25,7 +25,7 @@ test('PC inference lists Android Download using the phone tools and retains phon
   const executed = []
   let shown
   const { tools, system } = await androidTools({
-    status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.omni.app/files/inbox', granted: true }),
+    status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.saias_omni.app/files/inbox', granted: true }),
     readMemory: async () => ({ text: '' }),
     run: async (call) => { executed.push(call); return { result: JSON.stringify([{ name: 'facture-telephone.pdf', dir: false, size: 1200 }]) } },
   }, { show: (blade) => { shown = blade } })
@@ -58,7 +58,7 @@ test('PC inference lists Android Download using the phone tools and retains phon
     assert.equal(url, 'https://pc.example.ts.net/inference')
     return Response.json(await infer(JSON.parse(init.body), init.signal))
   }
-  const text = await agentTurn('Liste Download. Pièce jointe : /data/user/0/dev.omni.app/files/inbox/note.txt', {
+  const text = await agentTurn('Liste Download. Pièce jointe : /data/user/0/dev.saias_omni.app/files/inbox/note.txt', {
     system, tools, chat: (messages, specs, signal) => remoteChat(fetcher, 'https://pc.example.ts.net', messages, specs, signal),
   })
   assert.deepEqual(executed, [{ name: 'list_files', args: { folder: '/storage/emulated/0/Download' } }])

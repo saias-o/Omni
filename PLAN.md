@@ -188,7 +188,7 @@ Faits vérifiés dans la documentation :
 ### A1. Pipeline de build (à faire en premier)
 
 - [ ] Ajouter Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`),
-      `capacitor.config.ts` (appId du type `dev.omni.app`, `webDir: 'dist'`).
+      `capacitor.config.ts` (appId du type `dev.saias_omni.app`, `webDir: 'dist'`).
 - [ ] `npx cap add android` et **commiter le dossier `android/`**.
 - [ ] Workflow `.github/workflows/android.yml` : Node 20+, JDK, SDK Android,
       `npm ci`, build Vite, `npx cap sync android`, Gradle, APK en artefact

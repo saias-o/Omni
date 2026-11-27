@@ -39,9 +39,9 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## Application Android et Capacitor
 
-- Application Capacitor, identifiant `dev.omni.app`, origine
+- Application Capacitor, identifiant `dev.saias_omni.app`, origine
   `https://omni.localhost`. Interface React/Vite dans `src/`, projet natif dans
-  `android/`, plugins Kotlin dans `android/app/src/main/java/dev/omni/app/`.
+  `android/`, plugins Kotlin dans `android/app/src/main/java/dev/saias_omni/app/`.
 - `src/lib/device.ts` orchestre l’agent Android. `shared/android-agent.mjs`
   branche le téléphone sur le catalogue commun ; `shared/pc-agent.mjs` expose
   les outils du PC connecté. Les outils `pc_*` agissent sur le PC, les outils
@@ -72,7 +72,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   Ne jamais publier les clés, les secrets ou `.env.local`.
 - ADB est disponible dans `.tools/platform-tools/adb.exe` si absent du PATH.
   Vérifier `adb devices -l`, installer avec `adb install -r <apk>`, puis ouvrir
-  avec `adb shell am start -W -n dev.omni.app/.MainActivity`.
+  avec `adb shell am start -W -n dev.saias_omni.app/.MainActivity`.
   Ne pas désinstaller l’application ni effacer ses données pour une mise à jour.
 - Vérifier sur le téléphone : ouverture, connexion PC, outils concernés et
   résultat réel. Ne pas confondre build réussi et fonctionnalité validée.

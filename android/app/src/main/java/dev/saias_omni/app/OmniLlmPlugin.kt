@@ -1,4 +1,4 @@
-package dev.omni.app
+package dev.saias_omni.app
 
 import com.getcapacitor.*
 import com.getcapacitor.annotation.CapacitorPlugin

@@ -1,4 +1,4 @@
-package dev.omni.app;
+package dev.saias_omni.app;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSArray;

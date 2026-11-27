@@ -4,9 +4,9 @@ set -euo pipefail
 mkdir -p smoke-results
 adb logcat -c
 adb install -r apk/app-release.apk
-adb shell am start -W -n dev.omni.app/.MainActivity
+adb shell am start -W -n dev.saias_omni.app/.MainActivity
 sleep 12
-adb shell pidof dev.omni.app
+adb shell pidof dev.saias_omni.app
 adb logcat -d > smoke-results/logcat.txt
 if grep -q 'FATAL EXCEPTION' smoke-results/logcat.txt; then
   tail -100 smoke-results/logcat.txt
@@ -39,7 +39,7 @@ PY
 
 # An update signed by the same key must retain the installed application.
 adb install -r apk/app-release.apk
-adb shell am force-stop dev.omni.app
-adb shell am start -W -n dev.omni.app/.MainActivity
+adb shell am force-stop dev.saias_omni.app
+adb shell am start -W -n dev.saias_omni.app/.MainActivity
 sleep 3
-adb shell pidof dev.omni.app
+adb shell pidof dev.saias_omni.app

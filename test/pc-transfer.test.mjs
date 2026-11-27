@@ -49,14 +49,14 @@ after(async () => {
 })
 
 test('Android agent transfers an attachment through existing upload, moves it on the PC and verifies the bytes', async () => {
-  const phonePath = '/data/user/0/dev.omni.app/files/inbox/photo.png'
+  const phonePath = '/data/user/0/dev.saias_omni.app/files/inbox/photo.png'
   const bytes = Buffer.from([137, 80, 78, 71, 0, 255, 42, 13, 10])
   const images = join(dir, 'sandr', 'Images')
   const target = join(images, 'photo.png')
   await mkdir(images, { recursive: true })
   let uploads = 0
   const files = {
-    status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.omni.app/files/inbox', granted: true }),
+    status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.saias_omni.app/files/inbox', granted: true }),
     readMemory: async () => ({ text: '' }),
     run: async () => { throw new Error('PC paths must never reach the Android file tools') },
     upload: async (input) => {
@@ -311,7 +311,7 @@ test('on-device Gemma reads a PC or phone page, opens a blade or redresses the i
   const server = serverTools({ allowWrites: true, shell: true, cwd: roots[0], roots,
     folders: { MyDocuments: roots[0], MyPictures: roots[2] }, extra: chromeTools({ allowWrites: true }) })
   const pc = await pcTools(async () => Response.json(server.manifest), 'http://100.64.0.1:8788', {}, () => '', undefined, undefined, () => true)
-  const phone = await androidTools({ status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.omni.app/files/inbox', granted: true }),
+  const phone = await androidTools({ status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.saias_omni.app/files/inbox', granted: true }),
     readMemory: fullMemory }, { show: () => {}, ui: () => {}, http: () => {}, context: LOCAL_CONTEXT_BYTES - size(pc.system) - 400 })
   const catalogue = androidCatalogue(phone, pc)
   const select = catalogue.tools.find((tool) => tool.name === 'select_tools')

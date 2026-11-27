@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'dev.omni.app',
+  appId: 'dev.saias_omni.app',
   appName: 'OMNI',
   webDir: 'dist',
   server: { hostname: 'omni.localhost', androidScheme: 'https' },

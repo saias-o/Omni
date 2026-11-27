@@ -18,7 +18,7 @@ import { htmlToText, webImage, webTools } from '../shared/web-tools.mjs'
 import { localTools } from '../bridge/local-tools.mjs'
 
 const phoneFiles = (run = async () => ({ result: '[]' })) => ({
-  status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.omni.app/files/inbox', granted: true }),
+  status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.saias_omni.app/files/inbox', granted: true }),
   readMemory: async () => ({ text: '' }),
   run,
 })
