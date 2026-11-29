@@ -110,6 +110,7 @@ async function request(http, raw, { method = 'GET', headers = {}, data, binary =
 /**
  * The picture a page declares for itself (what a shared link shows), so the
  * model can put an image from the web on screen without guessing an address.
+ * A page that declares none gets its main photograph instead (contentImage).
  */
 function pageImage(html, base) {
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
@@ -120,7 +121,40 @@ function pageImage(html, base) {
       if (url.length <= 300) return url
     } catch { /* not an address; the next tag may be */ }
   }
-  return ''
+  return contentImage(html, base)
+}
+
+/** The smallest side, in pixels, of a picture worth calling the page's image. */
+const MIN_PICTURE = 100
+
+/**
+ * The largest photograph in the article, for a page that declares no picture
+ * (a Wikipedia article without a lead image is one). Without it the model had
+ * no address to show and read the whole page looking for one, a few minutes
+ * per screenful on a small model. Icons, flags and spacers declare a small
+ * size; SVG logos and inline data are not photographs. Undeclared sizes count
+ * as zero, so a picture that states its size wins over one that does not.
+ */
+function contentImage(html, base) {
+  const scope = /<(article|main)\b[\s\S]*<\/\1\s*>/i.exec(html)?.[0] ?? html
+  let best = null
+  for (const tag of (scope.match(/<img\b[^>]*>/gi) ?? []).slice(0, 60)) {
+    const attr = (name) => {
+      const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)
+      return m ? decode(m[1] ?? m[2] ?? m[3] ?? '').trim() : ''
+    }
+    const src = attr('src') || attr('data-src')
+    if (!src || /^data:/i.test(src) || /\.svg(\?|#|$)/i.test(src)) continue
+    const width = Number.parseInt(attr('width'), 10) || 0
+    const height = Number.parseInt(attr('height'), 10) || 0
+    if ((width && width < MIN_PICTURE) || (height && height < MIN_PICTURE)) continue
+    let url
+    try { url = vetTarget(new URL(src, base).href).href } catch { continue }
+    if (url.length > 300) continue
+    const area = width * height
+    if (!best || area > best.area) best = { url, area }
+  }
+  return best?.url ?? ''
 }
 
 /**

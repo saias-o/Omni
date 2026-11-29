@@ -204,6 +204,30 @@ test('the web tools never reach a private address, directly or by redirect', asy
   assert.deepEqual(asked.map((request) => request.url), ['https://public.example/'])
 })
 
+test('a page that declares no picture names its main photograph instead', async () => {
+  const article = `<html><head><title>Portraits</title></head><body>
+    <nav><img src="/logo.png" width="300" height="300"></nav>
+    <main>
+      <img src="//upload.example/flag.svg" width="400" height="300">
+      <img src="data:image/gif;base64,R0lGOD" width="400" height="400">
+      <img src="//upload.example/icon.png" width="40" height="40">
+      <img src="//upload.example/seal.png" width="100" height="100">
+      <img alt="the portrait" data-src="//upload.example/portrait-250.jpg" width="250" height="313">
+      <img src="https://upload.example/plain.jpg">
+      <p>Every president has an official portrait.</p>
+    </main></body></html>`
+  const declared = '<html><head><meta property="og:image" content="https://upload.example/declared.jpg"></head><body><main><img src="/big.jpg" width="900" height="900"><p>x</p></main></body></html>'
+  const http = async ({ url }) => ({ status: 200, headers: { 'content-type': 'text/html' }, data: url.includes('declared') ? declared : article })
+  const fetch = webTools(http)[1]
+  // The largest photograph in the article: not the logo outside it, the SVG, inline data, the icon, or the seal.
+  assert.match(await fetch.run({ url: 'https://wiki.example/Portraits' }), /\nImage: https:\/\/upload\.example\/portrait-250\.jpg\n/)
+  // A picture the page declares still wins.
+  assert.match(await fetch.run({ url: 'https://wiki.example/declared' }), /\nImage: https:\/\/upload\.example\/declared\.jpg\n/)
+  // Nothing but icons: no Image line rather than a wrong one.
+  const icons = async () => ({ status: 200, headers: { 'content-type': 'text/html' }, data: '<main><img src="/a.png" width="16" height="16"><p>Text.</p></main>' })
+  assert.doesNotMatch(await webTools(icons)[1].run({ url: 'https://icons.example/' }), /Image:/)
+})
+
 test('a page refused under a browser name is asked for once more under OMNI’s own', async () => {
   const agents = []
   // Wikipedia's answer to a client that claims to be Chrome and is not one.
