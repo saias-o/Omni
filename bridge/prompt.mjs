@@ -202,8 +202,8 @@ export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
    */
   const PROMPT_FILES = SHARED_ROOTS.length
     ? `Their files:
-  - Your file tools (Read, Glob, Grep) reach the user's own folders, and only
-    these:
+  - Your file tools (list_files, read_file, Read, Grep) reach the user's own
+    folders, and only these:
   ${SHARED_ROOTS.map((root) => `    ${root}`).join('\n')}
   - When they mention their files, documents, desktop, downloads, pictures or a
     project, look there. Always give an absolute path inside one of those

@@ -122,4 +122,9 @@ test('only the built-ins OMNI uses are offered', () => {
     assert.ok(!builtinTools(true).includes(absent), `${absent} should not be offered with writes`)
   }
   assert.ok(builtinTools(true).includes('Bash'))
+  // OMNI's own list_files, web_search and web_fetch replace these.
+  for (const duplicate of ['Glob', 'WebSearch', 'WebFetch']) {
+    assert.ok(!builtinTools(true).includes(duplicate), `${duplicate} duplicates an OMNI tool`)
+  }
+  assert.deepEqual(ro, ['Read', 'Grep', 'ToolSearch'])
 })

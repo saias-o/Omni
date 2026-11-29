@@ -180,11 +180,15 @@ export function decideTool(name, allowWrites = false) {
  * through a dialog nobody can see on a voice interface. Measured, their schemas
  * are about 10,000 input tokens on every turn, roughly 40% of OMNI's context.
  *
- * Grep and Glob are named because native builds otherwise search with Bash,
- * which is exactly what read-only mode withholds.
+ * Grep is named because native builds otherwise search with Bash, which is
+ * exactly what read-only mode withholds. Glob, WebSearch and WebFetch are left
+ * out: OMNI's own list_files, web_search and web_fetch do the same, inside the
+ * same limits, and every duplicate is schema the model reads on every turn —
+ * on a local model, seconds before the first word. Read stays for what
+ * read_file cannot open: PDFs and images.
  */
 export function builtinTools(allowWrites = false) {
-  const reads = ['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'ToolSearch']
+  const reads = ['Read', 'Grep', 'ToolSearch']
   return allowWrites ? [...reads, 'Bash', 'Write', 'Edit', 'NotebookEdit'] : reads
 }
 
