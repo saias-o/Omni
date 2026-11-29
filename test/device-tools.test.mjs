@@ -204,6 +204,27 @@ test('the web tools never reach a private address, directly or by redirect', asy
   assert.deepEqual(asked.map((request) => request.url), ['https://public.example/'])
 })
 
+test('a page refused under a browser name is asked for once more under OMNI’s own', async () => {
+  const agents = []
+  // Wikipedia's answer to a client that claims to be Chrome and is not one.
+  const http = async ({ url, headers }) => {
+    agents.push(headers['User-Agent'])
+    if (url.includes('blocked')) return { status: 429, headers: {}, data: 'Too many requests' }
+    return /^Omni\//.test(headers['User-Agent'])
+      ? { status: 200, headers: { 'content-type': 'text/html' }, data: '<title>Tour Eiffel</title><p>La tour.</p>' }
+      : { status: 429, headers: {}, data: 'Please identify your client' }
+  }
+  const fetch = webTools(http)[1]
+  assert.match(await fetch.run({ url: 'https://fr.wikipedia.example/wiki/Tour_Eiffel' }), /La tour\./)
+  assert.equal(agents.length, 2)
+  assert.match(agents[0], /^Mozilla\//)
+  assert.match(agents[1], /^Omni\//)
+  // A site that refuses both is asked twice, not in a loop, and the failure says why.
+  agents.length = 0
+  await assert.rejects(fetch.run({ url: 'https://blocked.example/' }), /429/)
+  assert.equal(agents.length, 2)
+})
+
 test('a cancelled turn stops waiting for a transport that cannot be cancelled', async () => {
   const controller = new AbortController()
   const pending = webTools(() => new Promise(() => {}))[1].run({ url: 'https://slow.example/' }, { signal: controller.signal })

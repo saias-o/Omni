@@ -14,6 +14,12 @@ import { vetTarget } from './public-web.mjs'
 import { articleBody, readableText, stripDangerous, titleOf } from './readable.mjs'
 
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36'
+/**
+ * OMNI under its own name. Some sites refuse a browser's name from a client
+ * that is not a browser and serve the same page to one that says what it is:
+ * Wikipedia and Wikimedia Commons answer 429 to UA and 200 to this.
+ */
+const OWN_UA = 'Omni/1.0 (personal voice assistant; +https://github.com/saias-o/Omni)'
 const MAX_REDIRECTS = 4
 
 const NAMED = {
@@ -56,6 +62,7 @@ function pageText(html) {
  */
 async function request(http, raw, { method = 'GET', headers = {}, data, binary = false, signal } = {}) {
   let url = vetTarget(raw)
+  let agent = UA
   for (let hop = 0; ; hop++) {
     signal?.throwIfAborted()
     let stop
@@ -68,7 +75,7 @@ async function request(http, raw, { method = 'GET', headers = {}, data, binary =
     try {
       response = await Promise.race([http({
         url: url.href, method,
-        headers: { 'User-Agent': UA, 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8', ...headers },
+        headers: { 'User-Agent': agent, 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8', ...headers },
         ...(data === undefined ? {} : { data }),
         ...(binary ? { binary } : {}),
       }), aborted])
@@ -78,6 +85,13 @@ async function request(http, raw, { method = 'GET', headers = {}, data, binary =
     const header = (name) => Object.entries(response?.headers ?? {}).find(([key]) => key.toLowerCase() === name)?.[1]
     const status = Number(response?.status)
     const location = header('location')
+    // Refused under a browser's name: ask the same address once more under
+    // OMNI's own (see OWN_UA). Not a redirect, so it does not use one up.
+    if ((status === 403 || status === 429) && agent === UA && !headers['User-Agent']) {
+      agent = OWN_UA
+      hop--
+      continue
+    }
     if (status >= 300 && status < 400 && location) {
       if (hop >= MAX_REDIRECTS) throw new Error('Too many redirects')
       url = vetTarget(new URL(location, url).href)
