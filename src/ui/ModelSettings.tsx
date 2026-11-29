@@ -13,8 +13,10 @@ export function ModelSettings() {
   const { models, defaultModel } = inventory
   const defaultProfile = models.find(model => model.id === defaultModel)
   const settings = IS_FRENCH ? 'Paramètres' : 'Settings'
-  const mark = (vision: boolean) => vision ? 'Vision' : IS_FRENCH ? 'Texte seul' : 'Text only'
-  const label = (model: (typeof models)[number]) => `${model.id} · ${model.name} · ${mark(model.vision)}`
+  const mark = (model: (typeof models)[number]) => model.cloud
+    ? IS_FRENCH ? 'Cloud, compte Claude Code' : 'Cloud, Claude Code login'
+    : model.vision ? 'Vision' : IS_FRENCH ? 'Texte seul' : 'Text only'
+  const label = (model: (typeof models)[number]) => `${model.id} · ${model.name} · ${mark(model)}`
 
   return (
     <>
@@ -27,7 +29,7 @@ export function ModelSettings() {
       <dialog ref={dialog} className="model-settings" aria-labelledby="model-settings-title">
         <form method="dialog">
           <h2 id="model-settings-title">{settings}</h2>
-          <label htmlFor="omni-saias-model">{IS_FRENCH ? 'Modèle SAIAS' : 'SAIAS model'}</label>
+          <label htmlFor="omni-saias-model">{IS_FRENCH ? 'Modèle' : 'Model'}</label>
           <select id="omni-saias-model" value={choice} onChange={event => chooseSaiasModel(event.target.value)}>
             <option value="">{IS_FRENCH ? 'Par défaut' : 'Default'} · {defaultProfile
               ? label(defaultProfile)

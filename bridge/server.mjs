@@ -23,6 +23,7 @@ import { chromeAvailable, chromeTools } from './chrome.mjs'
 import { MEMORY_FILE } from './memory.mjs'
 import { createRemote, REMOTE_FILE } from './remote.mjs'
 import { brainMode, createHealth, createProbe } from './router.mjs'
+import { originalClaudeEnv } from './claude-env.mjs'
 import { createLocal, localConfig } from './local.mjs'
 import { fileTrace } from './trace.mjs'
 import { noTrace } from '../shared/trace.mjs'
@@ -216,8 +217,20 @@ const DISABLED = new Set(
  * — claude-sonnet-5 is noticeably snappier on camera if Opus feels slow.
  */
 const MODEL = process.env.OMNI_MODEL ?? 'claude-opus-5'
+
+/**
+ * Inside SAIAS: the models the interface offers (OMNI_SAIAS_MODELS), and what
+ * the launcher replaced to point Claude Code at the hub (OMNI_CLAUDE_ENV). An
+ * entry marked `cloud` is Claude on the Claude Code login, offered only when
+ * there is something to restore. CLAUDE_ENV never reaches the interface.
+ */
+const CLAUDE_ENV = originalClaudeEnv(process.env.OMNI_CLAUDE_ENV)
 const SAIAS = process.env.OMNI_SAIAS_MODELS
-  ? { defaultModel: MODEL, models: JSON.parse(process.env.OMNI_SAIAS_MODELS) }
+  ? {
+      defaultModel: MODEL,
+      models: JSON.parse(process.env.OMNI_SAIAS_MODELS)
+        .filter((entry) => !entry.cloud || Object.keys(CLAUDE_ENV).length),
+    }
   : null
 
 /**
@@ -740,6 +753,7 @@ const onConnection = createSession({
   MCP_SERVERS,
   MODEL,
   SAIAS,
+  CLAUDE_ENV,
   RETRY_PATIENCE,
   SYSTEM_PROMPT,
   TOOL_ROOTS,

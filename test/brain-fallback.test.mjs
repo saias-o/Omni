@@ -380,3 +380,28 @@ test('real bridge persists model, tool and viewer traces with conversation ident
   assert.equal(saved.find((r) => r.event === 'image.error').data.url, url)
   face.ws.close()
 })
+
+test('inside SAIAS the interface offers Claude, without ever seeing what is restored for it', async () => {
+  const models = JSON.stringify([
+    { id: 'saias-omni', name: 'Qwen', vision: true },
+    { id: 'opus', name: 'Claude', vision: true, cloud: true },
+  ])
+  const saias = { OMNI_BRAIN: 'local', OMNI_MODEL: 'saias-omni', OMNI_SAIAS_MODELS: models }
+
+  const offered = await startBridge('saias-claude', {
+    ...saias,
+    OMNI_CLAUDE_ENV: JSON.stringify({ ANTHROPIC_BASE_URL: null, ANTHROPIC_API_KEY: 'sk-never-sent' }),
+  })
+  const face = await open(offered)
+  const ready = await face.until((f) => f.type === 'ready' && f.saias)
+  assert.deepEqual(ready.saias.models.map((m) => m.id), ['saias-omni', 'opus'])
+  assert.ok(!JSON.stringify(face.frames).includes('sk-never-sent'))
+  face.ws.close()
+
+  // Nothing to give back: Claude would only reach the hub, so it is not offered.
+  const bare = await startBridge('saias-bare', saias)
+  const other = await open(bare)
+  const plain = await other.until((f) => f.type === 'ready' && f.saias)
+  assert.deepEqual(plain.saias.models.map((m) => m.id), ['saias-omni'])
+  other.ws.close()
+})

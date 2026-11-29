@@ -46,8 +46,9 @@ Omni is an optional voice client in [SAIAS](https://github.com/saias-o/saias-llm
 Follow the SAIAS setup instructions for the Omni plugin to run it with an
 installed local model. The default profile is `saias-omni`, which accepts text
 and images. In **Settings**, you can choose any installed SAIAS profile for
-your next message, including a text-only model. Omni saves the choice in the
-browser. The setup below runs Omni independently.
+your next message, including a text-only model, or **Claude**, which answers in
+the cloud on your Claude Code login as it does without SAIAS. Omni saves the
+choice in the browser. The setup below runs Omni independently.
 
 ## Requirements
 

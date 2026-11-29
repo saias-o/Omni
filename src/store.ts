@@ -2,7 +2,8 @@ import { create } from 'zustand'
 
 export type SaiasModels = {
   defaultModel: string
-  models: Array<{ id: string; name: string; vision: boolean }>
+  /** `cloud`: Claude on the Claude Code login rather than a SAIAS profile. */
+  models: Array<{ id: string; name: string; vision: boolean; cloud?: boolean }>
 }
 
 export type Phase =

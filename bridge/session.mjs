@@ -17,6 +17,7 @@ import { traceData } from '../shared/trace.mjs'
 import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { builtinTools } from './policy.mjs'
+import { claudeSessionEnv } from './claude-env.mjs'
 
 /**
  * One interface connection: its socket, its turns, the Claude session or the
@@ -69,6 +70,7 @@ export function createSession({
     MCP_SERVERS,
     MODEL,
     SAIAS = null,
+    CLAUDE_ENV = {},
     RETRY_PATIENCE,
     SYSTEM_PROMPT,
     TOOL_ROOTS,
@@ -676,11 +678,11 @@ export function createSession({
      */
     const startClaude = () => {
       const model = activeModel
-      // The launcher points every Claude Code model slot at SAIAS. Keep those
-      // slots on the same profile when this browser selects a different one.
-      const env = SAIAS ? Object.fromEntries(Object.entries(process.env).map(([key, value]) => [
-        key, value === MODEL && /^(ANTHROPIC_.*MODEL|CLAUDE_CODE_SUBAGENT_MODEL)$/.test(key) ? model : value,
-      ])) : undefined
+      // Under SAIAS: a profile keeps every model slot on that profile, and the
+      // Claude entry goes back to the Claude Code login (see claude-env.mjs).
+      const env = SAIAS
+        ? claudeSessionEnv(process.env, SAIAS.models.find((entry) => entry.id === model), MODEL, CLAUDE_ENV)
+        : undefined
       /** Resolves the pending user message into the SDK's input generator. */
       let deliver = null
       let closed = false
