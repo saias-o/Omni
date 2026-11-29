@@ -427,6 +427,8 @@ function waitForReady(): Promise<void> {
  * Generous on purpose: a long agent run can sit silent through a slow tool,
  * and cutting a real answer off is worse than waiting. What this catches is
  * the case that used to hang forever — the bridge alive but the turn lost.
+ * The bridge sends a `working` frame every 30 seconds while a turn is open,
+ * so a slow model thinking for minutes is never mistaken for a lost turn.
  */
 const IDLE_TIMEOUT_MS = 120_000
 

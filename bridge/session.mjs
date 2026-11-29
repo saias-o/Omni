@@ -74,6 +74,7 @@ export function createSession({
     RETRY_PATIENCE,
     SYSTEM_PROMPT,
     COMPACT_SYSTEM_PROMPT = SYSTEM_PROMPT,
+    HEARTBEAT_MS = 30_000,
     TOOL_ROOTS,
     TRACE,
     WORKSPACE,
@@ -1110,8 +1111,24 @@ export function createSession({
       }
     })
 
+    /**
+     * Proof of life while a question is being answered.
+     *
+     * The interface gives a turn up after two minutes without a frame, which
+     * is how it tells a lost turn from a slow one. A local model on a small PC
+     * can think for longer than that between two tool calls, in silence, and
+     * the answer was being dropped while it was still on its way. A `working`
+     * frame every HEARTBEAT_MS while the turn is open keeps a slow answer
+     * alive; a turn that is really lost sends none, and still times out.
+     */
+    const heartbeat = setInterval(() => {
+      if (current && !current.done && !current.cancelled && answering) send({ type: 'working', ask: answering })
+    }, HEARTBEAT_MS)
+    heartbeat.unref?.()
+
     socket.on('close', () => {
       console.log('[omni] client disconnected')
+      clearInterval(heartbeat)
       socketClosed = true
       void trace('connection.close')
       localAbort?.abort()

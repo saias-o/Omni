@@ -450,3 +450,27 @@ test('a SAIAS profile on a reduced context gets the short interface, and the oth
   bridge.child.kill()
   await exited
 })
+
+test('a turn still being answered tells the interface so, and stops once it is done', async () => {
+  asked = []
+  let release
+  gate = new Promise((resolve) => { release = resolve })
+  const bridge = await startBridge('heartbeat', { OMNI_BRAIN: 'local', OMNI_HEARTBEAT_MS: '100' })
+  const face = await open(bridge)
+  try {
+    face.send({ type: 'ask', text: 'think slowly', id: 'h1' })
+    // The model is holding its answer: the interface hears that the turn is alive.
+    const working = await face.until((f) => f.type === 'working')
+    assert.equal(working.ask, 'h1')
+    gate = null
+    release()
+    await face.until((f) => f.type === 'done' && f.ask === 'h1')
+    const after = face.frames.filter((f) => f.type === 'working').length
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    assert.equal(face.frames.filter((f) => f.type === 'working').length, after, 'no heartbeat once the turn is over')
+  } finally {
+    gate = null
+    release()
+    face.ws.close()
+  }
+})

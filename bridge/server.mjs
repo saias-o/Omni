@@ -759,6 +759,8 @@ const onConnection = createSession({
   RETRY_PATIENCE,
   SYSTEM_PROMPT,
   COMPACT_SYSTEM_PROMPT,
+  // How often an open turn tells the interface it is still being answered.
+  ...(Number(process.env.OMNI_HEARTBEAT_MS) > 0 ? { HEARTBEAT_MS: Number(process.env.OMNI_HEARTBEAT_MS) } : {}),
   TOOL_ROOTS,
   TRACE,
   WORKSPACE,
