@@ -9,9 +9,14 @@ import { sdkDeviceTools } from './device-server.mjs'
  * same entries the local model and the phone run. This keeps the server name,
  * so tool names (mcp__omni_ui__*) and the code that names them are unchanged.
  *
+ * Compact, the same tools keep their one-line descriptions and lose their
+ * guides: about 2,200 tokens of interface become under 1,000, for a model SAIAS
+ * runs with less than its full context because the PC cannot hold more.
+ *
  * @param {Array<{ name: string }>} catalogue  A device catalogue built with a `ui` primitive.
+ * @param {{ compact?: boolean }} [options]
  */
-export function uiServer(catalogue) {
+export function uiServer(catalogue, { compact = false } = {}) {
   return createSdkMcpServer({
     name: 'omni_ui',
     version: '1.0.0',
@@ -22,6 +27,6 @@ export function uiServer(catalogue) {
     // Behind tool search it would never occur to the model that the interface
     // is something it can touch.
     alwaysLoad: true,
-    tools: sdkDeviceTools(catalogue.filter((entry) => UI_TOOLS.has(entry.name))),
+    tools: sdkDeviceTools(catalogue.filter((entry) => UI_TOOLS.has(entry.name)), { guides: !compact }),
   })
 }

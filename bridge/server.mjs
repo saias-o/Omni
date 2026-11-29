@@ -426,6 +426,8 @@ const enforcePolicy = async (input) => {
 }
 
 const SYSTEM_PROMPT = systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS })
+/** For a SAIAS model on a reduced context (`compact`): the interface in under 1,000 tokens. */
+const COMPACT_SYSTEM_PROMPT = systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS, COMPACT_INTERFACE: true })
 
 // ---------------------------------------------------------------------------
 
@@ -756,6 +758,7 @@ const onConnection = createSession({
   CLAUDE_ENV,
   RETRY_PATIENCE,
   SYSTEM_PROMPT,
+  COMPACT_SYSTEM_PROMPT,
   TOOL_ROOTS,
   TRACE,
   WORKSPACE,

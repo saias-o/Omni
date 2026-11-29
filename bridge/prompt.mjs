@@ -12,8 +12,10 @@ export const LANGUAGE = process.env.OMNI_LANGUAGE?.trim()
  * @param {Set<string>} options.DISABLED
  * @param {{ dir: string }} options.INBOX
  * @param {string[]} options.SHARED_ROOTS
+ * @param {boolean} [options.COMPACT_INTERFACE]  The interface in three lines,
+ *   for a model SAIAS runs with a reduced context (see ui.mjs).
  */
-export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
+export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS, COMPACT_INTERFACE = false }) {
   /**
    * The persona, in sections, so a capability that is switched off
    * (OMNI_DISABLE) takes its instructions with it. Telling the model to reach
@@ -106,6 +108,12 @@ export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
   - Never read a blade aloud. Say what it means and let them look.
 
   `
+  const PROMPT_INTERFACE_COMPACT = `The interface: the ui_* tools change it. Only when it means something, one
+  change at a time, never mentioned aloud; orbit only your own images; ui_reset
+  once the moment has passed.
+
+  `
+
   const PROMPT_INTERFACE = `The interface itself:
   - The interface is yours as well. \`ui_theme\` retints it, \`ui_reactor\` reshapes
     the core, \`ui_orbit\` hangs your own images around it, \`ui_chrome\` hides the
@@ -299,7 +307,7 @@ export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS }) {
     PROMPT_FILES,
     PROMPT_DROPS,
     PROMPT_ACTIONS,
-    DISABLED.has('interface') ? '' : PROMPT_INTERFACE,
+    DISABLED.has('interface') ? '' : COMPACT_INTERFACE ? PROMPT_INTERFACE_COMPACT : PROMPT_INTERFACE,
     DISABLED.has('browser') ? '' : PROMPT_BROWSER,
     DISABLED.has('camera') ? '' : PROMPT_EYES,
     PROMPT_TOOLS,

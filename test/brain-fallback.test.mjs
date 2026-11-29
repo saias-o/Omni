@@ -405,3 +405,48 @@ test('inside SAIAS the interface offers Claude, without ever seeing what is rest
   assert.deepEqual(plain.saias.models.map((m) => m.id), ['saias-omni'])
   other.ws.close()
 })
+
+test('a SAIAS profile on a reduced context gets the short interface, and the others the full one', async () => {
+  const logs = join(dir, 'compact-traces')
+  const models = JSON.stringify([
+    { id: 'saias-omni', name: 'Qwen', vision: true, compact: true },
+    { id: 'saias-smart', name: 'Bonsai', vision: false },
+  ])
+  const bridge = await startBridge('compact', {
+    OMNI_BRAIN: 'claude',
+    OMNI_CLAUDE_EXECUTABLE: join(dir, 'broken-claude.mjs'),
+    OMNI_MODEL: 'saias-omni',
+    OMNI_SAIAS_MODELS: models,
+    OMNI_TRACE_DIR: logs,
+    OMNI_TRACE: '1',
+  })
+  const contexts = () => readdirSync(logs).flatMap((file) => readFileSync(join(logs, file), 'utf8').trim().split('\n').map(JSON.parse))
+    .filter((r) => r.event === 'model.context')
+  const contextFor = async (model) => {
+    const deadline = Date.now() + 15_000
+    while (Date.now() < deadline) {
+      const hit = (() => { try { return contexts().find((r) => r.data.model === model) } catch { return null } })()
+      if (hit) return hit.data
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    throw new Error(`no model.context for ${model}\n${bridge.log}`)
+  }
+
+  const compact = await open(bridge)
+  const short = await contextFor('saias-omni')
+  assert.equal(short.compact, true)
+  assert.match(short.system, /The interface: the ui_\* tools change it/)
+  assert.doesNotMatch(short.system, /The interface itself:/)
+  compact.ws.close()
+
+  const full = await open(bridge)
+  full.send({ type: 'ask', text: 'hello', id: 'f1', model: 'saias-smart' })
+  const long = await contextFor('saias-smart')
+  assert.equal(long.compact, false)
+  assert.match(long.system, /The interface itself:/)
+  full.ws.close()
+  // Its traces are still open: on Windows the folder cannot be removed until it has exited.
+  const exited = new Promise((resolve) => bridge.child.once('exit', resolve))
+  bridge.child.kill()
+  await exited
+})

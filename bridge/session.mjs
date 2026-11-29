@@ -73,6 +73,7 @@ export function createSession({
     CLAUDE_ENV = {},
     RETRY_PATIENCE,
     SYSTEM_PROMPT,
+    COMPACT_SYSTEM_PROMPT = SYSTEM_PROMPT,
     TOOL_ROOTS,
     TRACE,
     WORKSPACE,
@@ -678,11 +679,16 @@ export function createSession({
      */
     const startClaude = () => {
       const model = activeModel
+      const entry = SAIAS?.models.find((candidate) => candidate.id === model)
       // Under SAIAS: a profile keeps every model slot on that profile, and the
       // Claude entry goes back to the Claude Code login (see claude-env.mjs).
-      const env = SAIAS
-        ? claudeSessionEnv(process.env, SAIAS.models.find((entry) => entry.id === model), MODEL, CLAUDE_ENV)
-        : undefined
+      const env = SAIAS ? claudeSessionEnv(process.env, entry, MODEL, CLAUDE_ENV) : undefined
+      // A profile SAIAS runs below its full context gets the interface in its
+      // short form (see ui.mjs): the same tools, without their guides.
+      const compact = Boolean(entry?.compact) && Boolean(claudeOptions.mcpServers.omni_ui)
+      const mcpServers = compact
+        ? { ...claudeOptions.mcpServers, omni_ui: uiServer(localToolset, { compact: true }) }
+        : claudeOptions.mcpServers
       /** Resolves the pending user message into the SDK's input generator. */
       let deliver = null
       let closed = false
@@ -706,11 +712,11 @@ export function createSession({
         }
       }
 
-      const systemPrompt = SYSTEM_PROMPT + '\n' + capabilityContext + memoryPrompt()
-      void trace('model.context', { provider: 'claude', model, system: systemPrompt, tools: localToolset.map(({ name, description, parameters }) => ({ name, description, parameters })) })
+      const systemPrompt = (compact ? COMPACT_SYSTEM_PROMPT : SYSTEM_PROMPT) + '\n' + capabilityContext + memoryPrompt()
+      void trace('model.context', { provider: 'claude', model, compact, system: systemPrompt, tools: localToolset.map(({ name, description, parameters }) => ({ name, description, parameters })) })
       const session = query({
         prompt: userMessages(),
-        options: { ...claudeOptions, systemPrompt, model, ...(env ? { env } : {}) },
+        options: { ...claudeOptions, mcpServers, systemPrompt, model, ...(env ? { env } : {}) },
       })
 
       const handle = {

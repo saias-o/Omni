@@ -13,9 +13,15 @@ function shape(entry) {
   return Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.optional().catch(undefined)]))
 }
 
-export function sdkDeviceTools(catalogue) {
+/**
+ * @param {Array<object>} catalogue
+ * @param {{ guides?: boolean }} [options]  guides: false keeps the one-line
+ *   descriptions only, for a model whose context SAIAS had to reduce. The
+ *   tools and their schemas stay the same: only the advice is shorter.
+ */
+export function sdkDeviceTools(catalogue, { guides = true } = {}) {
   // A large model also reads an entry's guide: when the capability is worth using.
-  return catalogue.map((entry) => tool(entry.name, entry.guide ? `${entry.description}\n\n${entry.guide}` : entry.description,
+  return catalogue.map((entry) => tool(entry.name, guides && entry.guide ? `${entry.description}\n\n${entry.guide}` : entry.description,
     shape(entry),
     async (args, extra) => {
       try {
