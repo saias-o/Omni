@@ -263,6 +263,16 @@ and reads it with its own tools, so a long PDF costs nothing until you ask
 about it. From a phone over the remote port the file lands on the computer,
 which is where OMNI works. The inbox is not emptied for you.
 
+To send a file from your local Omni to another Omni PC, start both and connect
+them through Tailscale. In the local browser tab, open **Settings → Remote PC**,
+enter the remote Omni HTTPS address and its access code, and choose **Pair**.
+The local Omni keeps the pairing across restarts. Use **Forget this PC** to
+remove it, or pair again if the remote code changes.
+
+In full PC mode, attach a file or give its local path and ask **“Send this
+file to the remote PC.”** Omni reports the inbox path confirmed by the remote
+PC. The local file stays in place.
+
 ---
 
 ## When Claude is unavailable

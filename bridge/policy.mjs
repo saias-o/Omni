@@ -214,7 +214,7 @@ const PATH_FIELDS = {
  * but OMNI_FILE_ROOTS can widen the roots to the whole home directory, and a
  * page OMNI has just read is exactly the thing that would ask for them.
  */
-const SECRET_DIRS = ['.ssh', '.gnupg', '.aws', '.azure', '.kube', '.docker', '.claude', '.config/gh', '.config/gcloud']
+const SECRET_DIRS = ['.ssh', '.gnupg', '.aws', '.azure', '.kube', '.docker', '.claude', '.config/gh', '.config/gcloud', '.omni/connections']
 const SECRET_FILES = /^(\.env(\..*)?|\.netrc|\.git-credentials|\.npmrc|\.pypirc|\.claude\.json|id_[a-z0-9]+|.*\.(pem|key|p12|pfx|kdbx))$/i
 
 /**

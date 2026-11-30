@@ -145,10 +145,10 @@ the identity. Pairing controls stay hidden unless the selected PC explicitly
 reports that its optional extra access code is required. A session
 token authorizes HTTP requests and the WebSocket handshake without relying on
 a cross-site cookie. Normal browser access keeps its original secure cookie.
-The session token is kept in WebView session storage, so pairing may be needed
-after the app is closed. With code enabled, authenticated media embedded with
-`img` or `iframe` still needs additional support in the native app; use the
-code-free, Tailscale-only setup above for full remote media.
+The pairing token is saved in app storage for each PC and survives app restarts.
+Removing a PC from the saved addresses removes its pairing. With code enabled,
+authenticated media embedded with `img` or `iframe` still needs additional support
+in the native app; use the code-free, Tailscale-only setup above for full remote media.
 
 ## Validation
 

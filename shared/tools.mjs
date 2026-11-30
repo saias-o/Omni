@@ -17,6 +17,7 @@
  *   The device's memory file, whole. Its rules are shared/memory.mjs.
  * @property {(path: string, content: string) => Promise<unknown>} [write]
  * @property {(from: string, to: string, options?: { signal?: AbortSignal }) => Promise<unknown>} [move]  Must never replace a destination.
+ * @property {Function} [sendFile]  Copy a file from this device to a paired PC.
  * @property {(target: string) => Promise<unknown>} [open]
  * @property {(blade: object) => unknown} [show]  Puts a blade on the interface.
  * @property {(op: string, args: object) => unknown} [ui]  Hands an operation to the interface; see ui-tools.mjs.
@@ -39,6 +40,7 @@ import { displayTools } from './display-tools.mjs'
 import { cameraTools } from './camera-tools.mjs'
 import { musicTools } from './music-tools.mjs'
 import { navigationTools } from './navigation-tools.mjs'
+import { uploadToPc } from './pc-pairing.mjs'
 
 const DOCUMENTS = new Set([
   'pdf', 'doc', 'docx', 'odt', 'ods', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'rtf',
@@ -115,6 +117,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
       run: async ({ from, to }, options) => (await platform.move(from, to, options)) ?? 'Moved.',
     })
   }
+  if (platform.sendFile) tools.push(uploadToPc(platform.sendFile))
   if (platform.open) {
     tools.push({
       name: 'open',

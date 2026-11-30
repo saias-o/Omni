@@ -13,7 +13,7 @@
  */
 
 import { execFile, spawn } from 'node:child_process'
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, extname, join, resolve as resolvePath } from 'node:path'
 import { deviceTools } from '../shared/tools.mjs'
@@ -42,8 +42,9 @@ const MAX_READ_BYTES = 4 * 1024 * 1024
  * @param {boolean} [opts.camera]  Whether a blade may open the live camera view.
  * @param {(request: object) => Promise<object>} [opts.capture]  A camera frame from the interface (look, watch).
  * @param {(op: object) => Promise<string>} [opts.music]  The player in the interface.
+ * @param {Function} [opts.sendFile]  Send a vetted file to the paired PC.
  */
-export function localTools({ allowWrites = false, cwd, roots, shell = false, show, ui, camera = false, capture, music, page } = {}) {
+export function localTools({ allowWrites = false, cwd, roots, shell = false, show, ui, camera = false, capture, music, page, sendFile } = {}) {
   /** The absolute path, or a thrown sentence saying why not. */
   const vet = (asked) => {
     if (typeof asked !== 'string' || !asked.trim()) throw new Error('no path was given')
@@ -104,6 +105,7 @@ export function localTools({ allowWrites = false, cwd, roots, shell = false, sho
         await writeFile(file, content)
       },
       move: (from, to, { signal } = {}) => moveFile(vet(from), vet(to), signal),
+      ...(sendFile ? { sendFile: async (path, options) => sendFile(vet(await realpath(vet(path))), options) } : {}),
       open: (target) => openTarget(/^https?:\/\//i.test(target) ? target : vet(target)),
       ...(shell ? { shell: (command, { signal } = {}) => runCommand(command, cwd, signal) } : {}),
     })

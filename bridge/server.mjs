@@ -33,6 +33,8 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deviceRoutes } from './routes/device.mjs'
+import { localPairingClient, pairingRoute } from './routes/pairing.mjs'
+import { pairedPc } from './paired-pc.mjs'
 import { mediaRoutes } from './routes/media.mjs'
 import { elevenKey, voiceRoutes } from './routes/voice.mjs'
 import { UNHANDLED } from './routes/unhandled.mjs'
@@ -529,8 +531,10 @@ async function remoteGate(req, res) {
 const BROWSER_TOOLS = DISABLED.has('browser') ? [] : chromeTools({ allowWrites: ALLOW_WRITES })
 const androidPcTools = pcTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, folders: FOLDERS, extra: BROWSER_TOOLS })
 const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidPcTools.manifest })
+const paired = pairedPc()
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
+  pairingRoute({ pc: paired, allowWrites: ALLOW_WRITES }),
   deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
   mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }),
   voiceRoutes(),
@@ -772,5 +776,5 @@ const onConnection = createSession({
   said,
 })
 
-wss.on('connection', onConnection)
-remoteWss?.on('connection', onConnection)
+wss.on('connection', (socket, req) => onConnection(socket, localPairingClient(req) ? paired.send : undefined))
+remoteWss?.on('connection', (socket) => onConnection(socket))

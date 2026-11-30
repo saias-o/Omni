@@ -33,7 +33,7 @@ export const REMOTE_FILE = resolve(
   process.env.OMNI_REMOTE_FILE ?? join(homedir(), '.omni', 'remote.json'),
 )
 
-const COOKIE = 'omni_access'
+export const ACCESS_COOKIE = 'omni_access'
 /** Browsers cap a cookie's life at 400 days; ask for all of it. */
 const COOKIE_MAX_AGE = 400 * 24 * 60 * 60
 
@@ -226,7 +226,7 @@ export function createRemote({ hosts = [], faceDir, file = REMOTE_FILE, requireC
     const protocol = String(req.headers['sec-websocket-protocol'] ?? '').split(',')
       .map((s) => s.trim()).find((s) => s.startsWith('omni-access.'))
     const bearer = /^Bearer ([a-f0-9]{64})$/.exec(String(req.headers.authorization ?? ''))?.[1]
-    const got = isApp(req) ? bearer ?? protocol?.slice('omni-access.'.length) ?? cookieOf(req, COOKIE) : cookieOf(req, COOKIE)
+    const got = isApp(req) ? bearer ?? protocol?.slice('omni-access.'.length) ?? cookieOf(req, ACCESS_COOKIE) : cookieOf(req, ACCESS_COOKIE)
     return got !== null && sameBytes(got, token)
   }
 
@@ -268,7 +268,7 @@ export function createRemote({ hosts = [], faceDir, file = REMOTE_FILE, requireC
   }
 
   const cookieHeader = (req) =>
-    `${COOKIE}=${token}; Path=/; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; SameSite=Strict` +
+    `${ACCESS_COOKIE}=${token}; Path=/; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; SameSite=Strict` +
     // Plain http only ever happens on loopback, where Secure would stop the
     // cookie being stored at all in some browsers.
     (originOf(req).startsWith('https:') ? '; Secure' : '')

@@ -9,6 +9,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { request } from 'node:http'
 import { connect } from 'node:net'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -16,6 +17,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tsImport } from 'tsx/esm/api'
+import { pairedPc } from '../bridge/paired-pc.mjs'
+import { localTools } from '../bridge/local-tools.mjs'
 
 const SERVER = fileURLToPath(new URL('../bridge/server.mjs', import.meta.url))
 const NAME = 'pc.example.ts.net'
@@ -96,6 +99,8 @@ before(async () => {
       OMNI_REMOTE_USERS: 'owner@example.com',
       OMNI_REMOTE_FILE: join(dir, 'remote.json'),
       OMNI_FACE_DIR: join(dir, 'face'),
+      OMNI_INBOX: join(dir, 'inbox'),
+      OMNI_TRACE: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -122,9 +127,13 @@ before(async () => {
   code = JSON.parse(readFileSync(join(dir, 'remote.json'), 'utf8')).code
 })
 
-after(() => {
-  child?.kill()
-  rmSync(dir, { recursive: true, force: true })
+after(async () => {
+  if (child?.exitCode === null && !child.signalCode) {
+    const exited = once(child, 'close')
+    child.kill()
+    await exited
+  }
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
 })
 
 test('serves the interface without a code, and nothing outside it', async () => {
@@ -220,6 +229,62 @@ test('the local port is unchanged: no code, and no interface', async () => {
   assert.equal((await call('/health', { to: localPort })).status, 403) // the remote name means nothing here
 })
 
+test('paired PC settings accept only the local interface', async () => {
+  const host = `127.0.0.1:${localPort}`
+  assert.equal((await call('/paired-pc', { to: localPort, headers: { host } })).status, 403)
+  assert.equal((await call('/paired-pc', { to: localPort, headers: { host, origin: 'https://omni.localhost' } })).status, 403)
+  const local = await call('/paired-pc', { to: localPort, headers: { host, origin: 'http://localhost:5173' } })
+  assert.equal(local.status, 200)
+  assert.deepEqual(Object.keys(JSON.parse(local.text)).sort(), ['address', 'allowWrites'])
+  assert.equal((await call('/paired-pc', { method: 'POST' })).status, 404)
+})
+
+test('the desktop tool transfers a binary using a saved pairing after restart', async () => {
+  const address = `https://${NAME}`
+  const connections = join(dir, 'outbound')
+  const input = join(dir, 'example & attachment.bin')
+  const bytes = Buffer.from([0, 1, 23, 255, 40, 42])
+  writeFileSync(input, bytes)
+  const requests = []
+  const fetcher = async (target, options) => {
+    const url = new URL(target)
+    assert.equal(url.origin, address)
+    assert.equal(options.redirect, 'error')
+    requests.push(url.pathname)
+    let body = options.body
+    if (url.pathname === '/upload') {
+      const chunks = []
+      for await (const chunk of body) chunks.push(chunk)
+      body = Buffer.concat(chunks)
+    }
+    const response = await call(url.pathname + url.search, {
+      method: options.method, body,
+      headers: { 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2', ...options.headers },
+    })
+    return new Response(response.bytes, { status: response.status, headers: response.headers })
+  }
+  const pairing = pairedPc({ dir: connections, fetcher })
+  await assert.rejects(pairing.pair('https://outside.example', code), /Tailscale/)
+  assert.equal(await pairing.pair(address, code), address)
+  const stored = JSON.parse(readFileSync(join(connections, 'pc.json'), 'utf8'))
+  assert.equal(stored.address, address)
+  assert.notEqual(stored.token, code)
+  if (process.platform === 'win32') assert.doesNotMatch(stored.token, /^[a-f0-9]{64}$/)
+
+  const restarted = pairedPc({ dir: connections, fetcher })
+  assert.equal(await restarted.address(), address)
+  const options = { cwd: dir, roots: [dir], sendFile: restarted.send }
+  assert.ok(!localTools(options).some(({ name }) => name === 'upload_to_pc'))
+  const send = localTools({ ...options, allowWrites: true }).find(({ name }) => name === 'upload_to_pc')
+  const receipt = JSON.parse(await send.run({ path: input }))
+  assert.equal(receipt.name, 'example & attachment.bin')
+  assert.deepEqual(readFileSync(receipt.path), bytes)
+  assert.deepEqual(readFileSync(input), bytes)
+  assert.deepEqual(requests, ['/auth', '/auth', '/upload'])
+  await restarted.forget()
+  await assert.rejects(send.run({ path: input }), /Aucun PC jumelé/)
+})
+
 test('the Android origin needs an owner identity, CORS and a bearer token', async () => {
   const app = { origin: 'https://omni.localhost', 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2' }
   assert.equal((await call('/health', { headers: { origin: app.origin } })).status, 403)
@@ -274,7 +339,12 @@ async function startOpen(t) {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  t.after(() => open.kill())
+  t.after(async () => {
+    if (open.exitCode !== null || open.signalCode) return
+    const exited = once(open, 'close')
+    open.kill()
+    await exited
+  })
   let out = ''
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`bridge did not start: ${out}`)), 15_000)

@@ -84,7 +84,7 @@ export function createSession({
     enforcePolicy,
     said,
 }) {
-  return (socket) => {
+  return (socket, sendFile) => {
     console.log('[omni] client connected')
 
     // Answer the HUD straight away rather than making it wait for the agent's
@@ -374,6 +374,7 @@ export function createSession({
       cwd: WORKSPACE,
       roots: TOOL_ROOTS,
       shell: LOCAL_SHELL,
+      sendFile,
       show: (blade) => send({ type: 'blade', blade }),
       // The interface is redressed by the shared ui_* tools, whichever model asks.
       ...(DISABLED.has('interface') ? {} : { ui: (op, args) => send({ type: 'ui', op, args }) }),

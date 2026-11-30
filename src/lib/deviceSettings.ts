@@ -1,3 +1,7 @@
+import { pcAddress } from '../../shared/pc-pairing.mjs'
+
+export { pcAddress }
+
 export type DeviceSettings = { mode: 'auto' | 'pc' | 'device'; pcs: string[]; backend: 'gpu' | 'cpu'; wifiOnly: boolean }
 const KEY = 'omni-device-settings-v1'
 
@@ -11,13 +15,6 @@ export function readDeviceSettings(): DeviceSettings {
       wifiOnly: saved.wifiOnly !== false,
     }
   } catch { return { mode: 'auto', pcs: [], backend: 'gpu', wifiOnly: true } }
-}
-
-export function pcAddress(raw: string): string {
-  const url = new URL(raw.trim())
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.ts.net') || url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
-    throw new Error('Utilisez une adresse Tailscale HTTPS : https://pc.nom.ts.net')
-  return url.origin
 }
 
 export function saveDeviceSettings(settings: DeviceSettings): void {

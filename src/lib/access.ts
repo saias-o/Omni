@@ -40,17 +40,18 @@ export async function checkAccess(): Promise<'open' | 'locked'> {
 
 export type CodeVerdict = 'ok' | 'wrong' | 'locked' | 'unreachable'
 
-export async function submitCode(code: string): Promise<CodeVerdict> {
+export async function submitCode(code: string, bridge = BRIDGE_HTTP_URL): Promise<CodeVerdict> {
   try {
-    const res = await bridgeFetch(`${BRIDGE_HTTP_URL}/auth`, {
+    const res = await bridgeFetch(`${bridge}/auth`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ code }),
+      redirect: 'error',
       signal: AbortSignal.timeout(6000),
-    })
+    }, bridge)
     if (res.ok) {
       const state = await res.json()
-      if (state.token) saveAccessToken(state.token)
+      if (state.token) saveAccessToken(state.token, bridge)
       return 'ok'
     }
     return res.status === 429 ? 'locked' : 'wrong'

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { isAndroid, OmniFiles, OmniLlm, OmniModels } from '../lib/android'
 import { readDeviceSettings, saveDeviceSettings, pcAddress } from '../lib/deviceSettings'
-import { selectBridge } from '../config'
 import { submitCode } from '../lib/access'
-import { bridgeFetch } from '../lib/bridgeAuth'
+import { bridgeFetch, forgetPcAccess } from '../lib/bridgeAuth'
 import './android-settings.css'
 
 export function AndroidSettings() {
@@ -39,7 +38,7 @@ export function AndroidSettings() {
     const abort = new AbortController()
     let pc: string
     try { pc = pcAddress(pcs.split('\n')[0]) } catch { return }
-    void bridgeFetch(`${pc}/auth`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(2500)]) })
+    void bridgeFetch(`${pc}/auth`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(2500)]) }, pc)
       .then(async (res) => {
         if (!res.ok) return
         const access = await res.json()
@@ -55,6 +54,15 @@ export function AndroidSettings() {
     try { await action() }
     catch (e) { setStatus(e instanceof Error ? e.message : String(e)) }
     finally { setBusy(false) }
+  }
+
+  const addresses = () => pcs.split('\n').map((s) => s.trim()).filter(Boolean).map(pcAddress)
+  const save = (next: string[]) => {
+    const previous = readDeviceSettings().pcs
+    saveDeviceSettings({ ...settings, pcs: next })
+    for (const address of previous) {
+      if (!next.includes(address)) forgetPcAccess(address)
+    }
   }
 
   return <>
@@ -75,14 +83,14 @@ export function AndroidSettings() {
         <label>Adresses HTTPS des PC Tailscale, une par ligne
           <textarea value={pcs} onChange={(e) => setPcs(e.target.value)} placeholder="https://pc.nom.ts.net" rows={3} />
         </label>
-        <p>Connexion automatique via votre compte Tailscale, sans code d’accès.</p>
+        <p>Si le PC exige un code, saisissez-le une fois pour mémoriser le jumelage sur ce téléphone.</p>
         <label>Calcul du modèle local
           <select value={settings.backend} onChange={(e) => setSettings({ ...settings, backend: e.target.value as 'cpu' | 'gpu' })}>
             <option value="gpu">GPU, avec repli CPU</option><option value="cpu">CPU</option>
           </select>
         </label>
         <button disabled={busy} onClick={() => void run(async () => {
-          saveDeviceSettings({ ...settings, pcs: pcs.split('\n').map((s) => s.trim()).filter(Boolean) })
+          save(addresses())
           window.location.reload()
         })}>Enregistrer et reconnecter</button>
         <h3>Modèle Gemma</h3>
@@ -106,13 +114,16 @@ export function AndroidSettings() {
         <button onClick={() => void run(async () => { await OmniFiles.requestAccess() })}>Autoriser les fichiers</button>
         {codePc && <>
         <h3>Ce PC demande un code supplémentaire</h3>
-        <label>Code d’accès<input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX" /></label>
+        <label>Code d’accès<input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX" /></label>
         <button disabled={busy || !code.trim()} onClick={() => void run(async () => {
-          selectBridge(codePc)
-          const verdict = await submitCode(code)
+          const next = addresses()
+          const verdict = await submitCode(code, codePc)
           setCode('')
-          if (verdict === 'ok') setCodePc(null)
-          setStatus(verdict === 'ok' ? 'PC associé pour cette session.' : `Association refusée : ${verdict}`)
+          if (verdict === 'ok') {
+            save(next)
+            window.location.reload()
+          } else setStatus(verdict === 'wrong' ? 'Code d’accès incorrect.' : verdict === 'locked'
+            ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'PC distant injoignable.')
         })}>Associer le PC</button>
         </>}
         <p role="status" aria-live="polite">{status}</p>

@@ -1,4 +1,5 @@
 import { validatedTool } from './tool-validation.mjs'
+import { uploadToPc } from './pc-pairing.mjs'
 
 /** Discover the connected PC's real tools, independently of the model provider. */
 export async function pcTools(fetcher, url, files, token, signal, trace, smallContext = () => false) {
@@ -25,18 +26,7 @@ export async function pcTools(fetcher, url, files, token, signal, trace, smallCo
       return body.result
     },
   }))
-  tools.push({
-    name: 'upload_to_pc',
-    description: 'Copy an Android file to the PC inbox and return its PC path, for pc_* tools. The Android original is kept.',
-    parameters: { type: 'object', properties: { path: { type: 'string', description: 'Android path' } }, required: ['path'] },
-    async run({ path }, { signal } = {}) {
-      signal?.throwIfAborted()
-      const saved = await files.upload({ path, url, token: token() })
-      signal?.throwIfAborted()
-      if (typeof saved.path !== 'string' || !saved.path) throw new Error('Le PC n’a pas renvoyé le chemin du fichier reçu.')
-      return JSON.stringify(saved)
-    },
-  })
+  tools.push(uploadToPc((path) => files.upload({ path, url, token: token() })))
   // Facts only: the schemas already name each tool, and every byte here is
   // taken from on-device Gemma's small window.
   // Plain paths, not JSON: a Windows backslash would otherwise be escaped twice

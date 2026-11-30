@@ -34,5 +34,5 @@ export const OmniFiles = registerPlugin<{
   writeMemory(options: { text: string }): Promise<void>
   saveAttachment(options: { name: string; data: string }): Promise<{ path: string; name: string; size: number }>
   takeShares(): Promise<{ files: Array<{ path: string; name: string; size: number }> }>
-  upload(options: { path: string; url: string; token: string }): Promise<{ path: string }>
+  upload(options: { path: string; url: string; token: string }): Promise<{ path: string; name: string; size: number }>
 }>('OmniFiles')
