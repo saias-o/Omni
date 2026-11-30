@@ -20,6 +20,7 @@
  * @property {Function} [sendFile]  Copy a file from this device to a paired PC.
  * @property {(target: string) => Promise<unknown>} [open]
  * @property {(blade: object) => unknown} [show]  Puts a blade on the interface.
+ * @property {(source: string) => Promise<string | undefined>} [imageProblem]  Known reasons an image cannot be shown.
  * @property {(op: string, args: object) => unknown} [ui]  Hands an operation to the interface; see ui-tools.mjs.
  * @property {boolean} [camera]  Whether a blade may open the live camera view here.
  * @property {(request: object) => Promise<{ data?: string, mimeType?: string, error?: string }>} [capture]
@@ -157,6 +158,8 @@ export function deviceTools(platform, { page = 5000 } = {}) {
       async run({ title, text, image }) {
         const blade = { id: crypto.randomUUID(), title: String(title ?? '').trim().slice(0, 60) || 'DISPLAY', hold: 'turn' }
         const source = String(image ?? '').trim()
+        const problem = source && await platform.imageProblem?.(source)
+        if (problem) throw new Error(problem)
         const lines = String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
         if (!source && !lines.length) throw new Error('Give text or an image to show')
         // The interface resolves the image through the PC bridge itself.

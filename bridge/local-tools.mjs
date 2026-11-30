@@ -44,7 +44,7 @@ const MAX_READ_BYTES = 4 * 1024 * 1024
  * @param {(op: object) => Promise<string>} [opts.music]  The player in the interface.
  * @param {Function} [opts.sendFile]  Send a vetted file to the paired PC.
  */
-export function localTools({ allowWrites = false, cwd, roots, shell = false, show, ui, camera = false, capture, music, page, sendFile } = {}) {
+export function localTools({ allowWrites = false, cwd, roots, shell = false, show, imageProblem, ui, camera = false, capture, music, page, sendFile } = {}) {
   /** The absolute path, or a thrown sentence saying why not. */
   const vet = (asked) => {
     if (typeof asked !== 'string' || !asked.trim()) throw new Error('no path was given')
@@ -90,6 +90,7 @@ export function localTools({ allowWrites = false, cwd, roots, shell = false, sho
         + 'This computer cannot start turn-by-turn; say so.'
     },
     show,
+    imageProblem,
     ui,
     camera,
     capture,

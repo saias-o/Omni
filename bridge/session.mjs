@@ -11,6 +11,8 @@ import { resetTime, unavailable } from './router.mjs'
 import { localSystemPrompt, localToolGroups, localTools } from './local-tools.mjs'
 import { deviceServer } from './device-server.mjs'
 import { pairDeviceTool } from '../shared/pc-pairing.mjs'
+import { captureDeviceTool } from '../shared/pc-capture.mjs'
+import { savePcCapture } from './pc-capture.mjs'
 import { pairingPreview } from '../shared/pc-pairing-command.mjs'
 import { agentContext } from '../shared/agent-context.mjs'
 import { appendExchange, retainedHistory } from '../shared/conversation.mjs'
@@ -87,7 +89,8 @@ export function createSession({
     enforcePolicy,
     said,
 }) {
-  return (socket, sendFile) => {
+  return (socket, paired) => {
+    const sendFile = paired?.send
     console.log('[omni] client connected')
 
     // Answer the HUD straight away rather than making it wait for the agent's
@@ -378,6 +381,14 @@ export function createSession({
       shell: LOCAL_SHELL,
       sendFile,
       show: (blade) => send({ type: 'blade', blade }),
+      ...(paired ? { imageProblem: async (source) => {
+        const home = source.replace(/\/$/u, '').toLowerCase()
+        if (/^https:\/\/[^/?#]+\.ts\.net$/u.test(home) && (await paired.list()).some(peer => peer.address === home)) {
+          return ALLOW_WRITES
+            ? 'Une adresse de jumelage n’est pas une image. Pour voir l’écran distant, utilise capture_device_screen.'
+            : 'Pour voir l’écran distant, ouvre Omni en mode PC complet.'
+        }
+      } } : {}),
       // The interface is redressed by the shared ui_* tools, whichever model asks.
       ...(DISABLED.has('interface') ? {} : { ui: (op, args) => send({ type: 'ui', op, args }) }),
       camera: !DISABLED.has('camera'),
@@ -399,6 +410,11 @@ export function createSession({
       if (reply?.error) throw new Error(String(reply.error))
       if (typeof reply?.text !== 'string') throw new Error('The interface did not confirm the pairing.')
       return reply.text
+    })] : []), ...(paired && ALLOW_WRITES ? [captureDeviceTool(async (device, { signal } = {}) => {
+      const capture = await savePcCapture(paired, INBOX, device, signal)
+      send({ type: 'blade', blade: { id: crypto.randomUUID(), kind: 'image', url: capture.path,
+        title: capture.device, size: 'full', hold: 'turn' } })
+      return JSON.stringify({ device: capture.device, path: capture.path, width: capture.width, height: capture.height })
     })] : []), ...BROWSER_TOOLS]
     const host = { ...androidPcTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })

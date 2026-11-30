@@ -275,6 +275,10 @@ calls the pairing tool. The access code is masked in chat and diagnostics and
 passed directly to the pairing service. If several PCs are paired, name the
 destination when asking Omni to send a file.
 
+For a paired Windows device running Omni in full PC mode, ask Omni to show a
+screenshot of that device by name. Omni captures its primary screen and opens
+the verified PNG in the viewer.
+
 In full PC mode, attach a file or give its local path and ask **“Send this
 file to the remote PC.”** Omni reports the inbox path confirmed by the remote
 PC. The local file stays in place.

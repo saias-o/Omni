@@ -20,6 +20,9 @@ export function selectPairedPc(pcs, name) {
   if (target) {
     const found = pcs.find((pc) => pcKey(pc.name) === target)
     if (found) return found
+    const alias = (value) => pcKey(value).replace(/^(?:pc|ordinateur|appareil|device)\s+/u, '')
+    const matches = pcs.filter(pc => alias(pc.name) === alias(name))
+    if (matches.length === 1) return matches[0]
     throw new Error(`PC inconnu. PC associés : ${pcs.map((pc) => pc.name || pc.address).join(', ') || 'aucun'}.`)
   }
   if (pcs.length === 1) return pcs[0]

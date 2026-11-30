@@ -776,5 +776,5 @@ const onConnection = createSession({
   said,
 })
 
-wss.on('connection', (socket, req) => onConnection(socket, localPairingClient(req) ? paired.send : undefined))
+wss.on('connection', (socket, req) => onConnection(socket, localPairingClient(req) ? paired : undefined))
 remoteWss?.on('connection', (socket) => onConnection(socket))

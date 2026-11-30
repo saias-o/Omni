@@ -3,6 +3,7 @@ import { androidCatalogue, androidChat, androidTools, type AndroidRoute } from '
 import { remoteChat } from '../../shared/remote-chat.mjs'
 import { pcTools } from '../../shared/pc-agent.mjs'
 import { pairDeviceTool, selectPairedPc, uploadToPc, type PairDevice, type SendPairedFile } from '../../shared/pc-pairing.mjs'
+import { captureDeviceTool, capturePcScreen } from '../../shared/pc-capture.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
@@ -95,15 +96,32 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       const url = !pc && pcUrl && !named ? pcUrl : selectPairedPc(peers, pc).address
       return OmniFiles.upload({ path, url, token: accessToken(url) })
     }
-    const pairingTools = pair ? [pairDeviceTool(pair)] : []
-    const transferOnly = { tools: [...pairingTools, ...(named ? [uploadToPc(sendFile)] : [])], system: '' }
+    const pairedTools = [
+      ...(pair ? [pairDeviceTool(pair)] : []),
+      ...(peers.length ? [captureDeviceTool(async (device, { signal } = {}) => {
+        const peer = selectPairedPc(peers, device)
+        const capture = await capturePcScreen((path, init) => bridgeFetch(peer.address + path,
+          { ...init, redirect: 'error' }, peer.address), signal)
+        const url = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error('Impossible de préparer la capture pour la visionneuse.'))
+          reader.readAsDataURL(new Blob([capture.bytes], { type: 'image/png' }))
+        })
+        signal?.throwIfAborted()
+        const title = peer.name || new URL(peer.address).hostname
+        useStore.getState().pushBlade({ id: crypto.randomUUID(), kind: 'image', url, title, size: 'full', hold: 'turn', trace: context })
+        return JSON.stringify({ device: title, width: capture.width, height: capture.height })
+      })] : []),
+    ]
+    const transferOnly = { tools: [...pairedTools, ...(named ? [uploadToPc(sendFile)] : [])], system: '' }
     const discover = async () => {
       try {
         const found = await pcTools(fetchPc, pcUrl!, OmniFiles, () => accessToken(pcUrl!),
           AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone, sendFile)
         if (!found.tools.length && named) return { ...found, tools: transferOnly.tools }
         hostOnline = true
-        return { ...found, tools: [...found.tools, ...pairingTools] }
+        return { ...found, tools: [...found.tools, ...pairedTools] }
       } catch (err) { hostOnline = false; throw err }
     }
     let pc: Awaited<ReturnType<typeof pcTools>> = transferOnly

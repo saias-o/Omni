@@ -68,7 +68,30 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
     }
   }
 
+  async function connect(pc) {
+    const saved = selectPairedPc(await read(), pc)
+    const token = await protectToken(saved.token, true)
+    if (saved.token && !COOKIE_VALUE.test(token)) throw new Error('Jumelage invalide. Associez de nouveau le PC distant.')
+    return {
+      name: saved.name || new URL(saved.address).hostname,
+      async fetch(path, options = {}) {
+        const url = new URL(path, saved.address)
+        if (url.origin !== saved.address) throw new Error('Adresse hors du jumelage.')
+        const response = await request(url, {
+          ...options,
+          headers: { ...options.headers, ...(token ? { cookie: `${ACCESS_COOKIE}=${token}` } : {}) },
+        })
+        if (response.status === 401) {
+          await response.body?.cancel()
+          throw new Error('Le PC distant demande un nouveau jumelage dans Paramètres → PC distant.')
+        }
+        return response
+      },
+    }
+  }
+
   return {
+    connect,
     async list() { return (await read()).map(({ name, address }) => ({ name, address })) },
     async pair(rawAddress, code, rawName) {
       let peer, next
@@ -116,9 +139,7 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
       else await rm(file, { force: true })
     },
     async send(path, { signal, pc } = {}) {
-      const saved = selectPairedPc(await read(), pc)
-      const token = await protectToken(saved.token, true)
-      if (saved.token && !COOKIE_VALUE.test(token)) throw new Error('Jumelage invalide. Associez de nouveau le PC distant.')
+      const peer = await connect(pc)
       const timeout = AbortSignal.timeout(15 * 60_000)
       const transfer = signal ? AbortSignal.any([signal, timeout]) : timeout
       transfer.throwIfAborted()
@@ -128,20 +149,16 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
       try {
         const info = await source.stat()
         if (!info.isFile() || !info.size) throw new Error('Choisissez un fichier non vide.')
-        const upload = new URL('/upload', saved.address)
-        upload.searchParams.set('name', basename(path))
         body = source.createReadStream({ autoClose: false, end: info.size - 1 })
-        const response = await request(upload, {
+        const response = await peer.fetch(`/upload?${new URLSearchParams({ name: basename(path) })}`, {
           method: 'POST', body, duplex: 'half', signal: transfer,
           headers: {
             'content-type': 'application/octet-stream',
             'content-length': String(info.size),
-            ...(token ? { cookie: `${ACCESS_COOKIE}=${token}` } : {}),
           },
         })
         if (!response.ok) {
           await response.body?.cancel()
-          if (response.status === 401) throw new Error('Le PC distant demande un nouveau jumelage dans Paramètres → PC distant.')
           if (response.status === 413) throw new Error('Le fichier dépasse la limite du PC distant.')
           throw new Error(`Le PC distant a refusé le fichier (${response.status}).`)
         }

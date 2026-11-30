@@ -1,0 +1,63 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { capturePcScreen } from '../shared/pc-capture.mjs'
+import { selectPairedPc } from '../shared/pc-pairing.mjs'
+import { createInbox } from '../bridge/inbox.mjs'
+import { savePcCapture } from '../bridge/pc-capture.mjs'
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/YQAAAAASUVORK5CYII=', 'base64')
+const manifest = { platform: 'win32', allowWrites: true, tools: [{ name: 'run_command' }] }
+
+function remote(image) {
+  let name
+  return async (path, init) => {
+    if (path === '/pc-tools' && !init.method) return Response.json(manifest)
+    if (path === '/pc-tools' && init.method === 'POST') {
+      const { name: tool, args } = JSON.parse(init.body)
+      assert.equal(tool, 'run_command')
+      assert.match(args.command, /CopyFromScreen/)
+      name = /omni-screen-[\w-]+\.png/.exec(args.command)[0]
+      return Response.json({ result: `C:\\Temp\\${name}` })
+    }
+    const url = new URL(path, 'https://pc.example.ts.net')
+    assert.equal(url.pathname, '/file')
+    assert.equal(url.searchParams.get('path'), `C:\\Temp\\${name}`)
+    return image()
+  }
+}
+
+test('a remote capture is verified and saved in the local inbox for the viewer', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'omni-capture-'))
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
+  const inbox = createInbox(dir)
+  const pcs = [{ name: 'PC Unreal', address: 'https://pc.example.ts.net' }]
+  const paired = {
+    async connect(device) {
+      return { name: selectPairedPc(pcs, device).name,
+        fetch: remote(() => new Response(png, { headers: { 'content-type': 'image/png' } })) }
+    },
+  }
+  const capture = await savePcCapture(paired, inbox, 'unreal')
+  assert.equal(capture.device, 'PC Unreal')
+  assert.equal(capture.width, 1)
+  assert.equal(capture.height, 1)
+  assert.deepEqual(await readFile(await inbox.owned(capture.path)), png)
+})
+
+test('a web page or malformed bytes cannot be presented as a screenshot', async () => {
+  const home = () => new Response('<title>Omni</title>', { headers: { 'content-type': 'text/html' } })
+  await assert.rejects(capturePcScreen(remote(home)), /n’est pas une image PNG/)
+  const fake = () => new Response(Buffer.alloc(100), { headers: { 'content-type': 'image/png' } })
+  await assert.rejects(capturePcScreen(remote(fake)), /PNG valide/)
+})
+
+test('a read-only paired device never receives a capture command', async () => {
+  await assert.rejects(capturePcScreen(async (path, init) => {
+    assert.equal(path, '/pc-tools')
+    assert.equal(init.method, undefined)
+    return Response.json({ ...manifest, allowWrites: false })
+  }), /mode PC complet/)
+})
