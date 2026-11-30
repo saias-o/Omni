@@ -1,24 +1,14 @@
 /**
  * Score.
  *
- * Three cues, all local files under public/audio/:
+ * Two cues, both local files under public/audio/:
  *   boot-music — the OMNI start-up sound, once, as the reactor comes up
- *   ambient    — the opening music, once, alongside it
  *   work       — an industrial cue that loops while a tool is running
  *
- * Only `work` repeats. The other two belong to the power-up and are over when
- * it is: an interface that keeps playing music at you for as long as it is open
- * is one you end up muting, and a muted assistant loses the sounds that
- * actually carry meaning — the wake tone, the tool tick, the completion chime.
- *
- * All of it is Kevin MacLeod (incompetech.com), CC BY 4.0 — free to use with
- * attribution and safe on a monetised channel, unlike the actual film score,
- * which would be claimed within a day of upload.
- *
- * A missing file silences only that cue.
+ * Only `work` repeats. A missing file silences only that cue.
  */
 
-type Cue = 'boot-music' | 'ambient' | 'work'
+type Cue = 'boot-music' | 'work'
 
 type Track = {
   el: HTMLAudioElement
@@ -28,41 +18,15 @@ type Track = {
 const tracks = new Map<Cue, Track>()
 /** Cues whose file failed to load. Retrying only spends another 404. */
 const missing = new Set<Cue>()
-/**
- * One-shot cues that have finished. They are never started again.
- *
- * This exists because of a genuinely nasty interaction. `fadeTo` starts a cue
- * whenever it is asked for a level above zero and finds the element paused —
- * which is the right rule for a bed that should be running, and completely
- * wrong for a track that has ENDED, because an ended element is also a paused
- * one. Ducking asks for ambient's level every time OMNI stops speaking, so
- * the opening music was being resurrected from the top after every single
- * sentence. It never looped; it was raised from the dead once a turn.
- */
+/** One-shot cues that have finished stay stopped. */
 const finished = new Set<Cue>()
-const ALL: Cue[] = ['boot-music', 'ambient', 'work']
+const ALL: Cue[] = ['boot-music', 'work']
 let enabled = false
 
 /** Resting levels. Music sits well under the voice — it is atmosphere, not a
  *  soundtrack, and OMNI has to stay intelligible over it. */
 const LEVEL: Record<Cue, number> = {
-  // The boot cue is the OMNI start-up sound itself, not background swell, so
-  // it sits forward — it is meant to be heard as the reactor comes up, the way
-  // the film plays it. The ambient bed underneath stays a whisper.
   'boot-music': 0.85,
-  /**
-   * Under the intro, not alongside it.
-   *
-   * This has been wrong in both directions. At 0.075 — the level it had as an
-   * all-session whisper — it was inaudible beneath a start-up sound at 0.85,
-   * technically playing and no different from silence. At 0.2 it was audible
-   * and competing: the intro is the thing with words in it, and two pieces of
-   * music at similar levels means neither is heard properly.
-   *
-   * 0.1 is the compromise that respects the ordering. The intro carries; the
-   * track is present underneath it rather than beside it.
-   */
-  ambient: 0.1,
   work: 0.11,
 }
 
@@ -72,7 +36,7 @@ const LEVEL: Record<Cue, number> = {
  * is speaking brings the work cue in at its ducked level rather than at full,
  * and it rises the rest of the way when he stops.
  */
-const want: Record<Cue, number> = { 'boot-music': 0, ambient: 0, work: 0 }
+const want: Record<Cue, number> = { 'boot-music': 0, work: 0 }
 
 let ducked = false
 /** How far the bed drops under the voice. */
@@ -85,7 +49,7 @@ function track(cue: Cue): Track | null {
     const el = new Audio(`/audio/${cue}.mp3`)
     el.preload = 'auto'
     // Only the work cue repeats. It has to, because it covers an operation of
-    // unknown length; the two power-up cues are events with an end.
+    // unknown length. The power-up cue has a fixed end.
     el.loop = cue === 'work'
     el.volume = 0
     // A missing file is not an error worth surfacing — the interface just
@@ -162,7 +126,7 @@ function set(cue: Cue, to: number, ms: number) {
 /** The boot cue's own dissolve, held so stopAll can cancel it. */
 let dissolve: ReturnType<typeof setTimeout> | null = null
 
-/** The power-up swell. Plays once, then hands over to the ambient bed. */
+/** The power-up swell plays once. */
 export function playBoot() {
   const t = track('boot-music')
   if (!t) return
@@ -194,29 +158,6 @@ export function playBoot() {
   else t.el.addEventListener('loadedmetadata', arm, { once: true })
 }
 
-/**
- * The opening music. Once, from the top, and then it is finished.
- *
- * The four-second fade this used to have made sense for a bed that ran all
- * session — it had all the time in the world to arrive. For a cue that plays
- * once alongside the boot sequence it was spending a third of the track easing
- * in, so it is short now: present from the first beat, like the start-up sound
- * it plays under.
- *
- * Nothing stops it. The element does not loop, so it ends when the track ends.
- */
-export function startAmbient() {
-  const t = track('ambient')
-  if (!t) return
-  // From the top every time, so a second power-up in the same page sounds like
-  // the first rather than resuming wherever the last one left off. Deliberately
-  // clearing `finished` too: an explicit power-up is the one thing that IS
-  // allowed to play it again.
-  finished.delete('ambient')
-  t.el.currentTime = 0
-  set('ambient', LEVEL.ambient, 900)
-}
-
 export function stopAll() {
   if (dissolve) {
     clearTimeout(dissolve)
@@ -241,7 +182,5 @@ export function duck(on: boolean) {
   ducked = on
   // Down quickly, back up slowly: the drop has to be out of the way before the
   // first syllable, but a fast recovery is audible as a swell.
-  ;(['ambient', 'work'] as Cue[]).forEach((c) => {
-    if (tracks.has(c)) fadeTo(c, level(c), on ? 250 : 900)
-  })
+  if (tracks.has('work')) fadeTo('work', level('work'), on ? 250 : 900)
 }

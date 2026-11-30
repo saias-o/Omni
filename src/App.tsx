@@ -149,7 +149,6 @@ export default function App() {
       // reason as the rest of the audio.
       music.enable()
       music.playBoot()
-      music.startAmbient()
     }
 
     s.setPhase('boot')
@@ -214,7 +213,6 @@ export default function App() {
           void sfx.unlockAudio()
           keepScreenOn()
           music.enable()
-          music.startAmbient()
           useStore.getState().setVoiceReady(true)
           void armVoice()
         }),

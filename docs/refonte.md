@@ -130,7 +130,7 @@ Les candidats suivants ont été recoupés par recherche des références, inspe
 | `src/assets/vite.svg` | Les références à `/vite.svg` apparaissent dans des commentaires. Corriger l'exemple de console pour employer une véritable ressource publique. |
 | `attachOutputAnalyser`, `cameraLive`, `cameraStream`, `handsRunning` | Aucun appel trouvé. Les compteurs et objets de diagnostic lus par l'interface restent des consommateurs réels. |
 | `capabilitiesProbed`, son drapeau `probed`, et `engineLabel` | Aucun lecteur trouvé. `probeCapabilities` et `caps` servent réellement à choisir les moteurs vocaux. |
-| `acknowledge` et ses deux listes de phrases, l'ambiance synthétique `sfx.startAmbient/stopAmbient` et son état privé | Aucune invocation trouvée pour ces branches. `forTool` et `attention` sont actifs. L'ambiance effectivement jouée vient de `music.startAmbient`. Vérifier démarrage, signal d'outil et atténuation pendant la parole. |
+| `acknowledge` et ses deux listes de phrases, l'ambiance synthétique `sfx.startAmbient/stopAmbient` et son état privé | Aucune invocation trouvée pour ces branches. `forTool` et `attention` sont actifs. Vérifier démarrage, signal d'outil et atténuation pendant la parole. |
 | Les deux tests Java de démonstration Capacitor | L'un teste `2 + 2`. L'autre attend `com.getcapacitor.app` alors que l'APK déclare `dev.saias_omni.app`. Remplacer le second par une vérification native utile au lot fichiers. |
 | `@types/dompurify` après vérification TypeScript | La version installée de DOMPurify livre ses propres déclarations. Confirmer la résolution des types après retrait. Le nettoyage HTML lui-même est indispensable. |
 
