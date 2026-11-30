@@ -27,7 +27,7 @@ import { mediaUrl } from '../lib/mediaUrl'
  * A page served over http cannot load `file:///…`, and everything interesting
  * lands on disk as an absolute path. Route those through the bridge, which can
  * read them. Local bridge URLs are rebased to the viewer's connection too,
- * because localhost on a phone is not the PC. Inline images stay inline.
+ * because localhost on a phone is not the device. Inline images stay inline.
  */
 function resolveSrc(src: string): string {
   return mediaUrl(src, BRIDGE_HTTP_URL)

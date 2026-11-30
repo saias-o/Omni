@@ -4,7 +4,7 @@ import { tsImport } from 'tsx/esm/api'
 
 const { fitImage, constrainView, zoomImage, adjacentBlade } = await tsImport('../src/lib/imageViewport.ts', import.meta.url)
 
-test('landscape PC screenshots and portrait images fit without cropping', () => {
+test('landscape device screenshots and portrait images fit without cropping', () => {
   assert.deepEqual(fitImage({ width: 1920, height: 1080 }, { width: 400, height: 700 }), { width: 400, height: 225 })
   assert.deepEqual(fitImage({ width: 900, height: 1600 }, { width: 400, height: 700 }), { width: 393.75, height: 700 })
   assert.deepEqual(fitImage({ width: 0, height: 0 }, { width: 400, height: 700 }), { width: 0, height: 0 })

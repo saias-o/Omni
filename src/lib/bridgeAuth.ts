@@ -2,7 +2,7 @@ import { BRIDGE_HTTP_URL } from '../config'
 import { isAndroid } from './android'
 
 const sessionKey = (bridge: string) => `omni-access:${bridge}`
-const pairingKey = (bridge: string) => `omni-pc-pairing:${bridge}`
+const pairingKey = (bridge: string) => `omni-device-pairing:${bridge}`
 
 export function accessToken(bridge = BRIDGE_HTTP_URL): string {
   try { return (isAndroid ? localStorage.getItem(pairingKey(bridge)) : null) ?? sessionStorage.getItem(sessionKey(bridge)) ?? '' }
@@ -14,7 +14,7 @@ export function saveAccessToken(token: string, bridge = BRIDGE_HTTP_URL): void {
   else sessionStorage.setItem(sessionKey(bridge), token)
 }
 
-export function forgetPcAccess(bridge: string): void {
+export function forgetDeviceAccess(bridge: string): void {
   if (isAndroid) localStorage.removeItem(pairingKey(bridge))
   sessionStorage.removeItem(sessionKey(bridge))
 }

@@ -8,7 +8,7 @@ import { speakingNow, speakingSince } from './tts'
 import { startVad, type Vad } from './vad'
 import { caps } from './capabilities'
 import { wakePhrase } from '../../shared/wake-phrase.mjs'
-import { pairingPreview, pcPairingInput } from '../../shared/pc-pairing-command.mjs'
+import { pairingPreview, devicePairingInput } from '../../shared/device-pairing-command.mjs'
 
 /**
  * The voice loop.
@@ -157,7 +157,7 @@ const MAX_HOLD_MS = 6000
 function holdFor(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean)
   if (!words.length) return CONTINUE_MS
-  const pairing = pcPairingInput(text)
+  const pairing = devicePairingInput(text)
   if (pairing.codeMentioned && !pairing.code) return CONTINUE_MS
   // An explicit terminator is the speaker telling us they are done.
   if (/[.!?]$/.test(text)) return 0

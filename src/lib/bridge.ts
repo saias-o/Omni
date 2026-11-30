@@ -1,5 +1,5 @@
 import { accessToken } from './bridgeAuth'
-import type { PairDevice } from '../../shared/pc-pairing.mjs'
+import type { PairDevice } from '../../shared/device-pairing.mjs'
 import type { AskHandlers } from './anthropic'
 import { useStore, type Blade, type BrainInfo, type SaiasModels } from '../store'
 import { BRIDGE_IS_HOST, BRIDGE_WS_URL } from '../config'

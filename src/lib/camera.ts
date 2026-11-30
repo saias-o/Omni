@@ -184,8 +184,8 @@ const toJpeg = (canvas: HTMLCanvasElement, q = 0.82) => {
  * One frame, full size unless a width ceiling is given.
  *
  * The ceiling exists for the phone. A 1280-wide still is 150 to 250 kB of
- * base64, and the phone hands its frames to the PC inside a 256 kB HTTP body
- * that also carries the conversation and every schema; the PC's own socket has
+ * base64, and the phone hands its frames to the device inside a 256 kB HTTP body
+ * that also carries the conversation and every schema; the device's own socket has
  * no such limit. Scaling at draw time costs nothing, where re-encoding a
  * finished JPEG would cost a decode.
  */

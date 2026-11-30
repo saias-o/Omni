@@ -17,7 +17,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## Un seul code, les mêmes capacités partout
 
-- Tous les OMNI (PC, téléphone Android, futurs supports) doivent avoir les
+- Tous les OMNI (device, téléphone Android, futurs supports) doivent avoir les
   mêmes capacités, quelle que soit la plateforme et quel que soit le modèle qui
   réfléchit. Une capacité ajoutée sur un support est ajoutée sur tous dans le
   même changement ; un écart restant est un défaut à corriger, pas un état normal.
@@ -31,10 +31,10 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   l’outil correspondant au lieu de créer une variante.
 - Catalogue des outils de l’agent : `shared/tools.mjs` (fichiers, mémoire,
   `show`, shell) et `shared/web-tools.mjs` (`web_search`, `web_fetch`) ; garde
-  réseau commune dans `shared/public-web.mjs`. Primitives du PC :
+  réseau commune dans `shared/public-web.mjs`. Primitives du device :
   `bridge/local-tools.mjs` et `bridge/net.mjs` ; primitives du téléphone :
   `shared/android-agent.mjs`, `src/lib/device.ts` et `OmniFilesPlugin.kt`.
-  `test/device-tools.test.mjs` vérifie que téléphone et PC exposent exactement
+  `test/device-tools.test.mjs` vérifie que téléphone et device exposent exactement
   les mêmes définitions.
 
 ## Application Android et Capacitor
@@ -43,16 +43,16 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   `https://omni.localhost`. Interface React/Vite dans `src/`, projet natif dans
   `android/`, plugins Kotlin dans `android/app/src/main/java/dev/saias_omni/app/`.
 - `src/lib/device.ts` orchestre l’agent Android. `shared/android-agent.mjs`
-  branche le téléphone sur le catalogue commun ; `shared/pc-agent.mjs` expose
-  les outils du PC connecté. Les outils `pc_*` agissent sur le PC, les outils
+  branche le téléphone sur le catalogue commun ; `shared/device-agent.mjs` expose
+  les outils du device connecté. Les outils `device_*` agissent sur le device, les outils
   sans préfixe sur Android (fichiers, mémoire, écran, recherche web depuis le
-  téléphone, même sans PC) ; `upload_to_pc` utilise le transfert natif existant.
-  En mode complet, `pc_run_command` réutilise le shell du PC. Ne pas réduire
+  téléphone, même sans device) ; `upload_to_device` utilise le transfert natif existant.
+  En mode complet, `device_run_command` réutilise le shell du device. Ne pas réduire
   silencieusement ses capacités lors d’un changement de transport ou de modèle.
-  `show(image=chemin_PC)` ouvre le visualiseur d’images existant sur le téléphone.
-- Le PC peut fournir l’inférence via `/inference` sans exécuter lui-même les
+  `show(image=chemin_appareil)` ouvre le visualiseur d’images existant sur le téléphone.
+- Le device peut fournir l’inférence via `/inference` sans exécuter lui-même les
   appels proposés. La boucle Android les distribue au bon appareil ; les outils
-  PC passent par `/pc-tools` et respectent les permissions du bridge.
+  device passent par `/device-tools` et respectent les permissions du bridge.
 - Après une modification web : `npm run build`, puis `npx cap sync android`
   avant de construire l’APK. Une modification locale ne met pas à jour l’APK
   déjà installée. Garder les sources natives dans Git, pas les assets copiés.
@@ -74,7 +74,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
   Vérifier `adb devices -l`, installer avec `adb install -r <apk>`, puis ouvrir
   avec `adb shell am start -W -n dev.saias_omni.app/.MainActivity`.
   Ne pas désinstaller l’application ni effacer ses données pour une mise à jour.
-- Vérifier sur le téléphone : ouverture, connexion PC, outils concernés et
+- Vérifier sur le téléphone : ouverture, connexion device, outils concernés et
   résultat réel. Ne pas confondre build réussi et fonctionnalité validée.
   Configuration distante et détails : `docs/android.md`.
 
@@ -82,7 +82,7 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 - En mode compact, chaque requête au modèle est limitée à 10 000 tokens d’entrée au total. Compter les consignes système, les schémas des outils, l’historique, les résultats des outils et le message courant. Appliquer la limite avant l’inférence.
 
-- Sur ce PC, le propriétaire autorise Claude, ChatGPT, Codex et tout autre agent intervenant sur ce dépôt à lancer Omni en mode complet, avec les droits du compte Windows. C'est le mode par défaut si le modèle sélectionné pour le lancement a au moins 3,9 milliards de paramètres. Si sa taille est inférieure ou inconnue, lancer en lecture seule. Cette règle s'applique au lancement. L'utilisateur peut choisir librement un modèle dans les paramètres d'Omni après le démarrage. Pour Omni intégré à SAIAS, utiliser `saias omni --open` depuis le dépôt parent afin que le lanceur applique cette règle.
+- Sur ce device, le propriétaire autorise Claude, ChatGPT, Codex et tout autre agent intervenant sur ce dépôt à lancer Omni en mode complet, avec les droits du compte Windows. C'est le mode par défaut si le modèle sélectionné pour le lancement a au moins 3,9 milliards de paramètres. Si sa taille est inférieure ou inconnue, lancer en lecture seule. Cette règle s'applique au lancement. L'utilisateur peut choisir librement un modèle dans les paramètres d'Omni après le démarrage. Pour Omni intégré à SAIAS, utiliser `saias omni --open` depuis le dépôt parent afin que le lanceur applique cette règle.
 - Vérifier avec les tests pertinents, `npm run lint`, `npm run build` et
   `npx cap sync android`. Les tests du bridge nécessitent les connexions locales.
 - Pour lancer Omni à distance avec actions, vérifier le même seuil, puis utiliser

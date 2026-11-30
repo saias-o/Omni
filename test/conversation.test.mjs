@@ -106,7 +106,7 @@ test('interrupted native and SDK turns keep the last known outcome', async () =>
   assert.deepEqual(sdk.slice(-2).map((m) => m.content), [UNCONFIRMED_RESULT, 'confirmed'])
 })
 
-test('PC context derives its capabilities and actual folders from the catalogue', () => {
+test('device context derives its capabilities and actual folders from the catalogue', () => {
   const tools = [{ name: 'run_command' }, { name: 'web_search' }, { name: 'web_fetch' }, { name: 'show' }]
   const prompt = localSystemPrompt({ tools, host: {
     platform: 'win32', home: 'C:/Users/owner', cwd: 'C:/work', roots: ['C:/shared'], allowWrites: true,

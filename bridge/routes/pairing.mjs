@@ -8,17 +8,17 @@ export function localPairingClient(req) {
   catch { return false }
 }
 
-export function pairingRoute({ pc, allowWrites }) {
+export function pairingRoute({ device, allowWrites }) {
   let changing = false
   return async (req, res, cors, viaRemote) => {
-    if (viaRemote || req.url?.split('?', 1)[0] !== '/paired-pc') return UNHANDLED
+    if (viaRemote || req.url?.split('?', 1)[0] !== '/paired-devices') return UNHANDLED
     const json = (status, data) => {
       res.writeHead(status, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(data))
     }
-    if (!localPairingClient(req)) return json(403, { error: 'Réglages réservés à ce PC.' })
+    if (!localPairingClient(req)) return json(403, { error: 'Réglages réservés à ce device.' })
 
-    const current = async () => ({ pcs: await pc.list(), allowWrites })
+    const current = async () => ({ devices: await device.list(), allowWrites })
     if (req.method === 'GET') {
       try { return json(200, await current()) }
       catch { return json(500, { error: 'Impossible de lire le jumelage enregistré.' }) }
@@ -28,7 +28,7 @@ export function pairingRoute({ pc, allowWrites }) {
     changing = true
     try {
       if (req.method === 'DELETE') {
-        await pc.forget(new URL(req.url, 'http://localhost').searchParams.get('address'))
+        await device.forget(new URL(req.url, 'http://localhost').searchParams.get('address'))
         return json(200, await current())
       }
       if (req.headers['content-type'] !== 'application/json') return json(415, { error: 'Requête de jumelage invalide.' })
@@ -43,7 +43,7 @@ export function pairingRoute({ pc, allowWrites }) {
       let data
       try { data = JSON.parse(body) }
       catch { return json(400, { error: 'Requête de jumelage invalide.' }) }
-      await pc.pair(data?.address, data?.code, data?.name)
+      await device.pair(data?.address, data?.code, data?.name)
       return json(200, await current())
     } catch (err) {
       return json(err.status ?? 500, { error: err.status ? err.message : 'Le jumelage n’a pas pu être enregistré.' })

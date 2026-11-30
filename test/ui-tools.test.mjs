@@ -1,4 +1,4 @@
-// The ui_* tools: one definition, the same operations on the phone and the PC.
+// The ui_* tools: one definition, the same operations on the phone and the device.
 //
 //   node --test test/
 
@@ -42,15 +42,15 @@ async function play(tools, ops) {
   return { told, ops }
 }
 
-test('the phone and the PC redress the interface with the same operations and answers', async () => {
+test('the phone and the device redress the interface with the same operations and answers', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'omni-ui-'))
   try {
-    const phoneOps = [], pcOps = []
+    const phoneOps = [], deviceOps = []
     const phone = await androidTools(phoneFiles, { ui: (op, args) => { phoneOps.push([op, args]) } })
-    const pc = localTools({ cwd: dir, roots: [dir], ui: (op, args) => { pcOps.push([op, args]) } })
+    const device = localTools({ cwd: dir, roots: [dir], ui: (op, args) => { deviceOps.push([op, args]) } })
     const onPhone = await play(phone.tools, phoneOps)
-    const onPc = await play(pc, pcOps)
-    assert.deepEqual(onPhone, onPc)
+    const onDevice = await play(device, deviceOps)
+    assert.deepEqual(onPhone, onDevice)
 
     assert.deepEqual(onPhone.told, [
       'Interface retinted.', 'No change — no colours were given.', 'Reactor adjusted.',
@@ -82,7 +82,7 @@ test('a device without an interface primitive is offered no ui_* tool', async ()
   assert.deepEqual(uiTools(() => {}).map((tool) => tool.name), [...UI_TOOLS])
 })
 
-test('Gemma reaches the interface through its own tool group, even without a PC', async () => {
+test('Gemma reaches the interface through its own tool group, even without a device', async () => {
   const shown = []
   const phone = await androidTools(phoneFiles, { show: () => {}, ui: (op) => { shown.push(op) } })
   const catalogue = androidCatalogue(phone, { tools: [], system: '' })
@@ -90,11 +90,11 @@ test('Gemma reaches the interface through its own tool group, even without a PC'
   const offered = () => catalogue.offer(specs, true).map((spec) => spec.function.name)
   assert.ok(offered().includes('select_tools') && !offered().includes('ui_theme'))
   assert.match(catalogue.localSystem(), /interface = couleurs, réacteur, effets/)
-  await assert.rejects(catalogue.tools.find((tool) => tool.name === 'select_tools').run({ group: 'pc' }), /pc tools are not available/)
+  await assert.rejects(catalogue.tools.find((tool) => tool.name === 'select_tools').run({ group: 'device' }), /device tools are not available/)
   await catalogue.tools.find((tool) => tool.name === 'select_tools').run({ group: 'interface' })
   assert.deepEqual(offered(), ['show', ...UI_TOOLS, 'select_tools'])
   await catalogue.tools.find((tool) => tool.name === 'ui_effect').run({ kind: 'scan' })
   assert.deepEqual(shown, ['effect'])
-  // PC inference reads every group at once and needs no selector.
+  // device inference reads every group at once and needs no selector.
   assert.ok(!catalogue.offer(specs, false).some((spec) => spec.function.name === 'select_tools'))
 })

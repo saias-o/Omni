@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
-import { createPcPairing, pairingPreview, pcPairingInput } from '../shared/pc-pairing-command.mjs'
+import { createDevicePairing, pairingPreview, devicePairingInput } from '../shared/device-pairing-command.mjs'
 
 const { createTurns, FOLLOW_UP_MS } = await tsImport('../src/lib/turns.ts', import.meta.url)
 const { createListening, onFirstGesture } = await tsImport('../src/lib/listening.ts', import.meta.url)
@@ -54,15 +54,15 @@ const settle = () => new Promise((resolve) => setImmediate(resolve))
 
 test('natural requests reach the model with their phrasing intact, while the tool handles the code', async () => {
   const pairings = []
-  const { turns, seen, asks } = harness(createPcPairing(async (request) => { pairings.push(request) }))
+  const { turns, seen, asks } = harness(createDevicePairing(async (request) => { pairings.push(request) }))
   const typed = 'Retient l’adresse [https://omp.maison.ts.net](https://omp.maison.ts.net) et le code ABCD-EFGH, stp.'
   turns.sendText(typed)
   const visible = typed.replace('ABCD-EFGH', '[code masqué]')
   assert.equal(asks[0].said, visible)
   assert.equal(seen.turns[0].text, visible)
   assert.deepEqual(JSON.parse(await asks[0].pair({})), { paired: true, address: 'https://omp.maison.ts.net' })
-  asks[0].handlers.onText('PC associé.')
-  asks[0].resolve({ text: 'PC associé.' })
+  asks[0].handlers.onText('device associé.')
+  asks[0].resolve({ text: 'device associé.' })
   await settle()
   const spoken = 'Omni, mon ordi Maison est à portable point exemple point t s point net. Son code, A B C D tiret deux quatre X Z'
   turns.onPartial(spoken)
@@ -80,14 +80,14 @@ test('natural requests reach the model with their phrasing intact, while the too
   assert.ok(!JSON.stringify(seen.turns).includes('ABCD') && !JSON.stringify(seen.turns).includes('A B C D'))
   asks[1].resolve({ text: 'Maison est associé.' })
   await settle()
-  turns.sendText('Envoie ce fichier au PC Maison')
+  turns.sendText('Envoie ce fichier au device Maison')
   assert.equal(asks[2].history[0].content, visible)
 })
 
 test('pairing can use a separate code turn and rejects altered or ambiguous destinations', async () => {
   const submissions = []
-  const pairing = createPcPairing(async (peer) => {
-    if (!peer.code) throw new Error('Le PC exige un code.')
+  const pairing = createDevicePairing(async (peer) => {
+    if (!peer.code) throw new Error('Le device exige un code.')
     submissions.push(peer)
   })
   const address = 'https://unreal.exemple.ts.net'
@@ -99,7 +99,7 @@ test('pairing can use a separate code turn and rejects altered or ambiguous dest
   await assert.rejects(pairing.prepare(`Associe ${address}, code ABCD-EFGH`).pair({ address: 'https://autre.exemple.ts.net' }), /fournie par l’utilisateur/)
   await assert.rejects(pairing.prepare(`Associe ${address} ou https://autre.exemple.ts.net, code ABCD-EFGH`).pair({}), /Plusieurs adresses/)
   await assert.rejects(pairing.prepare('Retiens l’adresse [https://unreal.tailetc](https://unreal.tailetc) et le code ABCD-EFGH').pair({}), /adresse Tailscale HTTPS/)
-  assert.deepEqual(pcPairingInput('Lis ce code depuis https://git.example/repo').text, 'Lis ce code depuis https://git.example/repo')
+  assert.deepEqual(devicePairingInput('Lis ce code depuis https://git.example/repo').text, 'Lis ce code depuis https://git.example/repo')
 })
 
 test('an answer is spoken, kept in history, and leaves the mic open for a follow-up', async () => {

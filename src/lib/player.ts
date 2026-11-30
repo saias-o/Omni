@@ -17,7 +17,7 @@ import { youtubeTarget } from '../../shared/youtube.mjs'
  * come from it. An iframe is a window on the internet; this one is allowed to
  * say what it is playing and nothing else.
  *
- * The same code serves the PC and the phone. On the PC the op arrives down
+ * The same code serves the device and the phone. On the device the op arrives down
  * the socket from the bridge, on the phone the tool calls it in the WebView;
  * by here they are the same thing.
  */

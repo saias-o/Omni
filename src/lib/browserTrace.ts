@@ -1,7 +1,7 @@
 /**
  * Trace lines kept in the browser's IndexedDB, for the direct API mode, which
  * has no bridge to write files: the same JSONL records within the same byte
- * budget as the files on the PC, oldest dropped first.
+ * budget as the files on the device, oldest dropped first.
  *
  * The stored size is counted once per page and then kept as a running total,
  * so adding a line costs one write — and a purge only when the budget is

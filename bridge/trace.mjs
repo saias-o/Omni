@@ -26,7 +26,7 @@ export function fileTrace(dir, { maxBytes = TRACE_FILE_BYTES, maxFiles = TRACE_F
     await Promise.all(previous.slice(Math.max(0, maxFiles - 1)).map((old) => unlink(join(dir, old.name))))
   }
 
-  return createTrace({ context: { device: 'pc', ...context },
+  return createTrace({ context: { device: 'device', ...context },
     onError: (err) => console.error('[omni] trace write failed:', err.message),
     async write(line) {
       const size = Buffer.byteLength(line)

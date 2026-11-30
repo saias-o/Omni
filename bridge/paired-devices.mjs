@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
-import { pcAddress, pcName, selectPairedPc, withPairedPc } from '../shared/pc-pairing.mjs'
+import { deviceAddress, deviceName, selectPairedDevice, withPairedDevice } from '../shared/device-pairing.mjs'
 import { ACCESS_COOKIE } from './remote.mjs'
 
 const COOKIE_VALUE = /^[a-f0-9]{64}$/
@@ -34,8 +34,8 @@ function pairingError(status, message) {
   return Object.assign(new Error(message), { status })
 }
 
-export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetcher = fetch } = {}) {
-  const file = join(dir, 'pc.json')
+export function pairedDevices({ dir = join(homedir(), '.omni', 'connections'), fetcher = fetch } = {}) {
+  const file = join(dir, 'device.json')
 
   async function read() {
     let raw
@@ -45,17 +45,17 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
       throw err
     }
     const saved = JSON.parse(raw)
-    return (saved.pcs ?? [saved]).map(({ name, address, token }) => {
-      if (typeof token !== 'string') throw new Error('Invalid paired PC settings')
-      return { name: pcName(name), address: pcAddress(address), token }
+    return (saved.devices ?? [saved]).map(({ name, address, token }) => {
+      if (typeof token !== 'string') throw new Error('Invalid paired device settings')
+      return { name: deviceName(name), address: deviceAddress(address), token }
     })
   }
 
-  async function save(pcs) {
+  async function save(devices) {
     await mkdir(dir, { recursive: true, mode: 0o700 })
     const temporary = join(dir, `.${randomUUID()}.tmp`)
     try {
-      await writeFile(temporary, JSON.stringify({ pcs }), { mode: 0o600, flag: 'wx' })
+      await writeFile(temporary, JSON.stringify({ devices }), { mode: 0o600, flag: 'wx' })
       await rename(temporary, file)
     } finally { await rm(temporary, { force: true }) }
   }
@@ -64,14 +64,14 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
     try { return await fetcher(url, { ...options, redirect: 'error' }) }
     catch {
       if (options.signal?.aborted && options.signal.reason?.name !== 'TimeoutError') options.signal.throwIfAborted()
-      throw pairingError(502, 'Le PC distant est injoignable. Vérifiez son adresse, Omni et Tailscale.')
+      throw pairingError(502, 'Le device distant est injoignable. Vérifiez son adresse, Omni et Tailscale.')
     }
   }
 
-  async function connect(pc) {
-    const saved = selectPairedPc(await read(), pc)
+  async function connect(device) {
+    const saved = selectPairedDevice(await read(), device)
     const token = await protectToken(saved.token, true)
-    if (saved.token && !COOKIE_VALUE.test(token)) throw new Error('Jumelage invalide. Associez de nouveau le PC distant.')
+    if (saved.token && !COOKIE_VALUE.test(token)) throw new Error('Jumelage invalide. Associez de nouveau le device distant.')
     return {
       name: saved.name || new URL(saved.address).hostname,
       async fetch(path, options = {}) {
@@ -83,7 +83,7 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
         })
         if (response.status === 401) {
           await response.body?.cancel()
-          throw new Error('Le PC distant demande un nouveau jumelage dans Paramètres → PC distant.')
+          throw new Error('Le device distant demande un nouveau jumelage dans Paramètres → device distant.')
         }
         return response
       },
@@ -96,22 +96,22 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
     async pair(rawAddress, code, rawName) {
       let peer, next
       try {
-        peer = { address: pcAddress(rawAddress), name: pcName(rawName), token: '' }
+        peer = { address: deviceAddress(rawAddress), name: deviceName(rawName), token: '' }
         const existing = await read()
         if (!peer.name) peer.name = existing.find((item) => item.address === peer.address)?.name ?? ''
-        next = withPairedPc(existing, peer)
+        next = withPairedDevice(existing, peer)
       } catch (err) { throw pairingError(400, err.message) }
       const { address } = peer
       const signal = AbortSignal.timeout(8000)
       const response = await request(`${address}/auth`, { signal })
-      if (response.status === 403) throw pairingError(403, 'Le PC distant refuse ce compte Tailscale.')
+      if (response.status === 403) throw pairingError(403, 'Le device distant refuse ce compte Tailscale.')
       const state = response.ok ? await response.json().catch(() => null) : null
       if (typeof state?.required !== 'boolean') throw pairingError(502, 'Aucun service de jumelage Omni à cette adresse.')
 
       let token = ''
       if (state.required) {
         if (typeof code !== 'string' || !/^[a-z0-9]{4}-?[a-z0-9]{4}$/i.test(code.trim())) {
-          throw pairingError(400, 'Saisissez le code d’accès du PC distant (XXXX-XXXX).')
+          throw pairingError(400, 'Saisissez le code d’accès du device distant (XXXX-XXXX).')
         }
         const paired = await request(`${address}/auth`, {
           method: 'POST', headers: { 'content-type': 'application/json' },
@@ -122,7 +122,7 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
         const [cookie, value] = (paired.headers.get('set-cookie') ?? '').split(';', 1)[0].split('=')
         await paired.body?.cancel()
         if (!paired.ok || cookie !== ACCESS_COOKIE || !COOKIE_VALUE.test(value ?? '')) {
-          throw pairingError(502, 'Le PC distant n’a pas confirmé le jumelage.')
+          throw pairingError(502, 'Le device distant n’a pas confirmé le jumelage.')
         }
         token = value
       }
@@ -131,15 +131,15 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
       return address
     },
     async forget(address) {
-      const pcs = await read()
-      if (!pcs.length) return
-      if (!address && pcs.length > 1) throw pairingError(400, 'Choisissez quel PC oublier.')
-      const rest = address ? pcs.filter((peer) => peer.address !== pcAddress(address)) : []
+      const devices = await read()
+      if (!devices.length) return
+      if (!address && devices.length > 1) throw pairingError(400, 'Choisissez quel device oublier.')
+      const rest = address ? devices.filter((peer) => peer.address !== deviceAddress(address)) : []
       if (rest.length) await save(rest)
       else await rm(file, { force: true })
     },
-    async send(path, { signal, pc } = {}) {
-      const peer = await connect(pc)
+    async send(path, { signal, device } = {}) {
+      const peer = await connect(device)
       const timeout = AbortSignal.timeout(15 * 60_000)
       const transfer = signal ? AbortSignal.any([signal, timeout]) : timeout
       transfer.throwIfAborted()
@@ -159,11 +159,11 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
         })
         if (!response.ok) {
           await response.body?.cancel()
-          if (response.status === 413) throw new Error('Le fichier dépasse la limite du PC distant.')
-          throw new Error(`Le PC distant a refusé le fichier (${response.status}).`)
+          if (response.status === 413) throw new Error('Le fichier dépasse la limite du device distant.')
+          throw new Error(`Le device distant a refusé le fichier (${response.status}).`)
         }
         const receipt = await response.json()
-        if (receipt?.size !== info.size) throw new Error('Le PC distant n’a pas confirmé la taille du fichier.')
+        if (receipt?.size !== info.size) throw new Error('Le device distant n’a pas confirmé la taille du fichier.')
         return receipt
       } finally {
         body?.destroy()

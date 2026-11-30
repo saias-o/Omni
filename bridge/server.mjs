@@ -18,7 +18,7 @@
 import { WebSocketServer } from 'ws'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { createInference } from './inference.mjs'
-import { knownFolders, pcTools } from './pc-tools.mjs'
+import { knownFolders, remoteDeviceTools } from './device-tools.mjs'
 import { chromeAvailable, chromeTools } from './chrome.mjs'
 import { MEMORY_FILE } from './memory.mjs'
 import { createRemote, REMOTE_FILE } from './remote.mjs'
@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url'
 import { deviceRoutes } from './routes/device.mjs'
 import { downloadRoute } from './routes/download.mjs'
 import { localPairingClient, pairingRoute } from './routes/pairing.mjs'
-import { pairedPc } from './paired-pc.mjs'
+import { pairedDevices } from './paired-devices.mjs'
 import { mediaRoutes } from './routes/media.mjs'
 import { elevenKey, voiceRoutes } from './routes/voice.mjs'
 import { UNHANDLED } from './routes/unhandled.mjs'
@@ -383,7 +383,7 @@ const said = (text) => {
   return flat.length > 700 ? `${flat.slice(0, 700)}…` : flat
 }
 
-/** Add the real Windows user folders when the launcher enables full PC mode. */
+/** Add the real Windows user folders when the launcher enables full device mode. */
 const FOLDERS = knownFolders()
 const SHARED_ROOTS = [...new Set([
   ...(process.env.OMNI_FILE_ROOTS ?? '').split(',').map((s) => s.trim()),
@@ -458,7 +458,7 @@ function corsFor(req) {
 const http = await import('node:http')
 
 /** The endpoints below; on the remote port, each one needs the access cookie. */
-const API_PATHS = new Set(['/pc-tools', '/inference', '/health', '/file', '/img', '/media', '/pdf', '/page', '/tts', '/stt', '/upload', '/download'])
+const API_PATHS = new Set(['/device-tools', '/inference', '/health', '/file', '/img', '/media', '/pdf', '/page', '/tts', '/stt', '/upload', '/download'])
 
 /**
  * Everything the remote port decides before a request reaches a handler:
@@ -530,13 +530,13 @@ async function remoteGate(req, res) {
 
 /** The user's Chrome, built once: its tab state belongs to the browser, not to a connection. */
 const BROWSER_TOOLS = DISABLED.has('browser') ? [] : chromeTools({ allowWrites: ALLOW_WRITES })
-const androidPcTools = pcTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, folders: FOLDERS, extra: BROWSER_TOOLS })
-const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidPcTools.manifest })
-const paired = pairedPc()
+const androidDeviceTools = remoteDeviceTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, folders: FOLDERS, extra: BROWSER_TOOLS })
+const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidDeviceTools.manifest })
+const paired = pairedDevices()
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
-  pairingRoute({ pc: paired, allowWrites: ALLOW_WRITES }),
-  deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
+  pairingRoute({ device: paired, allowWrites: ALLOW_WRITES }),
+  deviceRoutes({ TRACE, androidDeviceTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
   downloadRoute({ cwd: WORKSPACE, roots: TOOL_ROOTS, maxBytes: INBOX.maxBytes }),
   mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }),
   voiceRoutes(),
@@ -771,7 +771,7 @@ const onConnection = createSession({
   TOOL_ROOTS,
   TRACE,
   WORKSPACE,
-  androidPcTools,
+  androidDeviceTools,
   claudeReachable,
   decideTool,
   enforcePolicy,

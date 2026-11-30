@@ -1,7 +1,7 @@
 /**
  * The one tool catalogue of the OMNI device agent.
  *
- * The phone and the PC offer their model the same tools from this same code:
+ * The phone and the device offer their model the same tools from this same code:
  * names, schemas, paging, what goes on screen and the web all live here. A
  * device contributes only the primitives that cannot be shared — reaching its
  * own disk under its own permissions, its memory file, its screen, its network
@@ -17,7 +17,7 @@
  *   The device's memory file, whole. Its rules are shared/memory.mjs.
  * @property {(path: string, content: string) => Promise<unknown>} [write]
  * @property {(from: string, to: string, options?: { signal?: AbortSignal }) => Promise<unknown>} [move]  Must never replace a destination.
- * @property {Function} [sendFile]  Copy a file from this device to a paired PC.
+ * @property {Function} [sendFile]  Copy a file from this device to a paired device.
  * @property {(target: string) => Promise<unknown>} [open]
  * @property {(blade: object) => unknown} [show]  Puts a blade on the interface.
  * @property {(source: string) => Promise<string | undefined>} [imageProblem]  Known reasons an image cannot be shown.
@@ -41,7 +41,7 @@ import { displayTools } from './display-tools.mjs'
 import { cameraTools } from './camera-tools.mjs'
 import { musicTools } from './music-tools.mjs'
 import { navigationTools } from './navigation-tools.mjs'
-import { uploadToPc } from './pc-pairing.mjs'
+import { uploadToDevice } from './device-pairing.mjs'
 
 const DOCUMENTS = new Set([
   'pdf', 'doc', 'docx', 'odt', 'ods', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'rtf',
@@ -118,7 +118,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
       run: async ({ from, to }, options) => (await platform.move(from, to, options)) ?? 'Moved.',
     })
   }
-  if (platform.sendFile) tools.push(uploadToPc(platform.sendFile))
+  if (platform.sendFile) tools.push(uploadToDevice(platform.sendFile))
   if (platform.open) {
     tools.push({
       name: 'open',
@@ -162,7 +162,7 @@ export function deviceTools(platform, { page = 5000 } = {}) {
         if (problem) throw new Error(problem)
         const lines = String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
         if (!source && !lines.length) throw new Error('Give text or an image to show')
-        // The interface resolves the image through the PC bridge itself.
+        // The interface resolves the image through the device bridge itself.
         await platform.show(source
           ? { ...blade, kind: 'image', url: source, size: 'full' }
           : { ...blade, kind: 'markup', html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join(''), size: 'compact' })

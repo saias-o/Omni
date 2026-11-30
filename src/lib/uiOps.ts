@@ -3,7 +3,7 @@ import { useStore } from '../store'
 /**
  * Applies one interface operation from the ui_* tools (shared/ui-tools.mjs).
  *
- * The same function serves both supports: on the PC the bridge pushes the
+ * The same function serves both supports: on the device the bridge pushes the
  * operation down the socket mid-turn; on the phone the tools call it directly.
  * The op/args pair is untyped up to here on purpose, the store decides the shape.
  */

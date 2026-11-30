@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { IS_FRENCH } from '../config'
 import { chooseSaiasModel } from '../lib/bridge'
-import { desktopPairingAvailable } from '../lib/pcPairing'
+import { desktopPairingAvailable } from '../lib/devicePairingClient'
 import { useStore } from '../store'
-import { PcPairingSettings } from './PcPairingSettings'
+import { DevicePairingSettings } from './DevicePairingSettings'
 import './model-settings.css'
 
 export function ModelSettings() {
@@ -47,7 +47,7 @@ export function ModelSettings() {
             ? `Choisis un profil installé ou ajoute ${defaultModel} dans l’installateur SAIAS, puis redémarre SAIAS et Omni.`
             : `Choose an installed profile or add ${defaultModel} in the SAIAS installer, then restart SAIAS and Omni.`}</p>}
         </>}
-        {canPair && open && <PcPairingSettings />}
+        {canPair && open && <DevicePairingSettings />}
         <form method="dialog">
           <button type="submit">{IS_FRENCH ? 'Fermer' : 'Close'}</button>
         </form>

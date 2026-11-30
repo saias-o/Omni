@@ -1,4 +1,4 @@
-// Long-term memory: one set of rules, the same effect on the phone and the PC.
+// Long-term memory: one set of rules, the same effect on the phone and the device.
 //
 //   node --test test/
 
@@ -12,9 +12,9 @@ import { androidTools } from '../shared/android-agent.mjs'
 import { forgetIn, MAX_FACTS, memoryStore, parseFacts, rememberIn } from '../shared/memory.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'omni-memory-'))
-const pcFile = join(dir, 'memory.md')
-process.env.OMNI_MEMORY_FILE = pcFile
-// Imported after the variable is set, so the PC writes here and not to ~/.omni.
+const deviceFile = join(dir, 'memory.md')
+process.env.OMNI_MEMORY_FILE = deviceFile
+// Imported after the variable is set, so the device writes here and not to ~/.omni.
 const { localTools } = await import('../bridge/local-tools.mjs')
 const { memoryPrompt } = await import('../bridge/memory.mjs')
 test.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -33,13 +33,13 @@ function phoneFiles(initial) {
 
 const runner = (tools) => (name, args) => tools.find((tool) => tool.name === name).run(args)
 
-test('remember, deduplicate and forget give the same results on the phone and the PC', async () => {
+test('remember, deduplicate and forget give the same results on the phone and the device', async () => {
   // Each device starts from its own existing format.
   const phone = phoneFiles('# Memory\n\n- Lives in Lyon\n')
-  writeFileSync(pcFile, '# OMNI memory\n\n- Lives in Lyon (2026-01-02)\n')
+  writeFileSync(deviceFile, '# OMNI memory\n\n- Lives in Lyon (2026-01-02)\n')
   const devices = {
     phone: runner((await androidTools(phone, {})).tools),
-    pc: runner(localTools({ cwd: dir, roots: [dir] })),
+    device: runner(localTools({ cwd: dir, roots: [dir] })),
   }
   const steps = [
     ['remember', { fact: '  Daughter   is called\nLéa ' }, 'Remembered.'],
@@ -57,7 +57,7 @@ test('remember, deduplicate and forget give the same results on the phone and th
   }
   const facts = (text) => parseFacts(text).map((line) => line.replace(/ \(\d{4}-\d{2}-\d{2}\)$/, ''))
   assert.deepEqual(facts(phone.file.text), ['- Daughter is called Léa'])
-  assert.deepEqual(facts(readFileSync(pcFile, 'utf8')), facts(phone.file.text))
+  assert.deepEqual(facts(readFileSync(deviceFile, 'utf8')), facts(phone.file.text))
   assert.match(phone.file.text, /^# OMNI memory\n\n- Daughter is called Léa \(\d{4}-\d{2}-\d{2}\)\n$/)
   assert.match(memoryPrompt(), /- Daughter is called Léa/)
 })

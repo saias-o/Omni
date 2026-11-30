@@ -370,7 +370,7 @@ test('the file tools stay inside their folders and refuse credentials', async ()
   }
 })
 
-test('the PC\'s local model reads the core tools and loads a group only when it asks', async () => {
+test('the device\'s local model reads the core tools and loads a group only when it asks', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'omni-groups-'))
   try {
     const { localTools, localToolGroups } = await import('../bridge/local-tools.mjs')

@@ -2,10 +2,10 @@
  * Web access for every OMNI device: search the internet and read a page.
  *
  * Browser-safe on purpose. Each device supplies only its HTTP transport
- * (Capacitor's native client on the phone, net.mjs on the PC, a fake in
+ * (Capacitor's native client on the phone, net.mjs on the device, a fake in
  * tests), so the same two tools exist whichever model is thinking — on-device
- * Gemma with no PC in reach included. No API key: DuckDuckGo's HTML endpoint
- * answers first, Exa's public MCP endpoint (the engine the full PC agent
+ * Gemma with no device in reach included. No API key: DuckDuckGo's HTML endpoint
+ * answers first, Exa's public MCP endpoint (the engine the full device agent
  * already uses) answers when it will not.
  */
 
@@ -57,7 +57,7 @@ function pageText(html) {
 
 /**
  * One request, redirects followed by hand so every hop is vetted again: a page
- * the model has just read chooses the next address, and the router, the PC
+ * the model has just read chooses the next address, and the router, the device
  * bridge and anything else private must stay out of reach.
  */
 async function request(http, raw, { method = 'GET', headers = {}, data, binary = false, signal } = {}) {
@@ -159,7 +159,7 @@ function contentImage(html, base) {
 
 /**
  * A picture from the web as a data: address, for a screen that cannot load
- * the web itself (the phone's page without a PC bridge to proxy through).
+ * the web itself (the phone's page without a device bridge to proxy through).
  * The transport must answer a `binary` request with the body in base64.
  */
 export async function webImage(http, url, { signal, maxBytes = 6 * 1024 * 1024 } = {}) {

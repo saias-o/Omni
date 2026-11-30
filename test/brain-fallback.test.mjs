@@ -300,7 +300,7 @@ test('in claude-only mode the same failure is reported, as it always was', async
   assert.equal(face.frames.some((f) => f.type === 'brain'), false)
 })
 
-test('PC tool observations and more than six exchanges survive a new bridge connection', async () => {
+test('device tool observations and more than six exchanges survive a new bridge connection', async () => {
   const bridge = await startBridge('continuity', { OMNI_BRAIN: 'local', OMNI_ALLOW_WRITES: '1' })
   const path = join(dir, 'continuity', 'context.txt')
   const content = 'x'.repeat(1500) + '\nThe verified reference is SAPPHIRE.'
@@ -391,7 +391,7 @@ test('pairing is an agent tool and the normal bridge transcript keeps only the m
   asked = []
   replies = [
     { content: '', tool_calls: [{ function: { name: 'pair_device', arguments: {} } }] },
-    { content: 'Le PC est associé.' },
+    { content: 'Le device est associé.' },
   ]
   try {
     face.send({ type: 'ask', text, id: 'pair', conversationId: 'pairing-conversation' })
@@ -408,7 +408,7 @@ test('pairing is an agent tool and the normal bridge transcript keeps only the m
     const saved = records().filter(r => r.conversationId === 'pairing-conversation')
     assert.equal(saved.find(r => r.event === 'turn.start').data.text, visible)
     assert.equal(saved.find(r => r.event === 'tool.start').data.name, 'pair_device')
-    assert.equal(saved.find(r => r.event === 'turn.end').data.text, 'Le PC est associé.')
+    assert.equal(saved.find(r => r.event === 'turn.end').data.text, 'Le device est associé.')
     assert.ok(!JSON.stringify(saved).includes('ABCD-EFGH'))
   } finally { face.ws.close() }
 })

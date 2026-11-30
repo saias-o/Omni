@@ -10,12 +10,12 @@ import { memoryPrompt, memoryServer, MEMORY_TOOLS } from './memory.mjs'
 import { resetTime, unavailable } from './router.mjs'
 import { localSystemPrompt, localToolGroups, localTools } from './local-tools.mjs'
 import { deviceServer } from './device-server.mjs'
-import { pairDeviceTool } from '../shared/pc-pairing.mjs'
-import { captureDeviceTool } from '../shared/pc-capture.mjs'
-import { savePcBytes, savePcCapture } from './pc-capture.mjs'
+import { pairDeviceTool } from '../shared/device-pairing.mjs'
+import { captureDeviceTool } from '../shared/device-capture.mjs'
+import { saveDeviceBytes, saveDeviceCapture } from './device-capture.mjs'
 import { deviceLink, deviceScope, downloadDeviceTool, fetchDeviceFile, resolveDevice, routeDeviceActions, scopePrompt } from '../shared/device-link.mjs'
 import { Readable } from 'node:stream'
-import { pairingPreview } from '../shared/pc-pairing-command.mjs'
+import { pairingPreview } from '../shared/device-pairing-command.mjs'
 import { agentContext } from '../shared/agent-context.mjs'
 import { appendExchange, retainedHistory } from '../shared/conversation.mjs'
 import { recordClaudeMessage } from './claude-history.mjs'
@@ -49,7 +49,7 @@ const RESULT_FAILURES = {
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
 const REMOTE_TURN_TOOLS = new Set([
   'device_tool', 'run_command', 'open', 'list_files', 'read_file',
-  'capture_device_screen', 'upload_to_pc', 'download_from_device', 'show',
+  'capture_device_screen', 'upload_to_device', 'download_from_device', 'show',
 ])
 
 async function imageBlocks(paths) {
@@ -89,7 +89,7 @@ export function createSession({
     TOOL_ROOTS,
     TRACE,
     WORKSPACE,
-    androidPcTools,
+    androidDeviceTools,
     claudeReachable,
     decideTool,
     enforcePolicy,
@@ -97,7 +97,7 @@ export function createSession({
 }) {
   return (socket, paired) => {
     const sendFile = paired && (async (path, options = {}) =>
-      paired.send(path, { ...options, pc: (await scopedPeer(options.pc)).address }))
+      paired.send(path, { ...options, device: (await scopedPeer(options.device)).address }))
     console.log('[omni] client connected')
 
     // Answer the HUD straight away rather than making it wait for the agent's
@@ -395,7 +395,7 @@ export function createSession({
         for (const { data, mimeType } of images.slice(0, 4)) {
           signal?.throwIfAborted()
           if (!Object.hasOwn(formats, mimeType) || typeof data !== 'string' || data.length > 16 * 1024 * 1024) continue
-          const saved = await savePcBytes(INBOX, Buffer.from(data, 'base64'), `omni-device-${crypto.randomUUID()}.${formats[mimeType]}`)
+          const saved = await saveDeviceBytes(INBOX, Buffer.from(data, 'base64'), `omni-device-${crypto.randomUUID()}.${formats[mimeType]}`)
           send({ type: 'blade', blade: { id: crypto.randomUUID(), kind: 'image', url: saved.path, title: device, size: 'full', hold: 'turn' } })
           shown++
         }
@@ -414,7 +414,7 @@ export function createSession({
         if (/^https:\/\/[^/?#]+\.ts\.net$/u.test(home) && (await paired.list()).some(peer => peer.address === home)) {
           return ALLOW_WRITES
             ? 'Une adresse de jumelage n’est pas une image. Pour voir l’écran distant, utilise capture_device_screen.'
-            : 'Pour voir l’écran distant, ouvre Omni en mode PC complet.'
+            : 'Pour voir l’écran distant, ouvre Omni en mode device complet.'
         }
       } } : {}),
       // The interface is redressed by the shared ui_* tools, whichever model asks.
@@ -439,7 +439,7 @@ export function createSession({
       if (typeof reply?.text !== 'string') throw new Error('The interface did not confirm the pairing.')
       return reply.text
     })] : []), ...(paired && ALLOW_WRITES ? [captureDeviceTool(async (device, { signal } = {}) => {
-      const capture = await savePcCapture(paired, INBOX, (await scopedPeer(device)).address, signal)
+      const capture = await saveDeviceCapture(paired, INBOX, (await scopedPeer(device)).address, signal)
       send({ type: 'blade', blade: { id: crypto.randomUUID(), kind: 'image', url: capture.path,
         title: capture.device, size: 'full', hold: 'turn' } })
       return JSON.stringify({ device: capture.device, path: capture.path, width: capture.width, height: capture.height })
@@ -451,7 +451,7 @@ export function createSession({
       return { ...(await INBOX.receive(stream, name)), device: peer.name }
     })] : []), ...BROWSER_TOOLS]
     const localToolset = remoteTools ? routeDeviceActions(tools, () => current?.devices ?? null, remoteTools.execute) : tools
-    const host = { ...androidPcTools.manifest, cwd: WORKSPACE }
+    const host = { ...androidDeviceTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })
 
     /** Tools that are OMNI keeping house, not work the user is waiting on. */
@@ -1210,7 +1210,7 @@ export function createSession({
      * Proof of life while a question is being answered.
      *
      * The interface gives a turn up after two minutes without a frame, which
-     * is how it tells a lost turn from a slow one. A local model on a small PC
+     * is how it tells a lost turn from a slow one. A local model on a small device
      * can think for longer than that between two tool calls, in silence, and
      * the answer was being dropped while it was still on its way. A `working`
      * frame every HEARTBEAT_MS while the turn is open keeps a slow answer

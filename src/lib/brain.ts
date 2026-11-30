@@ -9,7 +9,7 @@ import * as direct from './anthropic'
 import * as bridge from './bridge'
 import type { AskHandlers, Msg } from './anthropic'
 import type { Blade, BrainInfo } from '../store'
-import type { PairDevice } from '../../shared/pc-pairing.mjs'
+import type { PairDevice } from '../../shared/device-pairing.mjs'
 
 export type { AskHandlers, Msg }
 export type { ConnectionState } from './bridge'
@@ -43,9 +43,9 @@ export async function ask(
     const turn = ++androidTurn
     const route = await chooseAndroidRoute()
     if (turn !== androidTurn) return { text: '', tools: [] }
-    if (route.pcUrl && route.pcUrl !== BRIDGE_HTTP_URL) {
+    if (route.remoteUrl && route.remoteUrl !== BRIDGE_HTTP_URL) {
       bridge.disconnect()
-      selectBridge(route.pcUrl)
+      selectBridge(route.remoteUrl)
     }
     return device.ask(prompt, handlers, files, route, pair)
   }
@@ -57,7 +57,7 @@ export async function ask(
 let androidTurn = 0
 function chooseAndroidRoute() {
   const signal = AbortSignal.timeout(3500)
-  return androidRoute(readDeviceSettings(), (pc) => bridgeFetch(`${pc}/health`, { signal }, pc))
+  return androidRoute(readDeviceSettings(), (device) => bridgeFetch(`${device}/health`, { signal }, device))
 }
 
 export async function warm(): Promise<void> {

@@ -2,7 +2,7 @@
  * Reading a web page without a DOM: what is dangerous, what is furniture,
  * where the article is and how much prose it holds.
  *
- * One implementation for the PC's reading view (bridge/page.mjs) and for the
+ * One implementation for the device's reading view (bridge/page.mjs) and for the
  * probe every device runs before showing a URL (shared/web-tools.mjs), so the
  * probe never recommends a reading view the renderer cannot fill.
  *

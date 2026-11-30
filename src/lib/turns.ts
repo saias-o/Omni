@@ -18,7 +18,7 @@
 import type { Phase } from '../store'
 import { noteSpoken } from './language'
 import type { VoiceMode } from './voice'
-import type { PairDevice } from '../../shared/pc-pairing.mjs'
+import type { PairDevice } from '../../shared/device-pairing.mjs'
 
 export type Speaker = {
   push(delta: string): void

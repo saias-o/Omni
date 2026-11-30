@@ -35,16 +35,16 @@ export function knownFolders() {
 const COMPACT_CHARS = 600
 
 /**
- * Reuse the PC's file tools and policy; Android keeps its own agent loop.
+ * Reuse the device's file tools and policy; Android keeps its own agent loop.
  *
  * @param {object} options
- * @param {Array<object>} [options.extra]  Further PC capabilities served as they are,
+ * @param {Array<object>} [options.extra]  Further device capabilities served as they are,
  *   e.g. the user's Chrome (chromeTools); each keeps its own write gate.
  */
-export function pcTools({ allowWrites = false, shell = allowWrites, cwd, roots, folders = knownFolders(), extra = [] }) {
+export function remoteDeviceTools({ allowWrites = false, shell = allowWrites, cwd, roots, folders = knownFolders(), extra = [] }) {
   const names = new Set(['list_files', 'read_file', 'write_file', 'move_file', 'open', 'run_command', ...extra.map((tool) => tool.name)])
   // The full desktop agent already has a shell when actions are enabled.
-  // Preserve that capability for Android callers instead of reducing the PC
+  // Preserve that capability for Android callers instead of reducing the device
   // to a file server. Reuse the existing executor and write gate.
   const options = { allowWrites, cwd, roots, shell }
   const tools = [...localTools(options).filter((tool) => names.has(tool.name)), ...extra]
@@ -58,13 +58,13 @@ export function pcTools({ allowWrites = false, shell = allowWrites, cwd, roots, 
     },
     async run({ name, args, compact }, signal) {
       signal?.throwIfAborted()
-      if (!names.has(name)) throw new Error('PC tool unavailable; check write access on the PC')
+      if (!names.has(name)) throw new Error('device tool unavailable; check write access on the device')
       if (compact === true) smallPages ??= localTools({ ...options, page: COMPACT_CHARS })
       // Small pages exist for the file tools; the others answer as they are.
       const paged = compact === true && smallPages.find((tool) => tool.name === name)
       const tool = paged || tools.find((tool) => tool.name === name)
-      if (!tool) throw new Error('PC tool unavailable; check write access on the PC')
-      if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Invalid PC tool arguments')
+      if (!tool) throw new Error('device tool unavailable; check write access on the device')
+      if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Invalid device tool arguments')
       const result = await tool.run(args, { signal })
       // A small model's window takes one short page; tools without their own
       // paging (the browser) are cut here, saying so, instead of overflowing it.

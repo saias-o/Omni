@@ -11,7 +11,7 @@ import { sdkDeviceTools } from './device-server.mjs'
  *
  * Compact, the same tools keep their one-line descriptions and lose their
  * guides: about 2,200 tokens of interface become under 1,000, for a model SAIAS
- * runs with less than its full context because the PC cannot hold more.
+ * runs with less than its full context because the device cannot hold more.
  *
  * @param {Array<{ name: string }>} catalogue  A device catalogue built with a `ui` primitive.
  * @param {{ compact?: boolean }} [options]

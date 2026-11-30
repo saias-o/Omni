@@ -21,7 +21,7 @@ import { BACKEND, BRIDGE_HTTP_URL } from '../config'
 export type Access = 'checking' | 'open' | 'locked'
 
 export async function checkAccess(): Promise<'open' | 'locked'> {
-  if (BACKEND !== 'bridge' || (isAndroid && readDeviceSettings().mode !== 'pc')) return 'open'
+  if (BACKEND !== 'bridge' || (isAndroid && readDeviceSettings().mode !== 'remote')) return 'open'
   try {
     const res = await bridgeFetch(`${BRIDGE_HTTP_URL}/auth`, {
       cache: 'no-store',

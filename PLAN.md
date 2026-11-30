@@ -6,15 +6,15 @@ prises, et tout ce qui reste à faire, dans l'ordre. Il est écrit pour un agent
 
 Dernière mise à jour : 2026-11-14.
 
-Correction en cours : le mode PC de l'APK doit fournir uniquement l'inférence,
+Correction en cours : le mode device de l'APK doit fournir uniquement l'inférence,
 avec la boucle d'agent, les fichiers, la mémoire et les outils sur Android.
 L'ancien routage vers l'agent Windows était incorrect. Nouveau `/inference`
-isolé sans outils Windows/MCP/connecteurs ; mêmes outils Android avec PC ou
+isolé sans outils Windows/MCP/connecteurs ; mêmes outils Android avec device ou
 Gemma. Les pièces jointes restent sur le téléphone. Filtre documents et état
 réel des permissions inclus. APK versionCode 8 compilé et installé ; les journaux
-confirment les appels list_files exécutés par Android avec l'inférence PC.
+confirment les appels list_files exécutés par Android avec l'inférence device.
 Les suggestions Android présentent désormais ses vrais outils ; le budget de
-12 étapes côté PC permet les listes paginées longues (Gemma reste à 6).
+12 étapes côté device permet les listes paginées longues (Gemma reste à 6).
 Validation finale de la liste et de cette mise à jour APK à suivre.
 
 ### Reprise en cours (Codex, 14 novembre 2026)
@@ -34,7 +34,7 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
   (APK versionCode 6). L’utilisateur a confirmé : « ça marche le vocal ».
 - A5 : fichiers et partage Android implémentés ; accès global au stockage et
   appels d'outils de fichiers encore à valider sur appareil.
-- A6 : réglages du PC et du cerveau ; CORS, identité Tailscale obligatoire pour
+- A6 : réglages du device et du cerveau ; CORS, identité Tailscale obligatoire pour
   l'origine native et jeton de session HTTP/WebSocket. Tests de sécurité passent.
   Les médias inter-origines avec code activé restent à compléter ; le réglage
   choisi `OMNI_REMOTE_CODE=off` fonctionne sans cookie inter-origine.
@@ -42,12 +42,12 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
   plan optionnel non implémenté. B et restes de phase 1 toujours en attente.
 - Vérification locale : 90 tests passent, 1 ignoré ; TypeScript et build Vite OK ;
   seulement les deux avertissements de lint préexistants. Pas de JDK/SDK installé.
-- Tailscale PC rétabli en lançant son client Windows (le service seul restait
+- Tailscale device rétabli en lançant son client Windows (le service seul restait
   en NoState). OMNI démarré avec accès distant, sans code et limité au compte
   propriétaire. `/auth` réel avec origine APK : required=false, ok=true ; une
-  question depuis l'APK a réellement été traitée par le PC. Mode automatique
-  et adresse du PC enregistrés dans l'app.
-- Le processus PC est désormais lancé avec `--remote --writes` et
+  question depuis l'APK a réellement été traitée par le device. Mode automatique
+  et adresse du device enregistrés dans l'app.
+- Le processus device est désormais lancé avec `--remote --writes` et
   `OMNI_ALLOW_WRITES=1`. L'utilisateur a explicitement autorisé le mode complet
   après le refus initial du contrôle automatique. Vérifié : journal « writes
   ENABLED », interface et cerveau HTTP 200, accès Tailscale sans code toujours actif.
@@ -61,7 +61,7 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
   sur Gemma sans nouveau débordement dans les journaux.
 - Restent : valider les écritures/déplacements natifs et le service
   de premier plan optionnel ; phase B non commencée. Pas d'Ollama réel sur PC1.
-- Correctif PC : Vite ignore désormais `artifacts/`, `android/` et les outils de
+- Correctif device : Vite ignore désormais `artifacts/`, `android/` et les outils de
   session, pour éviter EBUSY sur l'APK pendant une installation USB. Les secrets
   de signature sont aussi refusés explicitement par le serveur de développement.
 
@@ -71,9 +71,9 @@ Validation finale de la liste et de cette mise à jour APK à suivre.
 ## 1. Objectif
 
 Un OMNI présent sur tous les appareils de l'utilisateur, et non plus un seul
-PC qu'on atteint depuis un téléphone.
+device qu'on atteint depuis un téléphone.
 
-- Un **nœud OMNI par appareil** : PC1 (cette machine), PC2 (l'autre PC), le
+- Un **nœud OMNI par appareil** : PC1 (cette machine), PC2 (l'autre device), le
   téléphone Android.
 - Les nœuds **se parlent** : « envoie ce fichier au OMNI de PC2 et range-le
   dans tel dossier », et l'inverse ; déléguer une demande à l'agent d'un autre
@@ -91,9 +91,9 @@ PC qu'on atteint depuis un téléphone.
 |---|---|
 | App Android | **Capacitor** : on enveloppe l'interface web existante, plus des modules natifs Kotlin. Pas de réécriture en Compose. |
 | Compilation de l'APK | **GitHub Actions**. PC1 n'a ni JDK ni SDK Android, 7,4 Go de RAM et ~20 Go de disque : ne rien compiler d'Android en local. |
-| Ordre | **Android d'abord** (phase A), maillage PC ↔ PC ensuite (phase B). |
+| Ordre | **Android d'abord** (phase A), maillage device ↔ device ensuite (phase B). |
 | Transport entre nœuds | **Tailscale** (déjà la base de confiance). Aucun nouveau port public. Identité = compte Tailscale. |
-| LLM local sur PC | **Ollama**, API `/api/chat`. |
+| LLM local sur device | **Ollama**, API `/api/chat`. |
 | LLM local sur Android | **LiteRT-LM** (Kotlin), fichier `.litertlm`. |
 | Agent local | Une **boucle légère maison** avec peu d'outils, pas Claude Code pointé sur Ollama (trop de schémas d'outils pour un modèle de 2 milliards de paramètres). |
 | Préférences utilisateur | Écritures activées, pas de code d'accès (`OMNI_REMOTE_CODE=off`), pas d'animation de démarrage, réponses en français. Choisir l'option « capable ». |
@@ -168,7 +168,7 @@ PC qu'on atteint depuis un téléphone.
 ## 6. Phase A — App Android (Capacitor + GitHub Actions)
 
 But : un APK qui affiche l'interface actuelle et propose trois cerveaux —
-**PC distant**, **Gemma embarqué**, **automatique** (PC si joignable, sinon embarqué).
+**device distant**, **Gemma embarqué**, **automatique** (device si joignable, sinon embarqué).
 
 Faits vérifiés dans la documentation :
 - LiteRT-LM Kotlin : dépendance `com.google.ai.edge.litertlm:litertlm-android`,
@@ -232,7 +232,7 @@ Faits vérifiés dans la documentation :
       l'interruption.
 - [ ] Brancher ces moteurs dans `src/lib/voice.ts` et `src/lib/tts.ts`, qui
       choisissent déjà entre plusieurs moteurs (`src/lib/capabilities.ts`).
-      Quand un PC est joignable et a une clé ElevenLabs, `/stt` et `/tts` du
+      Quand un device est joignable et a une clé ElevenLabs, `/stt` et `/tts` du
       bridge restent utilisables.
 - [ ] Permissions `RECORD_AUDIO` ; pas de mot de réveil sur téléphone, le bouton
       `Talk` existant suffit.
@@ -252,12 +252,12 @@ Faits vérifiés dans la documentation :
 - [ ] Mémoire long terme locale au téléphone (même format que
       `~/.omni/memory.md`) ; la synchronisation viendra avec le maillage.
 
-### A6. Mode « cerveau du PC » depuis l'app
+### A6. Mode « cerveau du device » depuis l'app
 
 Aujourd'hui le port distant du bridge n'accepte que **sa propre origine**
 (`bridge/remote.mjs`, `originAllowed`), et l'interface y est servie par le
 bridge. Dans l'app, la page vient de l'APK (origine du type `https://localhost`)
-et doit joindre `https://<pc>.<tailnet>.ts.net` en inter-origine.
+et doit joindre `https://<device>.<tailnet>.ts.net` en inter-origine.
 
 - [ ] Donner à l'app une **origine distinctive** (`server.hostname` de Capacitor),
       pas `localhost`, et ajouter au bridge une liste d'origines d'app autorisées
@@ -267,7 +267,7 @@ et doit joindre `https://<pc>.<tailnet>.ts.net` en inter-origine.
 - [ ] Avec le code d'accès activé, le cookie `SameSite=Strict` ne passera pas en
       inter-origine : prévoir un jeton en en-tête. (L'utilisateur a le code
       désactivé ; ne pas casser le cas avec code.)
-- [ ] Écran de réglages dans l'app : adresse du ou des PC, choix du cerveau.
+- [ ] Écran de réglages dans l'app : adresse du ou des device, choix du cerveau.
       `src/config.ts` déduit aujourd'hui l'adresse du bridge de l'origine de la
       page (`sameOriginBridge`) : la rendre configurable à l'exécution.
 - [ ] Adapter la CSP de `index.html` (elle ne nomme que `localhost:8787`).
@@ -276,7 +276,7 @@ et doit joindre `https://<pc>.<tailnet>.ts.net` en inter-origine.
 
 ### A7. Finitions Android
 
-- [ ] Mode automatique : PC joignable → cerveau du PC ; sinon Gemma embarqué ;
+- [ ] Mode automatique : device joignable → cerveau du device ; sinon Gemma embarqué ;
       badge de cerveau déjà en place (`BrainInfo`).
 - [ ] Service de premier plan pour garder le modèle et la connexion en vie
       quand l'écran est éteint (optionnel au début).
@@ -325,7 +325,7 @@ But : les nœuds se découvrent, s'envoient des fichiers et se délèguent des d
 ### B4. Nœuds hors ligne et téléphone
 
 - [ ] Boîte d'envoi persistante par destinataire, avec nouvelles tentatives.
-- [ ] Le téléphone ne peut pas écouter en arrière-plan : il **se connecte** aux PC,
+- [ ] Le téléphone ne peut pas écouter en arrière-plan : il **se connecte** aux device,
       qui lui gardent une **boîte aux lettres** livrée à l'ouverture de l'app.
 - [ ] Tours sans interface : si une interface est connectée sur le nœud, y
       afficher les panneaux ; sinon l'outil d'affichage répond qu'il n'y a pas d'écran.

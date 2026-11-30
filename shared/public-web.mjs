@@ -1,7 +1,7 @@
 /**
  * The gate between a model-chosen address and the network: public web only.
  *
- * Browser-safe, so the PC bridge and the phone judge an address by the same
+ * Browser-safe, so the device bridge and the phone judge an address by the same
  * rules. Both sit on a home network and a tailnet, and both fetch addresses a
  * model picked while reading the open web.
  */
@@ -11,7 +11,7 @@
  *
  * `.local` is mDNS — every printer, NAS and Home Assistant box on the network
  * answers to it — and `.internal` / `.home.arpa` / `.lan` are the same idea by
- * convention. `.ts.net` is the tailnet, where the PC bridge itself lives. These
+ * convention. `.ts.net` is the tailnet, where the device bridge itself lives. These
  * never name anything on the public web, so a request for one is either
  * confused or hostile.
  */

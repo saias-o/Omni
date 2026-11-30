@@ -26,10 +26,10 @@ for the LLM's reasoning. Code provides reliable tools, context, permissions and
 execution; the LLM decides how to use them.
 
 For example, when a user attaches a file from their phone and says **"put this
-file on my PC in sandr/Images"**, OMNI should use the attachment's actual
-location, resolve the destination on the PC, transfer the file with the available
+file on my device in sandr/Images"**, OMNI should use the attachment's actual
+location, resolve the destination on the device, transfer the file with the available
 tools and verify that it arrived. In bridge mode, an uploaded phone attachment
-is already in the PC's inbox. Using the phone interface must not make the agent
+is already in the device's inbox. Using the phone interface must not make the agent
 assume it cannot act on the computer.
 
 Before declaring a task impossible, the LLM must inspect its available tools,
@@ -263,31 +263,31 @@ and reads it with its own tools, so a long PDF costs nothing until you ask
 about it. From a phone over the remote port the file lands on the computer,
 which is where OMNI works. The inbox is not emptied for you.
 
-To send a file from your local Omni to another Omni PC, start both and connect
-them through Tailscale. In the local browser tab, open **Settings → Remote PC**,
+To send a file from your local Omni to another Omni device, start both and connect
+them through Tailscale. In the local browser tab, open **Settings → Remote device**,
 enter the remote Omni HTTPS address and its access code, and choose **Pair**.
-The local Omni keeps the pairing across restarts. Use **Forget this PC** to
+The local Omni keeps the pairing across restarts. Use **Forget this device** to
 remove it, or pair again if the remote code changes.
 
 You can ask Omni to remember the remote address and give it the access code by
-voice or text. The PC name is optional. The model interprets the request and
+voice or text. The device name is optional. The model interprets the request and
 calls the pairing tool. The access code is masked in chat and diagnostics and
-passed directly to the pairing service. If several PCs are paired, name the
+passed directly to the pairing service. If several devices are paired, name the
 destination when asking Omni to send a file.
 
-For a paired Windows device running Omni in full PC mode, ask Omni to show a
+For a paired Windows device running Omni in full device mode, ask Omni to show a
 screenshot of that device by name. Omni captures its primary screen and opens
 the verified PNG in the viewer.
 
 Name a paired device to run its commands or work with its files and other
 available tools. Follow-ups keep the device in focus. Say **“on my local
 computer”** to switch back. For example, ask Omni to open a program on the
-paired PC and then take a screenshot to verify it. To bring back a file, both
+paired device and then take a screenshot to verify it. To bring back a file, both
 Omni apps need a version that supports paired downloads.
 
-In full PC mode, attach a file or give its local path and ask **“Send this
-file to the remote PC.”** Omni reports the inbox path confirmed by the remote
-PC. The local file stays in place.
+In full device mode, attach a file or give its local path and ask **“Send this
+file to the remote device.”** Omni reports the inbox path confirmed by the remote
+device. The local file stays in place.
 
 ---
 
@@ -315,7 +315,7 @@ is tried again by itself a little later. The two brains share the conversation
 — each is told what the other answered — and the same long-term memory.
 
 The device catalogue is shared by Claude and the local model: files, memory,
-display, web search, page reading and the PC shell when writes are enabled.
+display, web search, page reading and the device shell when writes are enabled.
 Both receive the real device folders, permissions and completed tool results.
 The page retains completed conversation records across a bridge restart or
 socket reconnection; each model's context window bounds what is sent.
@@ -364,15 +364,15 @@ the computer's.
 
 ## Android APK
 
-The native Android app wraps this interface with Capacitor. It can use a PC
-through Tailscale, Gemma locally through LiteRT-LM, or select the PC when it is
+The native Android app wraps this interface with Capacitor. It can use a device
+through Tailscale, Gemma locally through LiteRT-LM, or select the device when it is
 reachable and the phone otherwise. Android speech and shared-storage file tools
 are native; a model is imported or downloaded once in **Réglages Android**.
 
 See [the Android setup and verification guide](docs/android.md) for the fork,
 GitHub Actions build, persistent signing secrets and phone installation. Native
 code must pass the remote Gradle build and a real-device check before it can be
-considered working. The PC-to-PC mesh in PLAN.md is still pending.
+considered working. The device-to-device mesh in PLAN.md is still pending.
 
 ## The boot sequence
 
@@ -412,7 +412,7 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `OMNI_LOCAL_URL` | `http://127.0.0.1:11434` | Where Ollama listens; several addresses, comma separated, are tried in order |
 | `OMNI_LOCAL_CTX` | `8192` | Context window given to the local model, in tokens |
 | `OMNI_LOCAL_KEEP_ALIVE` | `5m` | How long Ollama keeps the model loaded after an answer; lengthen it when the local model is the brain rather than the understudy |
-| `OMNI_LOCAL_SHELL` | on | The device catalogue includes the PC shell when writes are on; `0` explicitly disables it |
+| `OMNI_LOCAL_SHELL` | on | The device catalogue includes the device shell when writes are on; `0` explicitly disables it |
 | `OMNI_INBOX` | `<workspace>/inbox` | Where files handed to OMNI are stored |
 | `OMNI_UPLOAD_MAX_MB` | `1024` | Largest file accepted |
 | `OMNI_ALLOW_WRITES` | off | `1` allows effectful tools (see below) |
@@ -521,7 +521,7 @@ not forward it.
 
 ## Tests
 
-Structured diagnostics are enabled by default. The PC writes rotating
+Structured diagnostics are enabled by default. The device writes rotating
 `omni-trace-*.jsonl` files in `~/.omni/logs` (or `OMNI_TRACE_DIR`). Each
 record includes a timestamp, process session, event and conversation/turn or
 request identifiers. The journal records user messages and retained history,
@@ -530,17 +530,17 @@ outcomes, policy denials, fallback decisions, interruptions and errors. Image
 events include the requested URL, upstream HTTP status and content type, and
 the viewer's load/error result. Browser errors require the updated interface.
 
-`shared/trace.mjs` applies the same format and masking on Android and PC.
+`shared/trace.mjs` applies the same format and masking on Android and device.
 Android stores its traces in private app storage under `files/traces`, including
 when disconnected; Android requests carry their conversation/turn IDs to the
-PC. The optional browser-direct API mode stores records in IndexedDB
+device. The optional browser-direct API mode stores records in IndexedDB
 `omni-diagnostics`. Android logging requires an APK built from these sources.
 
 Retention is approximately 100 MiB (10 files of 10 MiB); older records are
 removed. Recognized secret fields/tokens are masked, binary media and internal
 reasoning are omitted, and individual strings above 256 Ki characters carry an
 explicit truncation marker. Conversations and file/tool text remain private
-data: review traces before sharing them. `OMNI_TRACE=0` disables PC traces;
+data: review traces before sharing them. `OMNI_TRACE=0` disables device traces;
 the separate `OMNI_DEBUG` and `OMNI_LOG_TALK` console switches remain optional.
 SDK transcripts controlled by `OMNI_KEEP_TRANSCRIPTS` are independent.
 

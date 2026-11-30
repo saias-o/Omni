@@ -32,7 +32,7 @@ import { createListening, onFirstGesture } from './lib/listening'
 import { connectBridgeEvents } from './lib/bridgeEvents'
 import { bindShortcuts } from './lib/shortcuts'
 import { receiveShares } from './lib/androidShares'
-import { devicePairing } from './lib/pcPairing'
+import { devicePairing } from './lib/devicePairingClient'
 
 /**
  * The reactor, fetched rather than carried.

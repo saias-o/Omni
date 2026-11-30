@@ -1,4 +1,4 @@
-// The device agent's tool catalogue: one definition for the phone and the PC,
+// The device agent's tool catalogue: one definition for the phone and the device,
 // and the web tools they share.
 //
 //   node --test test/
@@ -42,13 +42,13 @@ const DDG = `<div class="result results_links"><h2 class="result__title">
 <a class="result__snippet" href="//duckduckgo.com/l/?uddg=x">Demain &agrave; <b>Paris</b> : 13&#xB0;C, averses.</a></div>
 <div class="result results_links"><a class="result__a" href="https://second.example/page">Second</a></div>`
 
-test('the phone and the PC offer the same tools, from the same definitions', async () => {
+test('the phone and the device offer the same tools, from the same definitions', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'omni-catalogue-'))
   try {
     const phone = await androidTools(phoneFiles(), { show: () => {}, ui: () => {}, http: async () => ({}) })
-    const pc = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {} })
+    const device = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {} })
     const spec = (tools) => tools.map(({ name, description, parameters }) => ({ name, description, parameters }))
-    assert.deepEqual(spec(phone.tools), spec(pc))
+    assert.deepEqual(spec(phone.tools), spec(device))
     assert.deepEqual(phone.tools.map((tool) => tool.name),
       ['list_files', 'read_file', 'write_file', 'move_file', 'open', 'remember', 'forget', 'show', 'display', 'blade', 'probe_url',
         'ui_theme', 'ui_reactor', 'ui_orbit', 'ui_chrome', 'ui_effect', 'ui_screen', 'ui_reset', 'navigate', 'web_search', 'web_fetch'])
@@ -196,7 +196,7 @@ test('the web tools never reach a private address, directly or by redirect', asy
     'https://public.example/': { status: 302, headers: { location: 'http://192.168.1.1/admin' }, data: '' },
   })
   const fetch = webTools(http)[1]
-  for (const url of ['http://127.0.0.1:8787/health', 'http://192.168.1.1/', 'https://pc.tail1234.ts.net/file?path=C:/x',
+  for (const url of ['http://127.0.0.1:8787/health', 'http://192.168.1.1/', 'https://device.tail1234.ts.net/file?path=C:/x',
     'http://router/', 'http://[::1]/', 'http://nas.local/', 'file:///etc/passwd', 'not a url']) {
     await assert.rejects(fetch.run({ url }), /blocked host|url required/, url)
   }

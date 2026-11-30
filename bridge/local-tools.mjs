@@ -1,15 +1,15 @@
 /**
- * The PC's side of the device agent's tools, and what the local brain is told.
+ * The device's side of the device agent's tools, and what the local brain is told.
  *
  * The tools themselves — names, schemas, paging, the screen, the web — are the
  * shared catalogue in shared/tools.mjs, the same code the phone runs. This file
- * supplies only what is the PC's own: its disk, its memory file, its opener and
+ * supplies only what is the device's own: its disk, its memory file, its opener and
  * its shell.
  *
  * The file primitives obey the same rules as Claude's: the same folders, the
  * same refusal of anything that holds credentials (policy.mjs). Writing waits
  * for OMNI_ALLOW_WRITES like everything else. The bridge supplies the same
- * shell primitive to every PC model when writes are enabled.
+ * shell primitive to every device model when writes are enabled.
  */
 
 import { execFile, spawn } from 'node:child_process'
@@ -42,7 +42,7 @@ const MAX_READ_BYTES = 4 * 1024 * 1024
  * @param {boolean} [opts.camera]  Whether a blade may open the live camera view.
  * @param {(request: object) => Promise<object>} [opts.capture]  A camera frame from the interface (look, watch).
  * @param {(op: object) => Promise<string>} [opts.music]  The player in the interface.
- * @param {Function} [opts.sendFile]  Send a vetted file to the paired PC.
+ * @param {Function} [opts.sendFile]  Send a vetted file to the paired device.
  */
 export function localTools({ allowWrites = false, cwd, roots, shell = false, show, imageProblem, ui, camera = false, capture, music, page, sendFile } = {}) {
   /** The absolute path, or a thrown sentence saying why not. */
@@ -192,9 +192,9 @@ export function localSystemPrompt({ language, roots = [], inbox, allowWrites = f
     .join('\n\n')
 }
 
-/** What each group of the PC's catalogue is for; the first is where a turn starts. */
-const PC_GROUPS = {
-  pc: 'files, memory, web, shell and show',
+/** What each group of the device's catalogue is for; the first is where a turn starts. */
+const DEVICE_GROUPS = {
+  device: 'files, memory, web, shell and show',
   display: 'panels, articles, galleries, videos and PDFs on screen',
   interface: 'colours, reactor, orbits and effects of the interface',
   camera: 'look and watch through the camera',
@@ -206,7 +206,7 @@ const PC_GROUPS = {
 const ACTING = /^chrome_(click|type|key|form_input|find|scroll|close_tab|console|network)$/
 
 /**
- * The PC's catalogue in groups, for its local model: every schema at once is
+ * The device's catalogue in groups, for its local model: every schema at once is
  * several thousand tokens a small model has to read on each step, on the CPU.
  * Claude, which reads them fast, is given every tool through MCP.
  */
@@ -214,9 +214,9 @@ export function localToolGroups(tools) {
   const kind = (tool) => UI_TOOLS.has(tool.name) ? 'interface' : DISPLAY_TOOLS.has(tool.name) ? 'display'
     : CAMERA_TOOLS.has(tool.name) ? 'camera' : MUSIC_TOOLS.has(tool.name) ? 'music'
       : NAVIGATION_TOOLS.has(tool.name) ? 'navigation'
-      : tool.name.startsWith('chrome_') ? (ACTING.test(tool.name) ? 'browser_act' : 'browser') : 'pc'
-  const groups = Object.fromEntries(Object.keys(PC_GROUPS).map((group) => [group, tools.filter((tool) => kind(tool) === group)]))
-  const grouped = toolGroups(PC_GROUPS, groups)
+      : tool.name.startsWith('chrome_') ? (ACTING.test(tool.name) ? 'browser_act' : 'browser') : 'device'
+  const groups = Object.fromEntries(Object.keys(DEVICE_GROUPS).map((group) => [group, tools.filter((tool) => kind(tool) === group)]))
+  const grouped = toolGroups(DEVICE_GROUPS, groups)
   const others = grouped.others()
   return {
     ...grouped,

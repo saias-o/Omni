@@ -441,7 +441,7 @@ export function Hud() {
           smaller answer, and they should know which one they are getting. */}
       {(brain?.kind === 'local' || brain?.reason === 'Android') && (
         <div className="brain-local">
-          {brain.kind === 'claude' ? (IS_FRENCH ? 'MODÈLE PC' : 'PC MODEL') : (IS_FRENCH ? 'CERVEAU LOCAL' : 'LOCAL BRAIN')} · {brain.model.toUpperCase()}
+          {brain.kind === 'claude' ? (IS_FRENCH ? 'MODÈLE device' : 'device MODEL') : (IS_FRENCH ? 'CERVEAU LOCAL' : 'LOCAL BRAIN')} · {brain.model.toUpperCase()}
           {brain.reason && brain.reason !== 'chosen' && (
             <span className="brain-why">{brainReason(brain.reason)}</span>
           )}

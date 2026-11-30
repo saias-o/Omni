@@ -3,7 +3,7 @@
  * article, a video, a PDF... on the big surface) and `probe_url`.
  *
  * Defined once for every model and every device. A device supplies `show`,
- * which puts a blade on its interface (the WebSocket on the PC, the store on
+ * which puts a blade on its interface (the WebSocket on the device, the store on
  * the phone), and optionally `probe` (what is at a URL, through its own
  * guarded network stack). The browser sanitises markup before rendering it.
  *
@@ -183,7 +183,7 @@ Choosing what to open:
             in the user's Google Drive, pass its Drive link (or its file id)
             straight from the Drive search result — do NOT download it first,
             the viewer fetches it itself. For a PDF on the web, pass its URL.
-            For a PDF on the PC, pass its verified absolute path or file URL.
+            For a PDF on the device, pass its verified absolute path or file URL.
             Use this whenever they ask to see, open or show a PDF; reading its
             text yourself is for answering questions about it, not for showing it.
   markup  — your own composed HTML, in the same .hud-* system the display tool

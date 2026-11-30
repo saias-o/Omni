@@ -1,4 +1,4 @@
-import { pcKey, selectPairedPc } from './pc-pairing.mjs'
+import { deviceKey, selectPairedDevice } from './device-pairing.mjs'
 import { validateArguments, validatedTool } from './tool-validation.mjs'
 
 const DEVICE_PREFIX = /^(?:pc|ordinateur|appareil|device|computer)\s+/u
@@ -13,10 +13,10 @@ const contains = (text, value) => {
 
 /** Match device references only; the agent still decides what action to take. */
 export function deviceScope(text, peers, previous = null) {
-  const spoken = pcKey(text)
+  const spoken = deviceKey(text)
   const explicit = peers.filter(({ name, address }) => {
     if (spoken.includes(address)) return true
-    const key = pcKey(name)
+    const key = deviceKey(name)
     if (!key) return false
     const alias = key.replace(DEVICE_PREFIX, '')
     if (key !== alias && contains(spoken, key)) return true
@@ -35,19 +35,19 @@ export function scopePrompt(scope) {
   if (!scope) return ''
   if (!scope.length) return 'L’utilisateur vise un appareil distant. Demande quel appareil jumelé utiliser.'
   const names = scope.map(peer => peer.name || new URL(peer.address).hostname)
-  return `Appareil(s) visé(s) pour ce tour : ${names.join(', ')}. Les actions PC et chemins concernent cet appareil. Pour exécuter une commande, utilise run_command ou device_tool. Pour contrôler le résultat à l’écran, appelle capture_device_screen après le résultat de la commande.`
+  return `Appareil(s) visé(s) pour ce tour : ${names.join(', ')}. Les actions device et chemins concernent cet appareil. Pour exécuter une commande, utilise run_command ou device_tool. Pour contrôler le résultat à l’écran, appelle capture_device_screen après le résultat de la commande.`
 }
 
 export function resolveDevice(peers, scope, name) {
   const choices = scope ?? peers
   if (name) {
-    const selected = selectPairedPc(peers, name)
+    const selected = selectPairedDevice(peers, name)
     if (scope && !choices.some(peer => peer.address === selected.address)) {
       throw new Error('Cet appareil ne correspond pas à la demande en cours.')
     }
     return selected
   }
-  return selectPairedPc(choices)
+  return selectPairedDevice(choices)
 }
 
 export const deviceCaption = (peer) => peer.name || new URL(peer.address).hostname
@@ -91,7 +91,7 @@ export function routeDeviceActions(tools, scope, execute, remoteName = (name) =>
 }
 
 export async function deviceManifest(request, signal) {
-  const response = await request('/pc-tools', { signal })
+  const response = await request('/device-tools', { signal })
   if (!response.ok) throw new Error(`Outils de l’appareil indisponibles (HTTP ${response.status}).`)
   const manifest = await response.json()
   if (!Array.isArray(manifest.tools) || !Array.isArray(manifest.roots)) throw new Error('Capacités de l’appareil invalides.')
@@ -99,7 +99,7 @@ export async function deviceManifest(request, signal) {
 }
 
 export async function callDeviceTool(request, name, args, { signal, trace, compact } = {}) {
-  const response = await request('/pc-tools', {
+  const response = await request('/device-tools', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name, args, ...(trace ? { trace } : {}), ...(compact ? { compact: true } : {}) }), signal,
   })

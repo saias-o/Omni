@@ -2,22 +2,22 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { deviceLink, deviceScope, resolveDevice, routeDeviceActions } from '../shared/device-link.mjs'
 
-const unreal = { name: 'PC Unreal', address: 'https://unreal.example.ts.net' }
+const unreal = { name: 'device Unreal', address: 'https://unreal.example.ts.net' }
 const other = { name: 'Bureau', address: 'https://office.example.ts.net' }
 const peers = [unreal, other]
 const schema = { type: 'object', properties: { command: { type: 'string' } }, required: ['command'] }
 const fileSchema = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] }
 
-test('a follow-up keeps the named PC and cannot execute on the local PC or on another peer', async () => {
-  let scope = deviceScope('fais une capture du PC Unreal', peers)
-  scope = deviceScope('lance firefox sur le PC et fais une capture de preuve', peers, scope)
+test('a follow-up keeps the named device and cannot execute on the local device or on another peer', async () => {
+  let scope = deviceScope('fais une capture du device Unreal', peers)
+  scope = deviceScope('lance firefox sur le device et fais une capture de preuve', peers, scope)
   assert.deepEqual(scope, [unreal])
   const calls = []
   let local = 0
   const link = deviceLink({ connect: async (name) => {
     const peer = resolveDevice(peers, scope, name)
     return { name: peer.name, async fetch(path, init) {
-      assert.equal(path, '/pc-tools')
+      assert.equal(path, '/device-tools')
       if (!init.method) return Response.json({ roots: ['C:/Pictures'], tools: [
         { name: 'run_command', parameters: schema }, { name: 'read_file', parameters: fileSchema },
       ] })
@@ -38,13 +38,13 @@ test('a follow-up keeps the named PC and cannot execute on the local PC or on an
   ])
   await assert.rejects(link.tool.run({ device: other.name, tool: 'run_command', args: { command: 'firefox' } }), /ne correspond pas/)
   assert.equal(local, 0)
-  scope = deviceScope('lance firefox sur mon PC local', peers, scope)
+  scope = deviceScope('lance firefox sur mon device local', peers, scope)
   assert.equal(await command.run({ command: 'firefox' }), 'local')
   assert.equal(local, 1)
 })
 
-test('an unknown named destination does not fall back to the local PC', async () => {
-  const scope = deviceScope('lance firefox sur le PC Inconnu', peers)
+test('an unknown named destination does not fall back to the local device', async () => {
+  const scope = deviceScope('lance firefox sur le device Inconnu', peers)
   assert.deepEqual(scope, [])
-  assert.throws(() => resolveDevice(peers, scope), /Aucun PC jumelé/)
+  assert.throws(() => resolveDevice(peers, scope), /Aucun device jumelé/)
 })

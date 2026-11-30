@@ -1,9 +1,9 @@
 /**
  * The `ui_*` tools: OMNI's control of his own face, on every device.
  *
- * The interface is the same React code on the PC and the phone, so the tools
+ * The interface is the same React code on the device and the phone, so the tools
  * are defined once here. A device supplies one primitive, `ui(op, args)`, that
- * hands an operation to its interface: down the WebSocket on the PC, straight
+ * hands an operation to its interface: down the WebSocket on the device, straight
  * into the store on the phone. The contract is { op, args } with op one of
  * patch, orbit, effect, screen, reset.
  *

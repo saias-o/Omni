@@ -3,7 +3,7 @@
  *
  * Defined once for every model. A device supplies `capture(request)`, which
  * asks the screen that owns the camera for a frame and resolves with
- * { data, mimeType } (base64) or { error }. On the PC it travels the socket to
+ * { data, mimeType } (base64) or { error }. On the device it travels the socket to
  * the browser; a device whose models cannot see images does not supply it, and
  * these tools are then not offered there.
  *

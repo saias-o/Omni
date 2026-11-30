@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { isAndroid, OmniFiles, OmniLlm, OmniModels } from '../lib/android'
-import { readDeviceSettings, saveDeviceSettings, pcAddress } from '../lib/deviceSettings'
+import { readDeviceSettings, saveDeviceSettings, deviceAddress } from '../lib/deviceSettings'
 import { submitCode } from '../lib/access'
-import { bridgeFetch, forgetPcAccess } from '../lib/bridgeAuth'
+import { bridgeFetch, forgetDeviceAccess } from '../lib/bridgeAuth'
 import './android-settings.css'
 
 export function AndroidSettings() {
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState(readDeviceSettings)
-  const [pcs, setPcs] = useState(settings.pcs.join('\n'))
+  const [devices, setDevices] = useState(settings.devices.join('\n'))
   const [code, setCode] = useState('')
-  const [codePc, setCodePc] = useState<string | null>(null)
+  const [codeDevice, setCodeDevice] = useState<string | null>(null)
   const [model, setModel] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,19 +33,19 @@ export function AndroidSettings() {
   }, [])
 
   useEffect(() => {
-    setCodePc(null)
-    if (!isAndroid || !open || !pcs.trim()) return
+    setCodeDevice(null)
+    if (!isAndroid || !open || !devices.trim()) return
     const abort = new AbortController()
-    let pc: string
-    try { pc = pcAddress(pcs.split('\n')[0]) } catch { return }
-    void bridgeFetch(`${pc}/auth`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(2500)]) }, pc)
+    let device: string
+    try { device = deviceAddress(devices.split('\n')[0]) } catch { return }
+    void bridgeFetch(`${device}/auth`, { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(2500)]) }, device)
       .then(async (res) => {
         if (!res.ok) return
         const access = await res.json()
-        if (!abort.signal.aborted && access.required && !access.ok) setCodePc(pc)
+        if (!abort.signal.aborted && access.required && !access.ok) setCodeDevice(device)
       }).catch(() => {})
     return () => abort.abort()
-  }, [open, pcs])
+  }, [open, devices])
 
   if (!isAndroid) return null
 
@@ -56,12 +56,12 @@ export function AndroidSettings() {
     finally { setBusy(false) }
   }
 
-  const addresses = () => pcs.split('\n').map((s) => s.trim()).filter(Boolean).map(pcAddress)
+  const addresses = () => devices.split('\n').map((s) => s.trim()).filter(Boolean).map(deviceAddress)
   const save = (next: string[]) => {
-    const previous = readDeviceSettings().pcs
-    saveDeviceSettings({ ...settings, pcs: next })
+    const previous = readDeviceSettings().devices
+    saveDeviceSettings({ ...settings, devices: next })
     for (const address of previous) {
-      if (!next.includes(address)) forgetPcAccess(address)
+      if (!next.includes(address)) forgetDeviceAccess(address)
     }
   }
 
@@ -69,7 +69,7 @@ export function AndroidSettings() {
     <button className="android-settings-toggle" aria-label="Réglages Android" title="Réglages Android" onClick={() => {
       const saved = readDeviceSettings()
       setSettings(saved)
-      setPcs(saved.pcs.join('\n'))
+      setDevices(saved.devices.join('\n'))
       setOpen(true)
     }}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v3l4 3 3-1 3 1 4-3v-3l2-2-2-4-3-1-1-3Z" /><circle cx="12" cy="11" r="3" /></svg>
@@ -80,16 +80,16 @@ export function AndroidSettings() {
         <h2 id="android-title">OMNI sur ce téléphone</h2>
         <label>Cerveau
           <select value={settings.mode} onChange={(e) => setSettings({ ...settings, mode: e.target.value as typeof settings.mode })}>
-            <option value="auto">Automatique : PC disponible, sinon téléphone</option>
-            <option value="pc">PC distant</option>
-            <option value="device">Gemma sur le téléphone</option>
+            <option value="auto">Automatique : device disponible, sinon téléphone</option>
+            <option value="remote">device distant</option>
+            <option value="local">Gemma sur le téléphone</option>
           </select>
         </label>
-        {Object.values(settings.pcNames).length > 0 && <p>PC nommés : {Object.values(settings.pcNames).join(', ')}</p>}
-        <label>Adresses HTTPS des PC Tailscale, une par ligne
-          <textarea value={pcs} onChange={(e) => setPcs(e.target.value)} placeholder="https://pc.nom.ts.net" rows={3} />
+        {Object.values(settings.deviceNames).length > 0 && <p>device nommés : {Object.values(settings.deviceNames).join(', ')}</p>}
+        <label>Adresses HTTPS des device Tailscale, une par ligne
+          <textarea value={devices} onChange={(e) => setDevices(e.target.value)} placeholder="https://device.nom.ts.net" rows={3} />
         </label>
-        <p>Si le PC exige un code, saisissez-le une fois pour mémoriser le jumelage sur ce téléphone.</p>
+        <p>Si le device exige un code, saisissez-le une fois pour mémoriser le jumelage sur ce téléphone.</p>
         <label>Calcul du modèle local
           <select value={settings.backend} onChange={(e) => setSettings({ ...settings, backend: e.target.value as 'cpu' | 'gpu' })}>
             <option value="gpu">GPU, avec repli CPU</option><option value="cpu">CPU</option>
@@ -118,19 +118,19 @@ export function AndroidSettings() {
         <h3>Fichiers Android</h3>
         <p>{granted ? 'Accès au stockage accordé.' : 'Autorisez le stockage partagé pour que OMNI puisse ranger vos fichiers.'}</p>
         <button onClick={() => void run(async () => { await OmniFiles.requestAccess() })}>Autoriser les fichiers</button>
-        {codePc && <>
-        <h3>Ce PC demande un code supplémentaire</h3>
+        {codeDevice && <>
+        <h3>Ce device demande un code supplémentaire</h3>
         <label>Code d’accès<input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX" /></label>
         <button disabled={busy || !code.trim()} onClick={() => void run(async () => {
           const next = addresses()
-          const verdict = await submitCode(code, codePc)
+          const verdict = await submitCode(code, codeDevice)
           setCode('')
           if (verdict === 'ok') {
             save(next)
             window.location.reload()
           } else setStatus(verdict === 'wrong' ? 'Code d’accès incorrect.' : verdict === 'locked'
-            ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'PC distant injoignable.')
-        })}>Associer le PC</button>
+            ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'device distant injoignable.')
+        })}>Associer le device</button>
         </>}
         <p role="status" aria-live="polite">{status}</p>
       </section>

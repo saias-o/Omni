@@ -10,11 +10,11 @@ import { mediaRoutes } from '../bridge/routes/media.mjs'
 const { diskPath } = await tsImport('../src/lib/diskPath.ts', import.meta.url)
 const { mediaUrl, pdfUrl } = await tsImport('../src/lib/mediaUrl.ts', import.meta.url)
 
-const MOBILE = 'https://pc.example.ts.net'
+const MOBILE = 'https://device.example.ts.net'
 const LOCAL = 'http://localhost:8787'
 const shot = 'C:\\Users\\you\\Pictures\\capture 100%.png'
 
-test('Windows screenshot paths and file URLs reach the PC through the mobile bridge', () => {
+test('Windows screenshot paths and file URLs reach the device through the mobile bridge', () => {
   for (const source of [shot, `/${shot}`, 'file:///C:/Users/you/Pictures/capture%20100%25.png',
     'file:/C:/Users/you/Pictures/capture%20100%25.png',
     'file://localhost/C:/Users/you/Pictures/capture%20100%25.png']) {
@@ -25,7 +25,7 @@ test('Windows screenshot paths and file URLs reach the PC through the mobile bri
   }
 })
 
-test('PC localhost media URLs use the phone connection instead of a second proxy', () => {
+test('device localhost media URLs use the phone connection instead of a second proxy', () => {
   for (const host of ['localhost', '127.0.0.1', '[::1]']) {
     for (const route of ['file?path=' + encodeURIComponent(shot),
       'img?url=https%3A%2F%2Fexample.com%2Fa.png&sig=abc',
@@ -41,7 +41,7 @@ test('ordinary web images still use the proxy and assets and inline images are p
   const remote = 'https://example.com/image.png'
   assert.equal(mediaUrl(remote, MOBILE), `${MOBILE}/img?url=${encodeURIComponent(remote)}`)
   assert.equal(mediaUrl(remote, MOBILE, 'media'), `${MOBILE}/media?url=${encodeURIComponent(remote)}`)
-  for (const src of ['/icon.svg', '/assets/icon.png', '/file?path=x', 'data:image/png;base64,abc', 'blob:https://pc.example.ts.net/id']) {
+  for (const src of ['/icon.svg', '/assets/icon.png', '/file?path=x', 'data:image/png;base64,abc', 'blob:https://device.example.ts.net/id']) {
     assert.equal(mediaUrl(src, MOBILE), src)
   }
   assert.equal(mediaUrl(`${MOBILE}/file?path=x`, MOBILE), `${MOBILE}/file?path=x`)
@@ -54,11 +54,11 @@ test('ordinary web images still use the proxy and assets and inline images are p
 test('explicit local file URLs can use any root without treating app assets as disk files', () => {
   assert.equal(diskPath('file:///screenshots/shot%20one.png'), '/screenshots/shot one.png')
   assert.equal(diskPath('/tmp/capture 100%.png'), '/tmp/capture 100%.png')
-  assert.equal(diskPath('file://other-pc/share/shot.png'), null)
+  assert.equal(diskPath('file://other-device/share/shot.png'), null)
   assert.equal(diskPath('/assets/icon.png'), null)
 })
 
-test('PDF blades route PC files through the selected bridge and preserve web and Drive viewers', () => {
+test('PDF blades route device files through the selected bridge and preserve web and Drive viewers', () => {
   for (const source of ['C:\\Users\\you\\Downloads\\article 100%.pdf', 'file:///C:/Users/you/Downloads/article%20100%25.pdf']) {
     const url = new URL(pdfUrl(source, MOBILE))
     assert.equal(url.origin, MOBILE)
@@ -69,10 +69,10 @@ test('PDF blades route PC files through the selected bridge and preserve web and
   assert.equal(pdfUrl(online, LOCAL), `${LOCAL}/pdf?url=${encodeURIComponent(online)}`)
   const driveId = 'abcdefghijklmnopqrstuvwx'
   assert.equal(pdfUrl(driveId, LOCAL), `https://drive.google.com/file/d/${driveId}/preview`)
-  assert.equal(pdfUrl('file://another-pc/share/article.pdf', LOCAL), null)
+  assert.equal(pdfUrl('file://another-device/share/article.pdf', LOCAL), null)
 })
 
-test('the PC PDF endpoint serves only verified PDFs inside the file tool roots', async t => {
+test('the device PDF endpoint serves only verified PDFs inside the file tool roots', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'omni-local-pdf-'))
   const workspace = join(dir, 'shared')
   const pdf = Buffer.from('%PDF-1.4\n%%EOF\n')

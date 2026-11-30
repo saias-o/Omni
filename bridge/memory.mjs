@@ -31,7 +31,7 @@ export function readFacts() {
   return existsSync(MEMORY_FILE) ? parseFacts(readFileSync(MEMORY_FILE, 'utf8')) : []
 }
 
-/** The PC's memory primitive: the whole file. Its rules are shared/memory.mjs. */
+/** The device's memory primitive: the whole file. Its rules are shared/memory.mjs. */
 export const memoryFile = {
   read: () => (existsSync(MEMORY_FILE) ? readFileSync(MEMORY_FILE, 'utf8') : ''),
   write(text) {

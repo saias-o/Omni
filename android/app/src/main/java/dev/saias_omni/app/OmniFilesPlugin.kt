@@ -85,7 +85,7 @@ class OmniFilesPlugin : Plugin() {
                 val name = call.getString("name") ?: ""
                 android.util.Log.i("OmniFiles", "Running $name on Android")
                 // Primitives only: filtering, paging and wording belong to the tool
-                // catalogue shared with the PC (shared/tools.mjs).
+                // catalogue shared with the device (shared/tools.mjs).
                 val result: String = when (name) {
                     "list_files" -> {
                         val folder = vet(args.optString("folder", shared.path))
@@ -188,7 +188,7 @@ class OmniFilesPlugin : Plugin() {
     }
 
     // The memory file, whole: its format, limits and matching are the shared
-    // rules (shared/memory.mjs), applied in the WebView as on the PC.
+    // rules (shared/memory.mjs), applied in the WebView as on the device.
     @PluginMethod fun readMemory(call: PluginCall) {
         val text = synchronized(this) { if (memory.exists()) memory.readText() else "" }
         call.resolve(JSObject().put("text", text))
@@ -239,7 +239,7 @@ class OmniFilesPlugin : Plugin() {
                 val token = call.getString("token") ?: ""
                 if (token.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $token")
                 conn.outputStream.use { output -> file.inputStream().use { it.copyTo(output, 128 * 1024) } }
-                require(conn.responseCode == 200) { "PC upload refused (${conn.responseCode})" }
+                require(conn.responseCode == 200) { "device upload refused (${conn.responseCode})" }
                 val json = conn.inputStream.bufferedReader().use { it.readText().take(8192) }
                 call.resolve(JSObject(json))
             } catch (e: Exception) { call.reject(e.message ?: "Upload failed", e) }

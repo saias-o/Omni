@@ -679,7 +679,7 @@ function fromResult(out) {
 
 /**
  * The user's own Chrome as catalogue entries: the same definitions for Claude
- * (through the MCP adapter), the local model and the phone (through /pc-tools).
+ * (through the MCP adapter), the local model and the phone (through /device-tools).
  * Arguments are forgiving: anything the extension will tolerate is passed on.
  *
  * The acting half is withheld unless writes are allowed. This browser is

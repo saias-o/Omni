@@ -48,41 +48,41 @@ test('the last step cannot execute a tool the model was not offered', async () =
   assert.equal(writes, 0)
 })
 
-test('existing history retains completed tool observations so a follow-up uses the returned PC path', async () => {
-  const pcPath = 'C:/workspace/inbox/received.txt'
+test('existing history retains completed tool observations so a follow-up uses the returned device path', async () => {
+  const devicePath = 'C:/workspace/inbox/received.txt'
   let saved, uploads = 0, moved
   const tools = [
-    { name: 'upload_to_pc', parameters: {}, run: () => { uploads++; return JSON.stringify({ path: pcPath }) } },
-    { name: 'pc_move_file', parameters: {}, run: (args) => { moved = args; return 'Moved.' } },
+    { name: 'upload_to_device', parameters: {}, run: () => { uploads++; return JSON.stringify({ path: devicePath }) } },
+    { name: 'device_move_file', parameters: {}, run: (args) => { moved = args; return 'Moved.' } },
   ]
   let step = 0
-  const text = await agentTurn('Transfère la pièce jointe sur le PC.', {
+  const text = await agentTurn('Transfère la pièce jointe sur le device.', {
     tools, onMessages: (messages) => { saved = messages },
     chat: async function* () {
       yield { message: step++ === 0
-        ? { tool_calls: [{ function: { name: 'upload_to_pc', arguments: { path: '/phone/inbox/file.txt' } } }] }
-        : { content: 'Fichier reçu sur le PC.' } }
+        ? { tool_calls: [{ function: { name: 'upload_to_device', arguments: { path: '/phone/inbox/file.txt' } } }] }
+        : { content: 'Fichier reçu sur le device.' } }
     },
   })
   assert.equal(saved.length, 4)
   let next
   step = 0
   await agentTurn('Range-le dans Images.', {
-    history: [{ user: 'Transfère la pièce jointe sur le PC.', omni: text, messages: saved }], tools,
+    history: [{ user: 'Transfère la pièce jointe sur le device.', omni: text, messages: saved }], tools,
     onMessages: (messages) => { next = messages },
     chat: async function* (messages) {
-      const received = messages.find((m) => m.role === 'tool' && m.tool_name === 'upload_to_pc')
-      assert.equal(JSON.parse(received.content).path, pcPath)
-      assert.equal(messages.filter((m) => m.role === 'user' && m.content === 'Transfère la pièce jointe sur le PC.').length, 1)
+      const received = messages.find((m) => m.role === 'tool' && m.tool_name === 'upload_to_device')
+      assert.equal(JSON.parse(received.content).path, devicePath)
+      assert.equal(messages.filter((m) => m.role === 'user' && m.content === 'Transfère la pièce jointe sur le device.').length, 1)
       yield { message: step++ === 0
-        ? { tool_calls: [{ function: { name: 'pc_move_file', arguments: { from: JSON.parse(received.content).path, to: 'C:/Pictures/file.txt' } } }] }
+        ? { tool_calls: [{ function: { name: 'device_move_file', arguments: { from: JSON.parse(received.content).path, to: 'C:/Pictures/file.txt' } } }] }
         : { content: 'Fichier rangé.' } }
     },
   })
   assert.equal(uploads, 1)
-  assert.deepEqual(moved, { from: pcPath, to: 'C:/Pictures/file.txt' })
+  assert.deepEqual(moved, { from: devicePath, to: 'C:/Pictures/file.txt' })
   assert.equal(next[0].content, 'Range-le dans Images.')
-  assert.ok(!next.some((m) => m.tool_name === 'upload_to_pc'))
+  assert.ok(!next.some((m) => m.tool_name === 'upload_to_device'))
 })
 
 test('native reasoning stays within the current tool cycle and out of saved conversation', async () => {

@@ -20,18 +20,18 @@ function windowsCapture(name) {
 }
 
 /** Fixed capture on a paired Windows device, then authenticated PNG retrieval. */
-export async function capturePcScreen(request, signal) {
+export async function captureDeviceScreen(request, signal) {
   const timeout = AbortSignal.timeout(45_000)
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
-  const manifestResponse = await request('/pc-tools', { signal: combined })
+  const manifestResponse = await request('/device-tools', { signal: combined })
   if (!manifestResponse.ok) throw new Error(`Outils de l’appareil distant indisponibles (HTTP ${manifestResponse.status}).`)
   const manifest = await manifestResponse.json()
   if (manifest.platform !== 'win32') throw new Error('Cet appareil distant ne fournit pas de capture d’écran Windows.')
   if (!manifest.allowWrites || !manifest.tools?.some(tool => tool.name === 'run_command')) {
-    throw new Error('La capture nécessite le mode PC complet sur l’Omni distant.')
+    throw new Error('La capture nécessite le mode device complet sur l’Omni distant.')
   }
   const name = `omni-screen-${crypto.randomUUID()}.png`
-  const capture = await request('/pc-tools', {
+  const capture = await request('/device-tools', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'run_command', args: { command: windowsCapture(name) } }), signal: combined,
   })

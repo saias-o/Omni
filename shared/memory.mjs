@@ -3,7 +3,7 @@
  *
  * One Markdown file of short facts, one bullet each. A device supplies only
  * reading and writing its own file; the format, the limits, deduplication and
- * what `forget` matches live here. Both existing files are read: the PC's
+ * what `forget` matches live here. Both existing files are read: the device's
  * `# OMNI memory` with dated facts and the phone's older `# Memory` with
  * plain ones. Any line starting with "- " is a fact.
  *

@@ -6,7 +6,7 @@
  * named and described, so it knows where to switch without paying for their
  * schemas. A large model is simply offered every tool and no selector.
  *
- * Used for on-device Gemma on the phone and for the PC's local model; the
+ * Used for on-device Gemma on the phone and for the device's local model; the
  * groups themselves are each device's.
  *
  * Browser-safe.

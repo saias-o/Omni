@@ -314,7 +314,7 @@ export function mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT 
       return
     }
 
-    // A PDF from the PC or the web, served to the blade's browser PDF viewer.
+    // A PDF from the device or the web, served to the blade's browser PDF viewer.
     if (req.method === 'GET' && req.url?.startsWith('/pdf?')) {
       const search = new URL(req.url, 'http://x').searchParams
       try {

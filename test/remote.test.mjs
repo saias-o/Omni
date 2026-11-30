@@ -17,11 +17,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tsImport } from 'tsx/esm/api'
-import { pairedPc } from '../bridge/paired-pc.mjs'
+import { pairedDevices } from '../bridge/paired-devices.mjs'
 import { localTools } from '../bridge/local-tools.mjs'
 
 const SERVER = fileURLToPath(new URL('../bridge/server.mjs', import.meta.url))
-const NAME = 'pc.example.ts.net'
+const NAME = 'device.example.ts.net'
 const SECOND_NAME = 'laptop.example.ts.net'
 
 let dir
@@ -153,14 +153,14 @@ test('serves the interface without a code, and nothing outside it', async () => 
 
 test('every endpoint is closed until the code has been given', async () => {
   assert.deepEqual(JSON.parse((await call('/auth')).text), { required: true, ok: false })
-  for (const path of ['/pc-tools', '/inference', '/health', '/file?path=/tmp/x.png', '/img?url=https://example.com/a.png', '/page?url=https://example.com']) {
+  for (const path of ['/device-tools', '/inference', '/health', '/file?path=/tmp/x.png', '/img?url=https://example.com/a.png', '/page?url=https://example.com']) {
     assert.equal((await call(path)).status, 401, path)
   }
   assert.equal((await call('/tts', { method: 'POST', body: '{"text":"hi"}' })).status, 401)
   // Handing OMNI a file writes to the computer's disk: not without the code.
   assert.equal((await call('/upload?name=x.txt', { method: 'POST', body: 'x' })).status, 401)
   assert.equal((await call('/inference', { method: 'POST', body: '{}' })).status, 401)
-  assert.equal((await call('/pc-tools', { method: 'POST', body: '{}' })).status, 401)
+  assert.equal((await call('/device-tools', { method: 'POST', body: '{}' })).status, 401)
   assert.equal(await wsHandshake({ Host: NAME, Origin: `https://${NAME}` }), 401)
 })
 
@@ -201,7 +201,7 @@ test('a signed image URL fetches that image and no other', async () => {
   assert.equal((await call(`/health?url=${encodeURIComponent(url)}&sig=${sig}`)).status, 401)
 })
 
-test('a PC screenshot is delivered intact through the authenticated mobile media URL', async () => {
+test('a device screenshot is delivered intact through the authenticated mobile media URL', async () => {
   const { mediaUrl } = await tsImport('../src/lib/mediaUrl.ts', import.meta.url)
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/YQAAAAASUVORK5CYII=', 'base64')
   const path = join(dir, 'screen with spaces.png')
@@ -251,17 +251,17 @@ test('the local port is unchanged: no code, and no interface', async () => {
   assert.equal((await call('/health', { to: localPort })).status, 403) // the remote name means nothing here
 })
 
-test('paired PC settings accept only the local interface', async () => {
+test('paired device settings accept only the local interface', async () => {
   const host = `127.0.0.1:${localPort}`
-  assert.equal((await call('/paired-pc', { to: localPort, headers: { host } })).status, 403)
-  assert.equal((await call('/paired-pc', { to: localPort, headers: { host, origin: 'https://omni.localhost' } })).status, 403)
-  const local = await call('/paired-pc', { to: localPort, headers: { host, origin: 'http://localhost:5173' } })
+  assert.equal((await call('/paired-devices', { to: localPort, headers: { host } })).status, 403)
+  assert.equal((await call('/paired-devices', { to: localPort, headers: { host, origin: 'https://omni.localhost' } })).status, 403)
+  const local = await call('/paired-devices', { to: localPort, headers: { host, origin: 'http://localhost:5173' } })
   assert.equal(local.status, 200)
-  assert.deepEqual(Object.keys(JSON.parse(local.text)).sort(), ['allowWrites', 'pcs'])
-  assert.equal((await call('/paired-pc', { method: 'POST' })).status, 404)
+  assert.deepEqual(Object.keys(JSON.parse(local.text)).sort(), ['allowWrites', 'devices'])
+  assert.equal((await call('/paired-devices', { method: 'POST' })).status, 404)
 })
 
-test('named desktop transfers keep legacy pairings and reach the named PC after restart', async () => {
+test('named desktop transfers keep legacy pairings and reach the named device after restart', async () => {
   const address = `https://${NAME}`
   const second = `https://${SECOND_NAME}`
   const connections = join(dir, 'outbound')
@@ -286,25 +286,25 @@ test('named desktop transfers keep legacy pairings and reach the named PC after 
     })
     return new Response(response.bytes, { status: response.status, headers: response.headers })
   }
-  const pairing = pairedPc({ dir: connections, fetcher })
+  const pairing = pairedDevices({ dir: connections, fetcher })
   await assert.rejects(pairing.pair('https://outside.example', code), /Tailscale/)
   assert.equal(await pairing.pair(address, code), address)
-  const store = join(connections, 'pc.json')
-  const { pcs: [stored] } = JSON.parse(readFileSync(store, 'utf8'))
+  const store = join(connections, 'device.json')
+  const { devices: [stored] } = JSON.parse(readFileSync(store, 'utf8'))
   assert.equal(stored.address, address)
   assert.notEqual(stored.token, code)
   if (process.platform === 'win32') assert.doesNotMatch(stored.token, /^[a-f0-9]{64}$/)
 
-  writeFileSync(store, JSON.stringify({ address, token: stored.token })) // original single-PC format
-  const restarted = pairedPc({ dir: connections, fetcher })
+  writeFileSync(store, JSON.stringify({ address, token: stored.token })) // original single-device format
+  const restarted = pairedDevices({ dir: connections, fetcher })
   assert.deepEqual(await restarted.list(), [{ address, name: '' }])
   assert.equal(await restarted.pair(second, code, 'Buréau'), second)
   assert.deepEqual(await restarted.list(), [{ address, name: '' }, { address: second, name: 'Buréau' }])
   const options = { cwd: dir, roots: [dir], sendFile: restarted.send }
-  assert.ok(!localTools(options).some(({ name }) => name === 'upload_to_pc'))
-  const send = localTools({ ...options, allowWrites: true }).find(({ name }) => name === 'upload_to_pc')
-  await assert.rejects(send.run({ path: input }), /Précisez le PC/)
-  const receipt = JSON.parse(await send.run({ path: input, pc: 'bureau' }))
+  assert.ok(!localTools(options).some(({ name }) => name === 'upload_to_device'))
+  const send = localTools({ ...options, allowWrites: true }).find(({ name }) => name === 'upload_to_device')
+  await assert.rejects(send.run({ path: input }), /Précisez le device/)
+  const receipt = JSON.parse(await send.run({ path: input, device: 'bureau' }))
   assert.equal(receipt.name, 'example & attachment.bin')
   assert.deepEqual(readFileSync(receipt.path), bytes)
   assert.deepEqual(readFileSync(input), bytes)
@@ -312,7 +312,7 @@ test('named desktop transfers keep legacy pairings and reach the named PC after 
   await restarted.forget(second)
   assert.deepEqual(await restarted.list(), [{ address, name: '' }])
   await restarted.forget()
-  await assert.rejects(send.run({ path: input }), /Aucun PC jumelé/)
+  await assert.rejects(send.run({ path: input }), /Aucun device jumelé/)
 })
 
 test('the Android origin needs an owner identity, CORS and a bearer token', async () => {
@@ -331,11 +331,11 @@ test('the Android origin needs an owner identity, CORS and a bearer token', asyn
   const health = await call('/health', { headers: { ...app, authorization: `Bearer ${token}` } })
   assert.equal(health.status, 200)
   assert.equal(health.headers['access-control-allow-origin'], app.origin)
-  const pc = await call('/pc-tools', { headers: { ...app, authorization: `Bearer ${token}` } })
-  assert.equal(pc.status, 200)
-  assert.equal(pc.headers['access-control-allow-origin'], app.origin)
-  assert.ok(JSON.parse(pc.text).tools.some((tool) => tool.name === 'list_files'))
-  assert.equal((await call('/pc-tools', { headers: { origin: app.origin, authorization: `Bearer ${token}` } })).status, 403)
+  const device = await call('/device-tools', { headers: { ...app, authorization: `Bearer ${token}` } })
+  assert.equal(device.status, 200)
+  assert.equal(device.headers['access-control-allow-origin'], app.origin)
+  assert.ok(JSON.parse(device.text).tools.some((tool) => tool.name === 'list_files'))
+  assert.equal((await call('/device-tools', { headers: { origin: app.origin, authorization: `Bearer ${token}` } })).status, 403)
   assert.equal((await call('/health', { headers: { ...app, origin: 'https://attacker.example', authorization: `Bearer ${token}` } })).status, 403)
   assert.equal((await call('/health', { headers: { ...app, origin: 'https://omni.localhost.evil', authorization: `Bearer ${token}` } })).status, 403)
   assert.equal((await call('/health', { headers: { origin: app.origin, authorization: `Bearer ${token}` } })).status, 403)

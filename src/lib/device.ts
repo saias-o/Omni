@@ -1,14 +1,14 @@
 import { agentTurn, type ChatMessage, type ChatChunk } from '../../shared/agent-loop.mjs'
 import { androidCatalogue, androidChat, androidTools, type AndroidRoute } from '../../shared/android-agent.mjs'
 import { remoteChat } from '../../shared/remote-chat.mjs'
-import { pcTools } from '../../shared/pc-agent.mjs'
-import { pairDeviceTool, uploadToPc, type PairDevice, type SendPairedFile } from '../../shared/pc-pairing.mjs'
-import { captureDeviceTool, capturePcScreen } from '../../shared/pc-capture.mjs'
+import { remoteDeviceTools } from '../../shared/device-agent.mjs'
+import { pairDeviceTool, uploadToDevice, type PairDevice, type SendPairedFile } from '../../shared/device-pairing.mjs'
+import { captureDeviceTool, captureDeviceScreen } from '../../shared/device-capture.mjs'
 import { deviceCaption, deviceLink, deviceScope, downloadDeviceTool, fetchDeviceFile, resolveDevice, routeDeviceActions, scopePrompt, type Peer } from '../../shared/device-link.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
-import { androidPairedPcs, readDeviceSettings } from './deviceSettings'
+import { androidPairedDevices, readDeviceSettings } from './deviceSettings'
 import { CapacitorHttp } from '@capacitor/core'
 import { webImage, type WebHttp } from '../../shared/web-tools.mjs'
 import { appendExchange } from '../../shared/conversation.mjs'
@@ -37,10 +37,10 @@ function dataUrl(blob: Blob): Promise<string> {
 /**
  * Width ceiling for a camera frame leaving the phone.
  *
- * The frame travels to the PC inside the /inference body, which also carries
+ * The frame travels to the device inside the /inference body, which also carries
  * the conversation and every schema inside 256 kB. A full-size still is 150 to
  * 250 kB of base64 on its own, so the phone asks the camera for a smaller one
- * rather than sending something the budget then has to throw away. The PC's own
+ * rather than sending something the budget then has to throw away. The device's own
  * socket has no such limit and keeps full-size frames.
  */
 const PHONE_FRAME_WIDTH = 1024
@@ -84,7 +84,7 @@ export async function warm(): Promise<void> {
   await OmniLlm.load({ modelPath: model.path, backend: readDeviceSettings().backend })
 }
 
-export async function ask(prompt: string, handlers: AskHandlers, files: string[], { inference, pcUrl }: AndroidRoute, pair?: PairDevice): Promise<{ text: string; tools: string[] }> {
+export async function ask(prompt: string, handlers: AskHandlers, files: string[], { inference, remoteUrl }: AndroidRoute, pair?: PairDevice): Promise<{ text: string; tools: string[] }> {
   cancel()
   await settled.catch(() => {})
   const controller = new AbortController()
@@ -94,14 +94,14 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
   const trace = (event: string, data?: Record<string, unknown>) => logger.record(event, data)
   const operation = (async () => {
     await trace('turn.start', { text: prompt, files, history, inference })
-    if (inference === 'device') await warm()
+    if (inference === 'local') await warm()
     controller.signal.throwIfAborted()
-    let hostOnline = Boolean(pcUrl)
-    // The model and the devices are chosen apart: whichever model thinks, PC
-    // tools go to the PC that serves them and phone tools stay on the phone.
-    const onPhone = () => model.source() === 'device'
-    const fetchPc = (input: string, init?: RequestInit) => bridgeFetch(input, init, pcUrl!)
-    const peers = androidPairedPcs()
+    let hostOnline = Boolean(remoteUrl)
+    // The model and the devices are chosen apart: whichever model thinks, device
+    // tools go to the device that serves them and phone tools stay on the phone.
+    const onPhone = () => model.source() === 'local'
+    const fetchDevice = (input: string, init?: RequestInit) => bridgeFetch(input, init, remoteUrl!)
+    const peers = androidPairedDevices()
     const named = peers.some(peer => peer.name)
     const scope = deviceScope(prompt, peers, activeDevices && activeDevices.filter(device => peers.some(peer => peer.address === device.address)))
     activeDevices = scope
@@ -128,8 +128,8 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
         return shown
       },
     })
-    const sendFile: SendPairedFile = (path, { pc }) => {
-      const url = !scope && !pc && pcUrl && !named ? pcUrl : scopedPeer(pc).address
+    const sendFile: SendPairedFile = (path, { device }) => {
+      const url = !scope && !device && remoteUrl && !named ? remoteUrl : scopedPeer(device).address
       return OmniFiles.upload({ path, url, token: accessToken(url) })
     }
     const pairedTools = [
@@ -152,7 +152,7 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       })] : []),
       ...(peers.length ? [captureDeviceTool(async (device, { signal } = {}) => {
         const peer = scopedPeer(device)
-        const capture = await capturePcScreen(request(peer), signal)
+        const capture = await captureDeviceScreen(request(peer), signal)
         const url = await dataUrl(new Blob([capture.bytes], { type: 'image/png' }))
         signal?.throwIfAborted()
         const title = deviceCaption(peer)
@@ -160,23 +160,23 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
         return JSON.stringify({ device: title, width: capture.width, height: capture.height })
       })] : []),
     ]
-    const transferOnly = { tools: [...pairedTools, ...(named ? [uploadToPc(sendFile)] : [])], system: '' }
+    const transferOnly = { tools: [...pairedTools, ...(named ? [uploadToDevice(sendFile)] : [])], system: '' }
     const discover = async () => {
       try {
-        const found = await pcTools(fetchPc, pcUrl!, OmniFiles, () => accessToken(pcUrl!),
+        const found = await remoteDeviceTools(fetchDevice, remoteUrl!, OmniFiles, () => accessToken(remoteUrl!),
           AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone, sendFile)
         if (!found.tools.length && named) return { ...found, tools: transferOnly.tools }
         hostOnline = true
         const tools = routeDeviceActions(found.tools, () => scope, remoteTools.execute,
-          (name) => name.startsWith('pc_') ? name.slice(3) : undefined)
+          (name) => name.startsWith('device_') ? name.slice(3) : undefined)
         return { ...found, tools: [...tools, ...pairedTools] }
       } catch (err) { hostOnline = false; throw err }
     }
-    let pc: Awaited<ReturnType<typeof pcTools>> = transferOnly
-    if (pcUrl) {
-      try { pc = await discover() }
+    let device: Awaited<ReturnType<typeof remoteDeviceTools>> = transferOnly
+    if (remoteUrl) {
+      try { device = await discover() }
       catch (err) {
-        if (controller.signal.aborted || readDeviceSettings().mode === 'pc') throw err
+        if (controller.signal.aborted || readDeviceSettings().mode === 'remote') throw err
       }
     }
     // Native HTTP: the WebView's own fetch is bound by CORS. The web tools
@@ -185,63 +185,63 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       ...request, responseType: binary ? 'blob' : 'text', disableRedirects: true, connectTimeout: 10_000, readTimeout: 20_000,
     })
     /**
-     * The page may only load media from the PC bridge, its own data and the
-     * video players its policy names. Without the PC, a picture from the web is
+     * The page may only load media from the device bridge, its own data and the
+     * video players its policy names. Without the device, a picture from the web is
      * fetched natively; an article, a video file or a PDF outside Drive goes
      * through the bridge and is refused with the reason, never shown blank.
      */
-    const withoutPc = async <T extends { kind: string; url?: string; images?: string[] }>(blade: T): Promise<T> => {
+    const withoutDevice = async <T extends { kind: string; url?: string; images?: string[] }>(blade: T): Promise<T> => {
       const signal = controller.signal
       const picture = (url = '') => {
-        if (!/^https?:\/\//i.test(url)) throw new Error('Connect the PC to show a file stored on the PC')
+        if (!/^https?:\/\//i.test(url)) throw new Error('Connect the device to show a file stored on the device')
         return webImage(http, url, { signal })
       }
       if (blade.kind === 'image') return { ...blade, url: await picture(blade.url) }
       if (blade.kind === 'gallery') return { ...blade, images: await Promise.all((blade.images ?? []).map((url) => picture(url))) }
       if (blade.kind === 'article' || blade.kind === 'video' || (blade.kind === 'pdf' && !/^https:\/\/drive\.google\.com\//i.test(blade.url ?? ''))) {
-        throw new Error(`Connect the PC to open this ${blade.kind}: the phone loads it through the PC bridge. show and web_fetch work without it.`)
+        throw new Error(`Connect the device to open this ${blade.kind}: the phone loads it through the device bridge. show and web_fetch work without it.`)
       }
       return blade
     }
     const phone = await androidTools(OmniFiles, {
-      // The same interface as on the PC, redressed by the same ui_* tools.
+      // The same interface as on the device, redressed by the same ui_* tools.
       ui: applyUiOp,
       // The camera, from the WebView that owns it — but only to a model that
       // can see what comes back. On-device Gemma reads text only, so with it
       // selected the phone hands over no capture and look/watch are not
       // offered; the catalogue leaves them out of every local tool group too,
       // so a fallback to Gemma mid-turn withdraws them as well.
-      capture: pcUrl && inference === 'pc'
+      capture: remoteUrl && inference === 'remote'
         ? ((request: CameraRequest) => capture(request, PHONE_FRAME_WIDTH))
         : undefined,
       // The player is in this WebView, so the phone drives it with no socket
-      // in the way — the same primitive the PC reaches down the wire.
+      // in the way — the same primitive the device reaches down the wire.
       music: (op) => applyMusicOp(op as MusicOp),
       show: async (blade) => {
-        if (!hostOnline) blade = await withoutPc(blade)
+        if (!hostOnline) blade = await withoutDevice(blade)
         useStore.getState().pushBlade({ ...blade, trace: context } as Blade)
       },
       http,
-      // On-device Gemma has a 4,096-token window; a PC model reads far more.
-      context: LOCAL_CONTEXT_BYTES - new TextEncoder().encode(pc.system).length - (pc.tools.length ? 400 : 0),
+      // On-device Gemma has a 4,096-token window; a device model reads far more.
+      context: LOCAL_CONTEXT_BYTES - new TextEncoder().encode(device.system).length - (device.tools.length ? 400 : 0),
       smallContext: onPhone,
     })
     phone.tools = routeDeviceActions(phone.tools, () => scope, remoteTools.execute)
-    const catalogue = androidCatalogue(phone, pc)
+    const catalogue = androidCatalogue(phone, device)
     const { tools, system } = catalogue
     const used: string[] = []
     const model = androidChat({
-      inference: pcUrl ? inference : 'device', catalogue, discover,
-      remote: (messages, specs, signal) => remoteChat(fetchPc, pcUrl!, messages, specs, signal, context),
+      inference: remoteUrl ? inference : 'local', catalogue, discover,
+      remote: (messages, specs, signal) => remoteChat(fetchDevice, remoteUrl!, messages, specs, signal, context),
       local: (messages, specs, signal) => nativeChat(messages, specs, signal, trace),
       canFallback: () => readDeviceSettings().mode === 'auto',
       async onFallback(reason) {
-        await trace('route.selected', { provider: 'device', reason })
+        await trace('route.selected', { provider: 'local', reason })
         await warm()
         useStore.getState().setBrain({ kind: 'local', model: 'Gemma embarqué', reason: 'Android' })
       },
     })
-    useStore.getState().setBrain(inference === 'device' ? { kind: 'local', model: 'Gemma embarqué', reason: 'Android' } : { kind: 'claude', model: 'PC · outils Android et PC', reason: 'Android' })
+    useStore.getState().setBrain(inference === 'local' ? { kind: 'local', model: 'Gemma embarqué', reason: 'Android' } : { kind: 'claude', model: 'device · outils Android et device', reason: 'Android' })
     await trace('route.selected', { provider: model.source() })
     const scopedPrompt = scope ? `${scopePrompt(scope)}\n\n${prompt}` : prompt
     const question = files.length ? `${scopedPrompt}\nPièces jointes (chemins, données) : ${JSON.stringify(files)}` : scopedPrompt
@@ -250,7 +250,7 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       chat: model.chat,
       system, tools, history, signal: controller.signal,
       trace,
-      maxSteps: inference === 'pc' || pc.tools.length ? 12 : 6,
+      maxSteps: inference === 'remote' || device.tools.length ? 12 : 6,
       onMessages: (messages) => { turnMessages = messages },
       onCheckpoint: (messages) => { appendExchange(history, { id: context.turnId, user: question, omni: '', messages }) },
       onText: handlers.onText, onTool: (name) => { used.push(name); handlers.onTool(name) },

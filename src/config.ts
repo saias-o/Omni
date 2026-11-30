@@ -99,7 +99,7 @@ const SAME_ORIGIN = str(import.meta.env.VITE_BRIDGE_URL) ? null : sameOriginBrid
 /** True when this page was served by the bridge itself — the remote port. */
 export const BRIDGE_IS_HOST = SAME_ORIGIN !== null
 
-export let BRIDGE_WS_URL = (isAndroid ? readDeviceSettings().pcs[0]?.replace(/^http/, 'ws') : undefined)
+export let BRIDGE_WS_URL = (isAndroid ? readDeviceSettings().devices[0]?.replace(/^http/, 'ws') : undefined)
   ?? str(import.meta.env.VITE_BRIDGE_URL) ?? SAME_ORIGIN ?? LOCAL_BRIDGE
 export let BRIDGE_HTTP_URL = BRIDGE_WS_URL.replace(/^ws/, 'http')
 

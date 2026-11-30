@@ -202,7 +202,7 @@ async function readBody(res, maxBytes) {
 }
 
 /**
- * The PC's transport for the shared web tools (shared/web-tools.mjs).
+ * The device's transport for the shared web tools (shared/web-tools.mjs).
  *
  * Exactly one exchange: those tools follow redirects themselves, vetting each
  * hop, and the DNS hook in requestOnce vets the address every hop resolves to.

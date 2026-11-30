@@ -1,24 +1,24 @@
 /**
- * The device routes: the PC's tools and inference for the phone (/pc-tools,
+ * The device routes: the device's tools and inference for the phone (/device-tools,
  * /inference), health, uploads to the inbox and the local /auth answer.
  */
 import { INFERENCE_MAX_BYTES } from '../../shared/remote-chat.mjs'
 import { elevenKey } from './voice.mjs'
 import { UNHANDLED } from './unhandled.mjs'
 
-export function deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }) {
+export function deviceRoutes({ TRACE, androidDeviceTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }) {
   // At most two phone inferences at once; each holds a Claude process.
   let inferenceRequests = 0
 
   return async (req, res, cors) => {
-    if (req.url === '/pc-tools') {
-      const logger = TRACE.child({ requestId: crypto.randomUUID(), transport: 'pc-tools' })
+    if (req.url === '/device-tools') {
+      const logger = TRACE.child({ requestId: crypto.randomUUID(), transport: 'device-tools' })
       const started = Date.now()
       const json = (status, value) => {
         res.writeHead(status, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' })
         res.end(JSON.stringify(value))
       }
-      if (req.method === 'GET') return json(200, androidPcTools.manifest)
+      if (req.method === 'GET') return json(200, androidDeviceTools.manifest)
       if (req.method !== 'POST') return json(405, { error: 'GET or POST required' })
       const controller = new AbortController()
       const disconnected = () => { if (!res.writableEnded) controller.abort() }
@@ -28,20 +28,20 @@ export function deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN
         let bytes = 0
         for await (const chunk of req) {
           bytes += chunk.length
-          if (bytes > 256 * 1024) return json(413, { error: 'PC tool request too large' })
+          if (bytes > 256 * 1024) return json(413, { error: 'device tool request too large' })
           chunks.push(chunk)
         }
         let input
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { return json(400, { error: 'Invalid JSON' }) }
-        if (!input || typeof input !== 'object') return json(400, { error: 'Invalid PC tool request' })
-        console.log(`[omni] PC tool: ${input.name}`)
+        if (!input || typeof input !== 'object') return json(400, { error: 'Invalid device tool request' })
+        console.log(`[omni] device tool: ${input.name}`)
         await logger.record('tool.start', { name: input.name, arguments: input.args, client: input.trace })
-        const result = await androidPcTools.run(input, controller.signal)
+        const result = await androidDeviceTools.run(input, controller.signal)
         await logger.record('tool.result', { result, durationMs: Date.now() - started })
         if (!res.destroyed) return json(200, { result })
       } catch (err) {
         await logger.record('tool.error', { error: err, cancelled: controller.signal.aborted, durationMs: Date.now() - started })
-        console.warn('[omni] PC tool refused:', err.message)
+        console.warn('[omni] device tool refused:', err.message)
         if (!res.destroyed) return json(403, { error: err.message })
       } finally {
         res.off('close', disconnected)

@@ -12,8 +12,8 @@ export function agentContext({ tools = [], host } = {}) {
     names.includes('device_tool') ? 'device_tool découvre et exécute les outils de l’appareil jumelé. Utilise son résultat pour confirmer l’action.' : '',
     names.includes('show') && names.includes('web_fetch')
       ? 'Image du web : web_fetch d’un résultat, puis show(image = sa ligne « Image: »).' : '',
-    host ? `Appareil : PC (${host.platform}). Dossier courant : ${host.cwd ?? ''}. Dossier utilisateur : ${host.home}. Dossiers partagés : ${JSON.stringify(host.roots)}. Dossiers Windows réels, redirections comprises : ${JSON.stringify(host.folders ?? {})}. Écritures : ${host.allowWrites ? 'autorisées' : 'désactivées'}.` : '',
+    host ? `Appareil : device (${host.platform}). Dossier courant : ${host.cwd ?? ''}. Dossier utilisateur : ${host.home}. Dossiers partagés : ${JSON.stringify(host.roots)}. Dossiers Windows réels, redirections comprises : ${JSON.stringify(host.folders ?? {})}. Écritures : ${host.allowWrites ? 'autorisées' : 'désactivées'}.` : '',
     host && names.includes('run_command')
-      ? `run_command agit sur ce PC avec le shell système (${host.platform === 'win32' ? 'PowerShell et .NET' : 'shell'}), sous le compte utilisateur. Les outils de fichiers restent limités aux dossiers partagés. Utilise ces capacités générales lorsqu’aucun outil spécialisé ne convient.` : '',
+      ? `run_command agit sur ce device avec le shell système (${host.platform === 'win32' ? 'PowerShell et .NET' : 'shell'}), sous le compte utilisateur. Les outils de fichiers restent limités aux dossiers partagés. Utilise ces capacités générales lorsqu’aucun outil spécialisé ne convient.` : '',
   ].filter(Boolean).join('\n')
 }

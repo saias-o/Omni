@@ -68,7 +68,7 @@ export function retainedHistory(raw, maxBytes = 256 * 1024) {
   return kept
 }
 
-/** One retention rule for the PC, the phone and transport reconnections. */
+/** One retention rule for the device, the phone and transport reconnections. */
 export function appendExchange(history, exchange) {
   const index = exchange.id ? history.findIndex((entry) => entry.id === exchange.id) : -1
   const updated = history.slice()

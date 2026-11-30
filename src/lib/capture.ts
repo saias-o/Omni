@@ -4,7 +4,7 @@
  * `look` and `watch` are defined once in shared/camera-tools.mjs for every
  * model; this is the thing underneath them on the device that owns the screen.
  * It belongs here rather than in bridgeEvents.ts because both devices need it:
- * on the PC the bridge asks for a frame down the socket, and on the phone the
+ * on the device the bridge asks for a frame down the socket, and on the phone the
  * WebView runs the agent loop itself and calls this directly.
  *
  * The announcement on screen, the refusal when there is no recent footage and
@@ -41,8 +41,8 @@ export type CameraRequest = {
  * distrust an assistant — so the interface says it before they have to ask.
  *
  * @param maxWidth  Width ceiling in pixels for the returned image, or 0 for
- *   full size. The phone sets one: its frame travels to the PC inside an HTTP
- *   body that also carries the conversation and every schema, where the PC's
+ *   full size. The phone sets one: its frame travels to the device inside an HTTP
+ *   body that also carries the conversation and every schema, where the device's
  *   own socket has no such limit.
  */
 export async function capture(req: CameraRequest, maxWidth = 0): Promise<CaptureResult> {

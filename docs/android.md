@@ -2,7 +2,7 @@
 
 The Android application packages the existing face with Capacitor 8.6.2
 (`dev.saias_omni.app`, origin `https://omni.localhost`). Compilation runs in GitHub
-Actions with Node 24, JDK 21 and Android SDK 36. This PC needs none of the Android
+Actions with Node 24, JDK 21 and Android SDK 36. This device needs none of the Android
 toolchain. The generated `android/` project and Gradle wrapper belong in Git;
 copied web assets, builds and signing material do not.
 
@@ -53,7 +53,7 @@ when signing secrets are missing rather than issuing a new key.
 ## Phone setup
 
 1. Open **Réglages Android**.
-2. Select **Automatique**, **PC distant**, or **Gemma sur le téléphone**.
+2. Select **Automatique**, **device distant**, or **Gemma sur le téléphone**.
 3. For the local brain, download the generic
    `gemma-4-E2B-it.litertlm` (~2.6 GB) from the
    [LiteRT community repository](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm),
@@ -77,27 +77,27 @@ when signing secrets are missing rather than issuing a new key.
    the app's private `memory.md`. Writes are enabled for the phone tools.
 6. The clip imports small attachments (up to 16 MB) into the phone's private
    inbox. For larger files use Android's **Share → OMNI** (up to 1 GB).
-   Attachments stay on the phone until the agent uses `upload_to_pc` for a
+   Attachments stay on the phone until the agent uses `upload_to_device` for a
    requested transfer. This reuses the native streaming upload, keeps the phone
-   original, and returns the path of the received file on the PC.
+   original, and returns the path of the received file on the device.
    Requested text excerpts and tool results are sent to the model as context.
 
-All three brain modes use the same Android agent and phone tools. In PC mode,
-the app calls `/inference` over Tailscale; the PC uses its Claude login to return
+All three brain modes use the same Android agent and phone tools. In device mode,
+the app calls `/inference` over Tailscale; the device uses its Claude login to return
 the next message or proposed phone tool calls. Android executes those calls and
 sends the results back for the next inference step. The inference session itself
 has no desktop tools, MCP servers or account connectors. The app also discovers
-the PC's file tools through authenticated `GET /pc-tools`, exposes them to the
-LLM as `pc_*`, and dispatches their calls through `POST /pc-tools`. These reuse
-the existing PC file tools and obey its write setting, allowed roots and
-credential restrictions. With writes enabled, `pc_run_command` also reuses the
-PC command executor, with the same user-account access as the full desktop
+the device's file tools through authenticated `GET /device-tools`, exposes them to the
+LLM as `device_*`, and dispatches their calls through `POST /device-tools`. These reuse
+the existing device file tools and obey its write setting, allowed roots and
+credential restrictions. With writes enabled, `device_run_command` also reuses the
+device command executor, with the same user-account access as the full desktop
 agent's shell. This preserves general OS capabilities such as screen capture,
 instead of limiting Android callers to files. The existing `show` tool accepts
-an image path and opens the existing image viewer through the PC media bridge.
+an image path and opens the existing image viewer through the device media bridge.
 The LLM can inspect both devices, upload a phone file,
-move the received PC file to the requested folder and verify it, within the same
-loop. The desktop UI keeps its existing Windows agent. Update both the PC server
+move the received device file to the requested folder and verify it, within the same
+loop. The desktop UI keeps its existing Windows agent. Update both the device server
 and APK together.
 
 The inference adapter forwards client action proposals whether the model emits
@@ -105,7 +105,7 @@ them in structured output or as native `tool_use` blocks; these are dispatched
 by Android, never executed inside the inference session. The existing Android
 conversation history retains completed tool calls and results as well as the
 spoken exchanges, so follow-up requests keep returned paths and action outcomes.
-The bridge also supplies the PC's shared Windows known-folder locations to
+The bridge also supplies the device's shared Windows known-folder locations to
 inference, so localized names such as Images resolve to the real Pictures folder
 even when Windows has redirected it into OneDrive.
 
@@ -113,17 +113,17 @@ even when Windows has redirected it into OneDrive.
 `list_files` tool supports a `documents` filter and pagination. File permission
 state and the actual installed capabilities are included in the Android prompt.
 Contacts, SMS, notifications and other apps' private data are not implemented.
-Automatic mode falls back to Gemma when the PC is unavailable; completed tool
+Automatic mode falls back to Gemma when the device is unavailable; completed tool
 results stay in the same agent loop so file actions are not replayed.
 
 GPU initialization falls back to CPU if it fails. The model is unloaded after
 two minutes in the background and loaded again when needed. Download and import
 are foreground operations; a foreground service is not implemented yet.
 
-## Reaching a PC
+## Reaching a device
 
 Install Tailscale on both devices and connect them to the same account. Run
-`npm run remote:writes` on the PC. In its `.env.local`, add:
+`npm run remote:writes` on the device. In its `.env.local`, add:
 
 ```dotenv
 OMNI_REMOTE_ORIGINS=https://omni.localhost
@@ -133,20 +133,20 @@ OMNI_REMOTE_CODE=off
 The existing remote setup supplies `OMNI_REMOTE_USERS` with the owner's
 Tailscale account. A configured app origin alone never authenticates a request.
 HTTP, preflight and WebSocket requests from the APK require that identity.
-The PC bridge remains on loopback behind `tailscale serve`.
+The device bridge remains on loopback behind `tailscale serve`.
 
-Enter the PC's `https://<pc>.<tailnet>.ts.net` address in the Android settings,
+Enter the device's `https://<device>.<tailnet>.ts.net` address in the Android settings,
 one address per line, and save. Only HTTPS Tailscale names without ports or
 embedded credentials are accepted. The automatic mode probes health before
 dispatching a question; it never replays a question after tools may have run.
 
 The app normally connects without an access code: the Tailscale account is
-the identity. Pairing controls stay hidden unless the selected PC explicitly
+the identity. Pairing controls stay hidden unless the selected device explicitly
 reports that its optional extra access code is required. A session
 token authorizes HTTP requests and the WebSocket handshake without relying on
 a cross-site cookie. Normal browser access keeps its original secure cookie.
-The pairing token is saved in app storage for each PC and survives app restarts.
-Removing a PC from the saved addresses removes its pairing. With code enabled,
+The pairing token is saved in app storage for each device and survives app restarts.
+Removing a device from the saved addresses removes its pairing. With code enabled,
 authenticated media embedded with `img` or `iframe` still needs additional support
 in the native app; use the code-free, Tailscale-only setup above for full remote media.
 
@@ -164,8 +164,8 @@ Still required on GitHub and a real phone:
 - Local text streams and manual tool results produce a final answer.
 - Talk, French recognition, French TTS and immediate interruption work.
 - Download pause/resume, importing a model, shared files and file permissions work.
-- Automatic selection works with the PC online, offline and behind an access code.
-- Existing phone-browser access to the PC continues to work.
+- Automatic selection works with the device online, offline and behind an access code.
+- Existing phone-browser access to the device continues to work.
 
 The mesh between nodes (phase B) remains a separate, pending implementation,
 after the Android build and device checks in phase A.

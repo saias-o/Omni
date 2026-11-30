@@ -1,7 +1,7 @@
 import type { ChatChunk, ChatMessage, Tool } from './agent-loop.mjs'
 import type { WebHttp } from './web-tools.mjs'
-export type AndroidRoute = { inference: 'pc' | 'device'; pcUrl: string | null }
-export function androidRoute(settings: { mode: 'auto' | 'pc' | 'device'; pcs: string[] }, probe: (url: string) => Promise<Response>): Promise<AndroidRoute>
+export type AndroidRoute = { inference: 'remote' | 'local'; remoteUrl: string | null }
+export function androidRoute(settings: { mode: 'auto' | 'remote' | 'local'; devices: string[] }, probe: (url: string) => Promise<Response>): Promise<AndroidRoute>
 type Catalogue = { tools: Tool[]; system: string }
 /** A blade from show, display or blade (shared/display-tools.mjs). */
 export type ShownBlade = { id: string; title: string; kind: 'article' | 'image' | 'gallery' | 'video' | 'embed' | 'pdf' | 'markup' | 'camera'
@@ -14,20 +14,20 @@ type PhoneCatalogue = Catalogue & {
 }
 export type AndroidCatalogue = Catalogue & {
   offer(specs: unknown[], local: boolean): unknown[]
-  updatePc(available: Catalogue): void
+  updateDevice(available: Catalogue): void
   localSystem(): string
 }
-export function androidCatalogue(phone: PhoneCatalogue, pc: Catalogue): AndroidCatalogue
+export function androidCatalogue(phone: PhoneCatalogue, device: Catalogue): AndroidCatalogue
 type Chat = (messages: ChatMessage[], tools: unknown[], signal?: AbortSignal) => AsyncIterable<ChatChunk>
 export function androidChat(options: {
-  inference: 'pc' | 'device'
+  inference: 'remote' | 'local'
   catalogue: AndroidCatalogue
   remote: Chat
   local: Chat
   discover(): Promise<Catalogue>
   canFallback?: () => boolean
   onFallback?: (reason: unknown) => unknown
-}): { chat: (messages: ChatMessage[], tools: unknown[], signal?: AbortSignal) => AsyncGenerator<ChatChunk>; source(): 'pc' | 'device' }
+}): { chat: (messages: ChatMessage[], tools: unknown[], signal?: AbortSignal) => AsyncGenerator<ChatChunk>; source(): 'remote' | 'local' }
 export function recentFacts(text: string, maxBytes: number): string
 export function androidTools(files: {
   status(): Promise<{ root: string; inbox: string; granted: boolean }>
@@ -35,7 +35,7 @@ export function androidTools(files: {
   writeMemory?(options: { text: string }): Promise<unknown>
   run(options: { name: string; args: Record<string, unknown> }): Promise<{ result: string }>
 }, platform?: {
-  /** Puts a blade on the interface; an image blade's url is a PC path or a web address. */
+  /** Puts a blade on the interface; an image blade's url is a device path or a web address. */
   show?: (blade: ShownBlade) => unknown
   /**
    * A frame from this device's camera (shared/camera-tools.mjs). Supplied only

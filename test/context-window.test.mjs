@@ -100,10 +100,10 @@ test('a streamed tool call prevents retrying an overflow', async () => {
 
 test('a local fallback cannot dispatch a tool removed from its current offer', async () => {
   async function* chat() {
-    yield { message: { tool_calls: [{ function: { name: 'pc_move_file', arguments: {} } }] } }
+    yield { message: { tool_calls: [{ function: { name: 'device_move_file', arguments: {} } }] } }
   }
   const stream = boundedChat(chat, [{ role: 'user', content: 'move' }], [{ function: { name: 'list_files' } }])
-  await assert.rejects(stream.next(), /pc_move_file/)
+  await assert.rejects(stream.next(), /device_move_file/)
 })
 
 test('cancellation between rejected attempts stops further native requests', async () => {

@@ -64,7 +64,7 @@ test('a device whose models cannot see images is not offered the camera', async 
   assert.ok(!phone.tools.some((tool) => CAMERA_TOOLS.has(tool.name)))
 })
 
-test('the phone offers the camera to PC inference, never to Gemma, and withdraws it on fallback', async () => {
+test('the phone offers the camera to device inference, never to Gemma, and withdraws it on fallback', async () => {
   const phone = await androidTools({
     status: async () => ({ root: '/s', inbox: '/i', granted: true }),
     readMemory: async () => ({ text: '' }),
@@ -73,7 +73,7 @@ test('the phone offers the camera to PC inference, never to Gemma, and withdraws
   // The live view comes with the hardware: same WebView, same camera.
   assert.match(phone.tools.find((tool) => tool.name === 'blade').parameters.properties.kind.enum.join(), /camera/)
 
-  const catalogue = androidCatalogue(phone, { tools: [], system: 'Aucun PC.' })
+  const catalogue = androidCatalogue(phone, { tools: [], system: 'Aucun device.' })
   const specs = catalogue.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } }))
   const offered = (local) => catalogue.offer(specs, local).map(({ function: fn }) => fn.name)
   assert.ok(offered(false).includes('look') && offered(false).includes('watch'))
@@ -81,12 +81,12 @@ test('the phone offers the camera to PC inference, never to Gemma, and withdraws
   assert.ok(!offered(true).some((name) => CAMERA_TOOLS.has(name)))
   assert.ok(!catalogue.localSystem().includes('look'))
 
-  // A frame obtained while the PC was thinking must not reach Gemma silently.
+  // A frame obtained while the device was thinking must not reach Gemma silently.
   let gemmaSaw
   const model = androidChat({
-    inference: 'pc', catalogue,
-    // Fails before producing anything, as an unreachable PC does.
-    remote: () => { throw new Error('PC inference unavailable') },
+    inference: 'device', catalogue,
+    // Fails before producing anything, as an unreachable device does.
+    remote: () => { throw new Error('device inference unavailable') },
     async *local(messages) { gemmaSaw = messages; yield { message: { content: 'Je ne vois pas l’image.' } } },
     discover: async () => ({ tools: [], system: '' }),
   })

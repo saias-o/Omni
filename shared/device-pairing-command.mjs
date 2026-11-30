@@ -1,4 +1,4 @@
-import { pcAddress, pcName } from './pc-pairing.mjs'
+import { deviceAddress, deviceName } from './device-pairing.mjs'
 
 const ADDRESS = /https?:\/\/[^\s<>()\x5b\x5d«»"'\x60,;!?]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*\.ts\.net(?=$|[\s\])}»"',;!?]|\.(?=\s|$))/gi
 const CODE = /(?<!\[)\b(?<word>(?:access\s+)?code(?:\s+d['’]acc[èe]s)?|pin|mot de passe|password)\b\s*(?:(?:est|is|c['’]est)\s+|[,:=]\s*)?/giu
@@ -40,7 +40,7 @@ function codeAtStart(text) {
 }
 
 /** Separate sensitive fields only. Intent, name, and reply stay with the agent. */
-export function pcPairingInput(raw, awaitingCode = false) {
+export function devicePairingInput(raw, awaitingCode = false) {
   const addresses = addressesIn(raw)
   const remoteAddress = addresses.some(address => /\.ts\.net(?:[/:]|$)/iu.test(address)) ||
     (addresses.length > 0 && /\b(?:adresse|address)\b/iu.test(raw))
@@ -79,18 +79,18 @@ export function pcPairingInput(raw, awaitingCode = false) {
   return { text, addresses, code, codeMentioned: masked || edits.length > 0 }
 }
 
-export const pairingPreview = (text) => pcPairingInput(text).text
+export const pairingPreview = (text) => devicePairingInput(text).text
 
 
 /** Bind the tool to user-provided data without sending the code through the model. */
-export function createPcPairing(pairOnDevice) {
+export function createDevicePairing(pairOnDevice) {
   let pending
   const active = () => pending && Date.now() < pending.until ? pending : undefined
   return {
-    preview: (text) => pcPairingInput(text, Boolean(active())).text,
+    preview: (text) => devicePairingInput(text, Boolean(active())).text,
     prepare(raw) {
       const previous = active()
-      const input = pcPairingInput(raw, Boolean(previous))
+      const input = devicePairingInput(raw, Boolean(previous))
       const { text } = input
       if (!input.addresses.length && !input.codeMentioned) return { text }
       let action
@@ -102,11 +102,11 @@ export function createPcPairing(pairOnDevice) {
             const candidates = input.addresses.length ? input.addresses : previous ? [previous.address] : []
             if (!candidates.length) throw new Error('Il manque l’adresse HTTPS de l’appareil distant.')
             if (candidates.length > 1) throw new Error('Plusieurs adresses ont été données. Demandez une seule adresse avec son code.')
-            const address = pcAddress(candidates[0])
-            if (args.address && address !== pcAddress(args.address)) {
+            const address = deviceAddress(candidates[0])
+            if (args.address && address !== deviceAddress(args.address)) {
               throw new Error('Le jumelage doit utiliser l’adresse fournie par l’utilisateur.')
             }
-            const name = pcName(args.name) || (previous?.address === address ? previous.name : '')
+            const name = deviceName(args.name) || (previous?.address === address ? previous.name : '')
             pending = { address, name, until: Date.now() + 90_000 }
             await pairOnDevice({ address, name, code: input.code }, options?.signal)
             if (pending?.address === address) pending = undefined
