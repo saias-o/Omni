@@ -4,7 +4,7 @@ import { localTools } from './local-tools.mjs'
 import { pathProblem } from './policy.mjs'
 
 let userFolders
-function knownFolders() {
+export function knownFolders() {
   if (userFolders) return userFolders
   userFolders = {}
   if (process.platform === 'win32') {
@@ -12,7 +12,17 @@ function knownFolders() {
       // Ask Windows: localized names and OneDrive redirections are not paths
       // the LLM should guess. No user input is interpolated into this command.
       userFolders = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); $folders = @{}; foreach ($name in @('Desktop','MyDocuments','MyPictures','MyMusic','MyVideos')) { $folders[$name] = [Environment]::GetFolderPath($name) }; $folders | ConvertTo-Json -Compress",
+        `[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
+        $folders = @{}
+        foreach ($name in @('Desktop','MyDocuments','MyPictures','MyMusic','MyVideos')) {
+          $folders[$name] = [Environment]::GetFolderPath($name)
+        }
+        $key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders'
+        $id = '{374DE290-123F-4565-9164-39C4925E467B}'
+        $downloads = Get-ItemPropertyValue -LiteralPath $key -Name $id -ErrorAction SilentlyContinue
+        $folders.Downloads = if ($downloads) { [Environment]::ExpandEnvironmentVariables($downloads) }
+                             else { Join-Path $env:USERPROFILE 'Downloads' }
+        $folders | ConvertTo-Json -Compress`,
       ], { encoding: 'utf8', timeout: 5000, windowsHide: true }))
     } catch {
       // Folder discovery is context, not a prerequisite for file tools.

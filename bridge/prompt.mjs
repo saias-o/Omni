@@ -219,15 +219,14 @@ export function systemPrompt({ ALLOW_WRITES, DISABLED, INBOX, SHARED_ROOTS, COMP
     space and normally empty, and an empty result from it means nothing.
   - Never say you cannot reach their files while one of those folders could hold
     what they asked for. Look first.
-  - Anything outside them is refused by the machine, and so is anything holding
-    credentials. Say so once if that is what they asked for; do not retry.
+  - The dedicated file tools refuse paths outside these folders and files that
+    hold credentials.${ALLOW_WRITES ? ' For other ordinary folders, use the shell with the signed-in user’s permissions.' : ''}
 
   `
     : `Their files:
-  - Your file tools reach only your own working folder, a scratch space that is
-    normally empty. None of the user's own folders has been shared with you. If
-    they ask for one of their files, say that the folder has to be shared on the
-    machine first.
+  - Your file tools reach your working folder and temporary files. ${ALLOW_WRITES
+    ? 'For the user’s files elsewhere, use the shell and verify the path before replying.'
+    : 'Ask for the folder to be shared if the user wants to work with a file elsewhere.'}
 
   `
 

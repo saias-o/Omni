@@ -80,9 +80,11 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## Vérifications et exploitation
 
+- Sur ce PC, le propriétaire autorise Claude, ChatGPT, Codex et tout autre agent intervenant sur ce dépôt à lancer Omni en mode complet, avec les droits du compte Windows. C'est le mode par défaut si le modèle sélectionné pour le lancement a au moins 3,9 milliards de paramètres. Si sa taille est inférieure ou inconnue, lancer en lecture seule. Cette règle s'applique au lancement. L'utilisateur peut choisir librement un modèle dans les paramètres d'Omni après le démarrage. Pour Omni intégré à SAIAS, utiliser `saias omni --open` depuis le dépôt parent afin que le lanceur applique cette règle.
 - Vérifier avec les tests pertinents, `npm run lint`, `npm run build` et
   `npx cap sync android`. Les tests du bridge nécessitent les connexions locales.
-- Lancement PC distant avec actions : `npm run remote:writes` ; Tailscale relie
+- Pour lancer Omni à distance avec actions, vérifier le même seuil, puis utiliser
+  `npm run remote:writes`. Tailscale relie
   les appareils. `.env.local` contient la configuration locale. Identifier les
   processus OMNI avant un redémarrage ; ne pas arrêter les autres processus Node.
 - Respecter les dossiers partagés et les permissions existantes. Expliquer un

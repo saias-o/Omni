@@ -18,7 +18,7 @@
 import { WebSocketServer } from 'ws'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { createInference } from './inference.mjs'
-import { pcTools } from './pc-tools.mjs'
+import { knownFolders, pcTools } from './pc-tools.mjs'
 import { chromeAvailable, chromeTools } from './chrome.mjs'
 import { MEMORY_FILE } from './memory.mjs'
 import { createRemote, REMOTE_FILE } from './remote.mjs'
@@ -380,11 +380,12 @@ const said = (text) => {
   return flat.length > 700 ? `${flat.slice(0, 700)}…` : flat
 }
 
-/** The user's own folders, shared on purpose with OMNI_FILE_ROOTS. */
-const SHARED_ROOTS = (process.env.OMNI_FILE_ROOTS ?? '')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean)
+/** Add the real Windows user folders when the launcher enables full PC mode. */
+const FOLDERS = knownFolders()
+const SHARED_ROOTS = [...new Set([
+  ...(process.env.OMNI_FILE_ROOTS ?? '').split(',').map((s) => s.trim()),
+  ...(ALLOW_WRITES && process.env.OMNI_SHARE_USER_FOLDERS === '1' ? Object.values(FOLDERS) : []),
+].filter(Boolean))]
 
 /**
  * Where a file handed to OMNI lands (see inbox.mjs). Inside the workspace by
@@ -526,7 +527,7 @@ async function remoteGate(req, res) {
 
 /** The user's Chrome, built once: its tab state belongs to the browser, not to a connection. */
 const BROWSER_TOOLS = DISABLED.has('browser') ? [] : chromeTools({ allowWrites: ALLOW_WRITES })
-const androidPcTools = pcTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, extra: BROWSER_TOOLS })
+const androidPcTools = pcTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, folders: FOLDERS, extra: BROWSER_TOOLS })
 const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidPcTools.manifest })
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
