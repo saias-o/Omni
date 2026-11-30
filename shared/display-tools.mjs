@@ -183,6 +183,7 @@ Choosing what to open:
             in the user's Google Drive, pass its Drive link (or its file id)
             straight from the Drive search result — do NOT download it first,
             the viewer fetches it itself. For a PDF on the web, pass its URL.
+            For a PDF on the PC, pass its verified absolute path or file URL.
             Use this whenever they ask to see, open or show a PDF; reading its
             text yourself is for answering questions about it, not for showing it.
   markup  — your own composed HTML, in the same .hud-* system the display tool

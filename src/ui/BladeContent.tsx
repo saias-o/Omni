@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { Blade } from '../store'
 import { BRIDGE_HTTP_URL } from '../config'
-import { mediaUrl } from '../lib/mediaUrl'
+import { mediaUrl, pdfUrl } from '../lib/mediaUrl'
 import * as camera from '../lib/camera'
 import { ImageViewer } from './ImageViewer'
 import { MarkupView } from './MarkupView'
@@ -19,32 +19,6 @@ import { MarkupView } from './MarkupView'
  *  actually fetch it — and the only one the page CSP will load from. */
 function viaBridge(raw: string, route: 'img' | 'media'): string {
   return mediaUrl(raw, BRIDGE_HTTP_URL, route)
-}
-
-/**
- * Where a PDF blade points. A Google Drive file goes to Drive's own viewer,
- * which reads it with the user's Google sign-in in this browser — nothing is
- * downloaded through the agent. Anything else on the web is fetched by the
- * bridge and shown by Chrome's built-in PDF viewer.
- */
-function pdfUrl(raw: string): string | null {
-  const src = String(raw ?? '').trim()
-  // A bare Drive file id, as the search results give it.
-  if (/^[\w-]{20,}$/.test(src)) return `https://drive.google.com/file/d/${src}/preview`
-  let url: URL
-  try {
-    url = new URL(src)
-  } catch {
-    return null
-  }
-  const host = url.hostname.toLowerCase()
-  if (host === 'drive.google.com' || host === 'docs.google.com') {
-    const id =
-      /\/d\/([\w-]{20,})/.exec(url.pathname)?.[1] ?? url.searchParams.get('id') ?? ''
-    return /^[\w-]{20,}$/.test(id) ? `https://drive.google.com/file/d/${id}/preview` : null
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
-  return `${BRIDGE_HTTP_URL}/pdf?url=${encodeURIComponent(url.href)}`
 }
 
 /** A whole document, rendered by the bridge so it can be framed at all. */
@@ -187,7 +161,7 @@ export const Body = memo(function Body({ blade, previous, next }: { blade: Blade
   }
 
   if (blade.kind === 'pdf' && blade.url) {
-    const src = pdfUrl(blade.url)
+    const src = pdfUrl(blade.url, BRIDGE_HTTP_URL)
     if (!src) return <p className="bl-note">That document could not be opened.</p>
     const drive = src.startsWith('https://drive.google.com/')
     return (

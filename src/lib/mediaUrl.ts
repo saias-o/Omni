@@ -3,6 +3,27 @@ import { diskPath } from './diskPath.ts'
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 const MEDIA_ROUTES = new Set(['/file', '/img', '/media'])
 
+/** Serve local PDFs through the same PC that owns the file. */
+export function pdfUrl(raw: string, bridge: string): string | null {
+  const src = String(raw ?? '').trim()
+  const base = bridge.replace(/\/$/, '')
+  const path = diskPath(src)
+  if (path) return `${base}/pdf?path=${encodeURIComponent(path)}`
+  if (/^[\w-]{20,}$/.test(src)) return `https://drive.google.com/file/d/${src}/preview`
+  let url: URL
+  try {
+    url = new URL(src)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  if (url.hostname === 'drive.google.com' || url.hostname === 'docs.google.com') {
+    const id = /\/d\/([\w-]{20,})/.exec(url.pathname)?.[1] ?? url.searchParams.get('id') ?? ''
+    return /^[\w-]{20,}$/.test(id) ? `https://drive.google.com/file/d/${id}/preview` : null
+  }
+  return `${base}/pdf?url=${encodeURIComponent(url.href)}`
+}
+
 /** Media belongs to the PC's bridge, even when the viewer is a phone. */
 export function mediaUrl(raw: string, bridge: string, route: 'img' | 'media' = 'img'): string {
   const src = String(raw ?? '').trim()

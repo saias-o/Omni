@@ -5,13 +5,15 @@
  */
 import { homedir, tmpdir } from 'node:os'
 import { realpathSync } from 'node:fs'
-import { readFile, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, relative, resolve as resolvePath } from 'node:path'
+import { open, readFile, realpath, stat } from 'node:fs/promises'
+import { extname, isAbsolute, relative, resolve as resolvePath } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { openRemote, proxyError, vetTarget, PROXY_UA } from '../net.mjs'
 import { renderPage } from '../page.mjs'
+import { pathProblem } from '../policy.mjs'
 import { UNHANDLED } from './unhandled.mjs'
 
-export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
+export function mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }) {
 
   /**
    * Where /file is permitted to read from, and how big a read may get.
@@ -92,6 +94,40 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
   const MAX_MEDIA_BYTES = 200 * 1024 * 1024
   const IMG_TIMEOUT_MS = 10_000
   const MEDIA_TIMEOUT_MS = 30_000
+
+  async function localPdf(asked, res, cors) {
+    if (!isAbsolute(asked)) throw proxyError(400, 'An absolute PDF path is required')
+    if (pathProblem(asked, { cwd: WORKSPACE, roots: TOOL_ROOTS })) {
+      throw proxyError(403, 'This document is outside the permitted files')
+    }
+    const real = await realpath(asked).catch(() => null)
+    if (!real) throw proxyError(404, 'Document not found')
+    if (pathProblem(real, { cwd: WORKSPACE, roots: TOOL_ROOTS })) {
+      throw proxyError(403, 'This document is outside the permitted files')
+    }
+    if (extname(real).toLowerCase() !== '.pdf') throw proxyError(415, 'Only PDF files can be opened here')
+
+    const file = await open(real, 'r').catch(() => null)
+    if (!file) throw proxyError(404, 'Document could not be read')
+    try {
+      const info = await file.stat()
+      if (!info.isFile()) throw proxyError(404, 'Document not found')
+      if (info.size > MAX_MEDIA_BYTES) throw proxyError(413, 'Document is too large')
+      const signature = Buffer.alloc(5)
+      await file.read(signature, 0, signature.length, 0)
+      if (signature.toString('ascii') !== '%PDF-') throw proxyError(415, 'This file is not a PDF')
+      res.writeHead(200, {
+        ...cors,
+        'content-type': 'application/pdf',
+        'content-length': info.size,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      })
+      await pipeline(file.createReadStream({ start: 0, end: info.size - 1, autoClose: false }), res)
+    } finally {
+      await file.close()
+    }
+  }
 
   // The SSRF gate and the guarded outbound clients now live in ./net.mjs, so the
   // media proxy below and the page proxy share one implementation of the rules
@@ -278,11 +314,12 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
       return
     }
 
-    // A PDF from the web, served from this origin so Chrome's own PDF viewer can
-    // show it in a blade whatever the publisher's framing rules.
+    // A PDF from the PC or the web, served to the blade's browser PDF viewer.
     if (req.method === 'GET' && req.url?.startsWith('/pdf?')) {
+      const search = new URL(req.url, 'http://x').searchParams
       try {
-        await proxyRemote(req, res, cors, {
+        if (search.has('path')) await localPdf(search.get('path'), res, cors)
+        else await proxyRemote(req, res, cors, {
           kinds: ['application/pdf'],
           maxBytes: MAX_MEDIA_BYTES,
           timeoutMs: MEDIA_TIMEOUT_MS,
@@ -290,8 +327,9 @@ export function mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }) {
         })
       } catch (err) {
         if (res.headersSent) return res.destroy()
+        await TRACE.record('media.error', { route: 'pdf', local: search.has('path'), status: err.status ?? 502 })
         res.writeHead(err.status ?? 502, cors)
-        return res.end(err.message ?? 'proxy failed')
+        return res.end(err.status ? err.message : 'Document could not be opened')
       }
       return
     }

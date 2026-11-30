@@ -532,7 +532,7 @@ const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd:
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
   deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
-  mediaRoutes({ WORKSPACE, INBOX, TRACE, REMOTE, PORT }),
+  mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }),
   voiceRoutes(),
 ]
 
