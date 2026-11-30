@@ -80,6 +80,8 @@ transmis au modèle. Vérifier l’action avant d’annoncer sa réussite.
 
 ## Vérifications et exploitation
 
+- En mode compact, chaque requête au modèle est limitée à 10 000 tokens d’entrée au total. Compter les consignes système, les schémas des outils, l’historique, les résultats des outils et le message courant. Appliquer la limite avant l’inférence.
+
 - Sur ce PC, le propriétaire autorise Claude, ChatGPT, Codex et tout autre agent intervenant sur ce dépôt à lancer Omni en mode complet, avec les droits du compte Windows. C'est le mode par défaut si le modèle sélectionné pour le lancement a au moins 3,9 milliards de paramètres. Si sa taille est inférieure ou inconnue, lancer en lecture seule. Cette règle s'applique au lancement. L'utilisateur peut choisir librement un modèle dans les paramètres d'Omni après le démarrage. Pour Omni intégré à SAIAS, utiliser `saias omni --open` depuis le dépôt parent afin que le lanceur applique cette règle.
 - Vérifier avec les tests pertinents, `npm run lint`, `npm run build` et
   `npx cap sync android`. Les tests du bridge nécessitent les connexions locales.

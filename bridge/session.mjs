@@ -20,6 +20,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { builtinTools } from './policy.mjs'
 import { claudeSessionEnv } from './claude-env.mjs'
+import { saiasCompactTurn } from './saias-compact.mjs'
 
 /**
  * One interface connection: its socket, its turns, the Claude session or the
@@ -354,17 +355,16 @@ export function createSession({
     }
 
     /** Tells the interface which brain is answering, when that changes. */
-    const showBrain = (kind, reason = null) => {
-      const model = kind === 'local' ? LOCAL.model : activeModel
+    const showBrain = (kind, reason = null, model = kind === 'local' ? LOCAL.model : activeModel) => {
       void trace('route.selected', { model, provider: kind, reason })
-      if (shownBrain === kind) return
+      if (shownBrain?.kind === kind && shownBrain.model === model) return
       const first = shownBrain === null
-      shownBrain = kind
+      shownBrain = { kind, model }
       // Claude answering the first question is the normal case, not news.
       if (first && kind === 'claude' && !SAIAS) return
       if (!first || kind === 'local') console.log(
         kind === 'local'
-          ? `[omni] answering with the local model ${LOCAL.model}${reason ? ` (${reason})` : ''}`
+          ? `[omni] answering with the local model ${model}${reason ? ` (${reason})` : ''}`
           : '[omni] answering with Claude again',
       )
       send({ type: 'brain', brain: kind, model, reason })
@@ -412,9 +412,9 @@ export function createSession({
      * It is given the recent exchanges every time and keeps nothing of its own
      * between questions: a small context is what keeps a small model quick.
      */
-    const runLocal = async (turn, reason) => {
+    const runLocal = async (turn, reason, saias = null) => {
       turn.brain = 'local'
-      showBrain('local', reason)
+      showBrain('local', reason, saias?.model)
       const abort = new AbortController()
       localAbort = abort
       const mine = () => !abort.signal.aborted && !socketClosed && answering === turn.id
@@ -428,8 +428,11 @@ export function createSession({
           if (info && info.size <= 6 * 1024 * 1024) images.push((await readFile(path)).toString('base64'))
         }
         // A turn starts with the core tools; the model loads the others itself.
-        const grouped = localToolGroups(localToolset)
-        const text = await LOCAL.turn(turn.text, {
+        const grouped = saias?.pairing ? null : localToolGroups(localToolset)
+        const engine = saias
+          ? (text, options) => saiasCompactTurn(saias.endpoint, saias.model, text, options, saias.pairing)
+          : LOCAL.turn
+        const text = await engine(turn.text, {
           trace: (event, data) => TRACE.child({ conversationId, turnId: turn.id, brain: 'local' }).record(event, data),
           system: localSystemPrompt({
             language: LANGUAGE,
@@ -437,8 +440,8 @@ export function createSession({
             inbox: INBOX.dir,
             allowWrites: ALLOW_WRITES,
             tools: localToolset, host,
-          }) + (grouped.prompt ? `\n${grouped.prompt}` : ''),
-          offer: grouped.offer,
+          }) + (grouped?.prompt ? `\n${grouped.prompt}` : ''),
+          offer: grouped?.offer,
           history: transcript.filter((entry) => entry.id !== turn.exchangeId),
           observations: turn.messages?.slice(1) ?? [],
           onMessages: (value) => { messages = value },
@@ -449,7 +452,7 @@ export function createSession({
               sendTurn({ type: 'progress' })
             }
           },
-          tools: [...localToolset, grouped.selector],
+          tools: grouped ? [...localToolset, grouped.selector] : localToolset.filter(tool => tool.name === 'pair_device'),
           images,
           signal: abort.signal,
           onText: (delta) => {
@@ -462,6 +465,7 @@ export function createSession({
           },
         })
         if (abort.signal.aborted) return
+        if (saias && !text.trim()) throw new Error('Le modèle SAIAS n’a pas répondu.')
         const exchange = retainTurn(turn, messages, text)
         if (LOG_TALK) console.log(`[omni] answered (local): ${said(text)}`)
         if (mine()) sendTurn({ type: 'done', text, costUsd: 0, exchange })
@@ -472,7 +476,9 @@ export function createSession({
           sendTurn({
             type: 'error',
             message:
-              BRAIN_MODE === 'local'
+              saias && err?.name === 'TimeoutError'
+                ? 'Le modèle SAIAS n’a pas répondu dans le délai. La demande est interrompue.'
+                : saias || BRAIN_MODE === 'local'
                 ? `The local model is unavailable: ${err?.message ?? err}`
                 : 'Claude is unavailable and the local model could not answer either.',
           })
@@ -519,7 +525,7 @@ export function createSession({
     }
 
     /** Send one question to whichever brain should answer it. */
-    const route = async (text, id, files, history, exchangeId, profile) => {
+    const route = async (text, id, files, history, exchangeId, profile, pairing) => {
       if (!transcript.length) {
         transcript.push(...retainedHistory(history))
         completedCount = transcript.length
@@ -535,6 +541,13 @@ export function createSession({
         turn.images = dropped.images
       }
       turn.messages.push({ role: 'user', content: turn.text })
+      const endpoint = process.env.OMNI_SAIAS_CHAT_URL
+      const focusedPairing = pairing && sendFile && !files.length
+      const compact = profile?.compact && !turn.images.length && !ACCOUNT_CONNECTORS && !Object.keys(MCP_SERVERS).length
+      if (endpoint && profile && !profile.cloud && (focusedPairing || compact)) {
+        if (current !== turn || turn.cancelled || socketClosed) return
+        return runLocal(turn, 'SAIAS compact', { endpoint, model: profile.id, pairing: focusedPairing })
+      }
       const why = await localReason()
       const images = !why && profile?.vision ? await imageBlocks(turn.images) : []
       // The checks above take a moment; a newer question, an interrupt or a
@@ -1099,7 +1112,8 @@ export function createSession({
             shownBrain = null
           }
           answering = id
-          void route(text, id, files, msg.history, exchangeId, profile).catch((err) => {
+          const pairing = msg.pairing === true && text.includes('[code masqué]')
+          void route(text, id, files, msg.history, exchangeId, profile, pairing).catch((err) => {
             console.error('[omni] could not route the question:', err)
             if (answering === id) sendTurn({ type: 'error', message: 'The question could not be delivered.' })
           })

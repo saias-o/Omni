@@ -619,7 +619,7 @@ export async function ask(
     arm()
 
     try {
-      ws.send(JSON.stringify({ type: 'ask', text: prompt, id, model, exchangeId, conversationId: conversationId(), history: conversation, ...(files.length ? { files } : {}) }))
+      ws.send(JSON.stringify({ type: 'ask', text: prompt, id, model, exchangeId, conversationId: conversationId(), history: conversation, ...(files.length ? { files } : {}), ...(pair && prompt.includes('[code masqué]') ? { pairing: true } : {}) }))
       sent = true
     } catch (err) {
       // The socket can go into CLOSING between connect() resolving and here.
