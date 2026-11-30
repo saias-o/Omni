@@ -47,6 +47,10 @@ const RESULT_FAILURES = {
 }
 
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+const REMOTE_TURN_TOOLS = new Set([
+  'device_tool', 'run_command', 'open', 'list_files', 'read_file',
+  'capture_device_screen', 'upload_to_pc', 'download_from_device', 'show',
+])
 
 async function imageBlocks(paths) {
   const images = []
@@ -475,21 +479,24 @@ export function createSession({
           if (info && info.size <= 6 * 1024 * 1024) images.push((await readFile(path)).toString('base64'))
         }
         // A turn starts with the core tools; the model loads the others itself.
-        const grouped = saias?.pairing ? null : localToolGroups(localToolset)
+        const remote = Boolean(turn.devices)
+        const grouped = saias?.pairing || remote ? null : localToolGroups(localToolset)
         const engine = saias
           ? (text, options) => saiasCompactTurn(saias.endpoint, saias.model, text, options, saias.pairing)
           : LOCAL.turn
+        const previous = transcript.filter((entry) => entry.id !== turn.exchangeId)
+        const system = remote
+          ? `Tu es Omni. Exécute les actions demandées et vérifie leur résultat avant de répondre brièvement dans la langue de l’utilisateur. device_tool découvre les outils distants, décrit leurs arguments ou les exécute.\n${scopePrompt(turn.devices)}`
+          : localSystemPrompt({ language: LANGUAGE, roots: TOOL_ROOTS, inbox: INBOX.dir, allowWrites: ALLOW_WRITES,
+            tools: localToolset, host }) + (grouped?.prompt ? `\n${grouped.prompt}` : '')
+        const offered = saias?.pairing ? localToolset.filter(tool => tool.name === 'pair_device')
+          : remote ? localToolset.filter(tool => REMOTE_TURN_TOOLS.has(tool.name))
+            : [...localToolset, grouped.selector]
         const text = await engine(turn.text, {
           trace: (event, data) => TRACE.child({ conversationId, turnId: turn.id, brain: 'local' }).record(event, data),
-          system: localSystemPrompt({
-            language: LANGUAGE,
-            roots: TOOL_ROOTS,
-            inbox: INBOX.dir,
-            allowWrites: ALLOW_WRITES,
-            tools: localToolset, host,
-          }) + (grouped?.prompt ? `\n${grouped.prompt}` : '') + (turn.devices ? `\n${scopePrompt(turn.devices)}` : ''),
+          system,
           offer: grouped?.offer,
-          history: transcript.filter((entry) => entry.id !== turn.exchangeId),
+          history: remote ? previous.slice(-2) : previous,
           observations: turn.messages?.slice(1) ?? [],
           onMessages: (value) => { messages = value },
           onCheckpoint: (value) => checkpoint(turn, value),
@@ -499,7 +506,7 @@ export function createSession({
               sendTurn({ type: 'progress' })
             }
           },
-          tools: grouped ? [...localToolset, grouped.selector] : localToolset.filter(tool => tool.name === 'pair_device'),
+          tools: offered,
           images,
           signal: abort.signal,
           onText: (delta) => {
