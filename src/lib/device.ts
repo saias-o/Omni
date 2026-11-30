@@ -2,8 +2,9 @@ import { agentTurn, type ChatMessage, type ChatChunk } from '../../shared/agent-
 import { androidCatalogue, androidChat, androidTools, type AndroidRoute } from '../../shared/android-agent.mjs'
 import { remoteChat } from '../../shared/remote-chat.mjs'
 import { pcTools } from '../../shared/pc-agent.mjs'
-import { pairDeviceTool, selectPairedPc, uploadToPc, type PairDevice, type SendPairedFile } from '../../shared/pc-pairing.mjs'
+import { pairDeviceTool, uploadToPc, type PairDevice, type SendPairedFile } from '../../shared/pc-pairing.mjs'
 import { captureDeviceTool, capturePcScreen } from '../../shared/pc-capture.mjs'
+import { deviceCaption, deviceLink, deviceScope, downloadDeviceTool, fetchDeviceFile, resolveDevice, routeDeviceActions, scopePrompt, type Peer } from '../../shared/device-link.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
@@ -22,6 +23,16 @@ import type { Trace } from '../../shared/trace.mjs'
 let active: AbortController | null = null
 let settled: Promise<unknown> = Promise.resolve()
 const history: Array<{ user: string; omni: string; messages: ChatMessage[] }> = []
+let activeDevices: Peer[] | null = null
+
+function dataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('Impossible de préparer le fichier reçu.'))
+    reader.readAsDataURL(blob)
+  })
+}
 
 /**
  * Width ceiling for a camera frame leaving the phone.
@@ -92,25 +103,60 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
     const fetchPc = (input: string, init?: RequestInit) => bridgeFetch(input, init, pcUrl!)
     const peers = androidPairedPcs()
     const named = peers.some(peer => peer.name)
+    const scope = deviceScope(prompt, peers, activeDevices && activeDevices.filter(device => peers.some(peer => peer.address === device.address)))
+    activeDevices = scope
+    const scopedPeer = (device?: string) => resolveDevice(peers, scope, device)
+    const request = (peer: Peer) => (path: string, init?: RequestInit) =>
+      bridgeFetch(peer.address + path, { ...init, redirect: 'error' }, peer.address)
+    const display = (url: string, title: string) => useStore.getState().pushBlade({
+      id: crypto.randomUUID(), kind: 'image', url, title, size: 'full', hold: 'turn', trace: context,
+    })
+    const remoteTools = deviceLink({
+      connect: async (name) => {
+        const peer = scopedPeer(name)
+        return { name: deviceCaption(peer), fetch: request(peer) }
+      },
+      trace: () => context,
+      async showImages(images, device, signal) {
+        let shown = 0
+        for (const { data, mimeType } of images.slice(0, 4)) {
+          signal?.throwIfAborted()
+          if (!['image/png', 'image/jpeg', 'image/webp'].includes(mimeType) || typeof data !== 'string' || data.length > 16 * 1024 * 1024) continue
+          display(`data:${mimeType};base64,${data}`, device)
+          shown++
+        }
+        return shown
+      },
+    })
     const sendFile: SendPairedFile = (path, { pc }) => {
-      const url = !pc && pcUrl && !named ? pcUrl : selectPairedPc(peers, pc).address
+      const url = !scope && !pc && pcUrl && !named ? pcUrl : scopedPeer(pc).address
       return OmniFiles.upload({ path, url, token: accessToken(url) })
     }
     const pairedTools = [
       ...(pair ? [pairDeviceTool(pair)] : []),
-      ...(peers.length ? [captureDeviceTool(async (device, { signal } = {}) => {
-        const peer = selectPairedPc(peers, device)
-        const capture = await capturePcScreen((path, init) => bridgeFetch(peer.address + path,
-          { ...init, redirect: 'error' }, peer.address), signal)
-        const url = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result))
-          reader.onerror = () => reject(new Error('Impossible de préparer la capture pour la visionneuse.'))
-          reader.readAsDataURL(new Blob([capture.bytes], { type: 'image/png' }))
-        })
+      ...(peers.length ? [remoteTools.tool] : []),
+      ...(peers.length ? [downloadDeviceTool(async (path, device, signal) => {
+        const peer = scopedPeer(device)
+        const { response, name } = await fetchDeviceFile(request(peer), path, signal)
+        const limit = 16 * 1024 * 1024 // OmniFiles.saveAttachment's existing Android limit.
+        const length = response.headers.get('content-length')
+        if (length === null || Number(length) > limit) {
+          await response.body?.cancel()
+          throw new Error('Cet appareil Android peut recevoir les fichiers de taille connue jusqu’à 16 Mio.')
+        }
+        const blob = await response.blob()
+        if (blob.size > limit) throw new Error('Le fichier dépasse la limite Android de 16 Mio.')
+        const data = (await dataUrl(blob)).split(',', 2)[1]
         signal?.throwIfAborted()
-        const title = peer.name || new URL(peer.address).hostname
-        useStore.getState().pushBlade({ id: crypto.randomUUID(), kind: 'image', url, title, size: 'full', hold: 'turn', trace: context })
+        return { ...(await OmniFiles.saveAttachment({ name, data })), device: deviceCaption(peer) }
+      })] : []),
+      ...(peers.length ? [captureDeviceTool(async (device, { signal } = {}) => {
+        const peer = scopedPeer(device)
+        const capture = await capturePcScreen(request(peer), signal)
+        const url = await dataUrl(new Blob([capture.bytes], { type: 'image/png' }))
+        signal?.throwIfAborted()
+        const title = deviceCaption(peer)
+        display(url, title)
         return JSON.stringify({ device: title, width: capture.width, height: capture.height })
       })] : []),
     ]
@@ -121,7 +167,9 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
           AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone, sendFile)
         if (!found.tools.length && named) return { ...found, tools: transferOnly.tools }
         hostOnline = true
-        return { ...found, tools: [...found.tools, ...pairedTools] }
+        const tools = routeDeviceActions(found.tools, () => scope, remoteTools.execute,
+          (name) => name.startsWith('pc_') ? name.slice(3) : undefined)
+        return { ...found, tools: [...tools, ...pairedTools] }
       } catch (err) { hostOnline = false; throw err }
     }
     let pc: Awaited<ReturnType<typeof pcTools>> = transferOnly
@@ -178,6 +226,7 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       context: LOCAL_CONTEXT_BYTES - new TextEncoder().encode(pc.system).length - (pc.tools.length ? 400 : 0),
       smallContext: onPhone,
     })
+    phone.tools = routeDeviceActions(phone.tools, () => scope, remoteTools.execute)
     const catalogue = androidCatalogue(phone, pc)
     const { tools, system } = catalogue
     const used: string[] = []
@@ -194,7 +243,8 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
     })
     useStore.getState().setBrain(inference === 'device' ? { kind: 'local', model: 'Gemma embarqué', reason: 'Android' } : { kind: 'claude', model: 'PC · outils Android et PC', reason: 'Android' })
     await trace('route.selected', { provider: model.source() })
-    const question = files.length ? `${prompt}\nPièces jointes (chemins, données) : ${JSON.stringify(files)}` : prompt
+    const scopedPrompt = scope ? `${scopePrompt(scope)}\n\n${prompt}` : prompt
+    const question = files.length ? `${scopedPrompt}\nPièces jointes (chemins, données) : ${JSON.stringify(files)}` : scopedPrompt
     let turnMessages: ChatMessage[] = []
     const text = await agentTurn(question, {
       chat: model.chat,

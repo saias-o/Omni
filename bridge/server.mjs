@@ -33,6 +33,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deviceRoutes } from './routes/device.mjs'
+import { downloadRoute } from './routes/download.mjs'
 import { localPairingClient, pairingRoute } from './routes/pairing.mjs'
 import { pairedPc } from './paired-pc.mjs'
 import { mediaRoutes } from './routes/media.mjs'
@@ -457,7 +458,7 @@ function corsFor(req) {
 const http = await import('node:http')
 
 /** The endpoints below; on the remote port, each one needs the access cookie. */
-const API_PATHS = new Set(['/pc-tools', '/inference', '/health', '/file', '/img', '/media', '/pdf', '/page', '/tts', '/stt', '/upload'])
+const API_PATHS = new Set(['/pc-tools', '/inference', '/health', '/file', '/img', '/media', '/pdf', '/page', '/tts', '/stt', '/upload', '/download'])
 
 /**
  * Everything the remote port decides before a request reaches a handler:
@@ -536,6 +537,7 @@ const paired = pairedPc()
 const ROUTES = [
   pairingRoute({ pc: paired, allowWrites: ALLOW_WRITES }),
   deviceRoutes({ TRACE, androidPcTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
+  downloadRoute({ cwd: WORKSPACE, roots: TOOL_ROOTS, maxBytes: INBOX.maxBytes }),
   mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }),
   voiceRoutes(),
 ]

@@ -219,6 +219,27 @@ test('a PC screenshot is delivered intact through the authenticated mobile media
   assert.deepEqual(res.bytes, image)
 })
 
+test('paired downloads send any permitted file and require remote authentication', async () => {
+  const { fetchDeviceFile } = await import('../shared/device-link.mjs')
+  const file = join(dir, 'shared report.bin')
+  const secret = join(dir, '.env')
+  const bytes = Buffer.from([0, 7, 42, 255])
+  writeFileSync(file, bytes)
+  writeFileSync(secret, 'protected')
+  const url = `/download?${new URLSearchParams({ path: file })}`
+  assert.equal((await call(url)).status, 401)
+  const paired = await pair(code)
+  const cookie = String(paired.headers['set-cookie']).split(';')[0]
+  const fetcher = async (endpoint) => {
+    const result = await call(endpoint, { headers: { cookie } })
+    return new Response(result.bytes, { status: result.status, headers: result.headers })
+  }
+  const download = await fetchDeviceFile(fetcher, file)
+  assert.equal(download.name, 'shared report.bin')
+  assert.deepEqual(Buffer.from(await download.response.arrayBuffer()), bytes)
+  assert.equal((await call(`/download?${new URLSearchParams({ path: secret })}`, { headers: { cookie } })).status, 403)
+})
+
 test('the local port is unchanged: no code, and no interface', async () => {
   const headers = { host: `127.0.0.1:${localPort}` }
   assert.equal((await call('/health', { to: localPort, headers })).status, 200)

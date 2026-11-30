@@ -16,6 +16,11 @@ export function pcName(raw = '') {
 export const pcKey = (name = '') => name.normalize('NFKD').replace(/\p{M}/gu, '').replace(/’/g, "'").toLowerCase()
 
 export function selectPairedPc(pcs, name) {
+  if (typeof name === 'string') {
+    const address = name.trim().replace(/\/$/u, '').toLowerCase()
+    const matched = pcs.find(pc => pc.address === address)
+    if (matched) return matched
+  }
   const target = pcKey(pcName(name))
   if (target) {
     const found = pcs.find((pc) => pcKey(pc.name) === target)

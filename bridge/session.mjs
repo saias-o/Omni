@@ -12,7 +12,9 @@ import { localSystemPrompt, localToolGroups, localTools } from './local-tools.mj
 import { deviceServer } from './device-server.mjs'
 import { pairDeviceTool } from '../shared/pc-pairing.mjs'
 import { captureDeviceTool } from '../shared/pc-capture.mjs'
-import { savePcCapture } from './pc-capture.mjs'
+import { savePcBytes, savePcCapture } from './pc-capture.mjs'
+import { deviceLink, deviceScope, downloadDeviceTool, fetchDeviceFile, resolveDevice, routeDeviceActions, scopePrompt } from '../shared/device-link.mjs'
+import { Readable } from 'node:stream'
 import { pairingPreview } from '../shared/pc-pairing-command.mjs'
 import { agentContext } from '../shared/agent-context.mjs'
 import { appendExchange, retainedHistory } from '../shared/conversation.mjs'
@@ -90,7 +92,8 @@ export function createSession({
     said,
 }) {
   return (socket, paired) => {
-    const sendFile = paired?.send
+    const sendFile = paired && (async (path, options = {}) =>
+      paired.send(path, { ...options, pc: (await scopedPeer(options.pc)).address }))
     console.log('[omni] client connected')
 
     // Answer the HUD straight away rather than making it wait for the agent's
@@ -128,6 +131,8 @@ export function createSession({
     let localAbort = null
     /** Which brain the interface was last told is answering. */
     let shownBrain = null
+    let activeDevices = null
+    let restoredDeviceScope = false
 
     const send = (msg) => {
       if (msg.type === 'blade' && msg.blade) msg = { ...msg, blade: { ...msg.blade, trace: { conversationId, turnId: current?.id } } }
@@ -374,7 +379,26 @@ export function createSession({
     }
 
     /** The local model's tools, drawing on this connection's screen. */
-    const localToolset = [...localTools({
+    const scopedPeer = async (device, scope = current?.devices ?? null) => resolveDevice(await paired.list(), scope, device)
+    const connect = async (device) => paired.connect((await scopedPeer(device)).address)
+    const remoteTools = paired && deviceLink({
+      allowWrites: ALLOW_WRITES,
+      connect,
+      trace: () => ({ conversationId, turnId: current?.id ?? '' }),
+      async showImages(images, device, signal) {
+        let shown = 0
+        const formats = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+        for (const { data, mimeType } of images.slice(0, 4)) {
+          signal?.throwIfAborted()
+          if (!Object.hasOwn(formats, mimeType) || typeof data !== 'string' || data.length > 16 * 1024 * 1024) continue
+          const saved = await savePcBytes(INBOX, Buffer.from(data, 'base64'), `omni-device-${crypto.randomUUID()}.${formats[mimeType]}`)
+          send({ type: 'blade', blade: { id: crypto.randomUUID(), kind: 'image', url: saved.path, title: device, size: 'full', hold: 'turn' } })
+          shown++
+        }
+        return shown
+      },
+    })
+    const tools = [...localTools({
       allowWrites: ALLOW_WRITES,
       cwd: WORKSPACE,
       roots: TOOL_ROOTS,
@@ -411,11 +435,18 @@ export function createSession({
       if (typeof reply?.text !== 'string') throw new Error('The interface did not confirm the pairing.')
       return reply.text
     })] : []), ...(paired && ALLOW_WRITES ? [captureDeviceTool(async (device, { signal } = {}) => {
-      const capture = await savePcCapture(paired, INBOX, device, signal)
+      const capture = await savePcCapture(paired, INBOX, (await scopedPeer(device)).address, signal)
       send({ type: 'blade', blade: { id: crypto.randomUUID(), kind: 'image', url: capture.path,
         title: capture.device, size: 'full', hold: 'turn' } })
       return JSON.stringify({ device: capture.device, path: capture.path, width: capture.width, height: capture.height })
+    })] : []), ...(remoteTools ? [remoteTools.tool, downloadDeviceTool(async (path, device, signal) => {
+      const peer = await connect(device)
+      const { response, name } = await fetchDeviceFile(peer.fetch, path, signal)
+      const stream = Readable.fromWeb(response.body)
+      stream.headers = { 'content-length': response.headers.get('content-length') }
+      return { ...(await INBOX.receive(stream, name)), device: peer.name }
     })] : []), ...BROWSER_TOOLS]
+    const localToolset = remoteTools ? routeDeviceActions(tools, () => current?.devices ?? null, remoteTools.execute) : tools
     const host = { ...androidPcTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })
 
@@ -456,7 +487,7 @@ export function createSession({
             inbox: INBOX.dir,
             allowWrites: ALLOW_WRITES,
             tools: localToolset, host,
-          }) + (grouped?.prompt ? `\n${grouped.prompt}` : ''),
+          }) + (grouped?.prompt ? `\n${grouped.prompt}` : '') + (turn.devices ? `\n${scopePrompt(turn.devices)}` : ''),
           offer: grouped?.offer,
           history: transcript.filter((entry) => entry.id !== turn.exchangeId),
           observations: turn.messages?.slice(1) ?? [],
@@ -542,12 +573,24 @@ export function createSession({
 
     /** Send one question to whichever brain should answer it. */
     const route = async (text, id, files, history, exchangeId, profile, pairing) => {
-      if (!transcript.length) {
+      const restored = !transcript.length
+      if (restored) {
         transcript.push(...retainedHistory(history))
         completedCount = transcript.length
       }
       const turn = { id, exchangeId, text, images: [], messages: [], brain: null, spoke: false, fallback: null, cancelled: false, done: false }
       current = turn
+      if (paired) {
+        const peers = await paired.list()
+        if (current !== turn || turn.cancelled || socketClosed) return
+        if (!restoredDeviceScope) {
+          activeDevices = transcript.reduce((scope, exchange) => deviceScope(exchange.user, peers, scope), null)
+          restoredDeviceScope = true
+        }
+        activeDevices = deviceScope(text, peers, activeDevices && activeDevices.filter(device => peers.some(peer => peer.address === device.address)))
+        turn.devices = activeDevices
+        if (turn.devices) await trace('device.scope', { devices: turn.devices.map(peer => peer.name || new URL(peer.address).hostname) })
+      }
       await trace('turn.start', { text, files, history: transcript })
       // Files that came with the question, named by the bridge from paths it
       // has checked for itself.
@@ -586,7 +629,8 @@ export function createSession({
       showBrain('claude')
       const unseen = transcript.slice(Math.max(0, claudeSeen - (completedCount - transcript.length)))
       claudeSeen = completedCount
-      const prompt = unseen.length ? recap(unseen) + turn.text : turn.text
+      const prompt = (unseen.length ? recap(unseen) : '') +
+        (turn.devices ? `${scopePrompt(turn.devices)}\n\n` : '') + turn.text
       claude.push({ text: prompt, images })
     }
 
@@ -636,7 +680,11 @@ export function createSession({
       // but absent from the model's context. See builtinTools in policy.mjs.
       tools: builtinTools(ALLOW_WRITES),
       hooks: { PreToolUse: [{ hooks: [async (input) => {
-        const verdict = await enforcePolicy(input)
+        const shim = input.tool_name
+        const localOnly = current?.devices && (builtinTools(ALLOW_WRITES).some(name => name === shim && name !== 'ToolSearch') ||
+          (shim.startsWith('mcp__') && !/^mcp__omni(?:_device|_ui|_chrome|_eyes|_memory)?__/u.test(shim)))
+        const verdict = localOnly ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
+          permissionDecisionReason: 'Le tour vise un appareil distant. Utilise device_tool pour ses actions.' } } : await enforcePolicy(input)
         await trace('tool.start', { provider: 'claude', name: input.tool_name, callId: input.tool_use_id,
           arguments: input.tool_input, denied: verdict.hookSpecificOutput?.permissionDecision === 'deny' })
         return verdict

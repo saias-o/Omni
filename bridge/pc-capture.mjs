@@ -6,8 +6,12 @@ export async function savePcCapture(paired, inbox, device, signal) {
   const peer = await paired.connect(device)
   const { bytes, name, width, height } = await capturePcScreen(peer.fetch, signal)
   signal?.throwIfAborted()
+  const saved = await savePcBytes(inbox, bytes, name)
+  return { ...saved, width, height, device: peer.name }
+}
+
+export async function savePcBytes(inbox, bytes, name) {
   const stream = Readable.from([bytes])
   stream.headers = { 'content-length': String(bytes.length) }
-  const saved = await inbox.receive(stream, name)
-  return { ...saved, width, height, device: peer.name }
+  return inbox.receive(stream, name)
 }

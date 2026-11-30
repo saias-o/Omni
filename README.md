@@ -279,6 +279,12 @@ For a paired Windows device running Omni in full PC mode, ask Omni to show a
 screenshot of that device by name. Omni captures its primary screen and opens
 the verified PNG in the viewer.
 
+Name a paired device to run its commands or work with its files and other
+available tools. Follow-ups keep the device in focus. Say **“on my local
+computer”** to switch back. For example, ask Omni to open a program on the
+paired PC and then take a screenshot to verify it. To bring back a file, both
+Omni apps need a version that supports paired downloads.
+
 In full PC mode, attach a file or give its local path and ask **“Send this
 file to the remote PC.”** Omni reports the inbox path confirmed by the remote
 PC. The local file stays in place.

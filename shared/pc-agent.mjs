@@ -1,5 +1,6 @@
 import { validatedTool } from './tool-validation.mjs'
 import { uploadToPc } from './pc-pairing.mjs'
+import { callDeviceTool } from './device-link.mjs'
 
 /** Discover the connected PC's real tools, independently of the model provider. */
 export async function pcTools(fetcher, url, files, token, signal, trace, smallContext = () => false, sendFile) {
@@ -13,17 +14,13 @@ export async function pcTools(fetcher, url, files, token, signal, trace, smallCo
     name: `pc_${name}`, description: `ON THE PC: ${description}`, parameters,
     async run(args, { signal } = {}) {
       signal?.throwIfAborted()
-      const result = await fetcher(`${url}/pc-tools`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, args, ...(smallContext() ? { compact: true } : {}), ...(trace ? { trace } : {}) }), signal,
-      })
-      const body = await result.json()
-      if (!result.ok) throw new Error(body.error || `Action PC refusée (${result.status}).`)
+      const result = await callDeviceTool((path, init) => fetcher(url + path, init), name, args,
+        { signal, trace, compact: smallContext() })
       // A picture (a browser screenshot) cannot be read by the phone's models.
-      if (body.result && typeof body.result === 'object' && Array.isArray(body.result.images)) {
-        return `${body.result.text ?? ''}\n[${body.result.images.length} image(s) taken on the PC; this model cannot read images. Use pc_chrome_page_text or pc_chrome_read_page for the content.]`.trim()
+      if (result && typeof result === 'object' && Array.isArray(result.images)) {
+        return `${result.text ?? ''}\n[${result.images.length} image(s) taken on the PC; this model cannot read images. Use pc_chrome_page_text or pc_chrome_read_page for the content.]`.trim()
       }
-      return body.result
+      return result
     },
   }))
   tools.push(uploadToPc(sendFile ?? ((path, { pc }) => {
