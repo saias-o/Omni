@@ -11,15 +11,16 @@ export function localPairingClient(req) {
 export function pairingRoute({ pc, allowWrites }) {
   let changing = false
   return async (req, res, cors, viaRemote) => {
-    if (req.url !== '/paired-pc' || viaRemote) return UNHANDLED
+    if (viaRemote || req.url?.split('?', 1)[0] !== '/paired-pc') return UNHANDLED
     const json = (status, data) => {
       res.writeHead(status, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(data))
     }
     if (!localPairingClient(req)) return json(403, { error: 'Réglages réservés à ce PC.' })
 
+    const current = async () => ({ pcs: await pc.list(), allowWrites })
     if (req.method === 'GET') {
-      try { return json(200, { address: await pc.address(), allowWrites }) }
+      try { return json(200, await current()) }
       catch { return json(500, { error: 'Impossible de lire le jumelage enregistré.' }) }
     }
     if (req.method !== 'POST' && req.method !== 'DELETE') return json(405, { error: 'Méthode non autorisée.' })
@@ -27,8 +28,8 @@ export function pairingRoute({ pc, allowWrites }) {
     changing = true
     try {
       if (req.method === 'DELETE') {
-        await pc.forget()
-        return json(200, { address: null, allowWrites })
+        await pc.forget(new URL(req.url, 'http://localhost').searchParams.get('address'))
+        return json(200, await current())
       }
       if (req.headers['content-type'] !== 'application/json') return json(415, { error: 'Requête de jumelage invalide.' })
       let body = ''
@@ -42,7 +43,8 @@ export function pairingRoute({ pc, allowWrites }) {
       let data
       try { data = JSON.parse(body) }
       catch { return json(400, { error: 'Requête de jumelage invalide.' }) }
-      return json(200, { address: await pc.pair(data?.address, data?.code), allowWrites })
+      await pc.pair(data?.address, data?.code, data?.name)
+      return json(200, await current())
     } catch (err) {
       return json(err.status ?? 500, { error: err.status ? err.message : 'Le jumelage n’a pas pu être enregistré.' })
     } finally { changing = false }

@@ -2,10 +2,11 @@ import { agentTurn, type ChatMessage, type ChatChunk } from '../../shared/agent-
 import { androidCatalogue, androidChat, androidTools, type AndroidRoute } from '../../shared/android-agent.mjs'
 import { remoteChat } from '../../shared/remote-chat.mjs'
 import { pcTools } from '../../shared/pc-agent.mjs'
+import { selectPairedPc, uploadToPc, type SendPairedFile } from '../../shared/pc-pairing.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
-import { readDeviceSettings } from './deviceSettings'
+import { androidPairedPcs, readDeviceSettings } from './deviceSettings'
 import { CapacitorHttp } from '@capacitor/core'
 import { webImage, type WebHttp } from '../../shared/web-tools.mjs'
 import { appendExchange } from '../../shared/conversation.mjs'
@@ -88,15 +89,23 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
     // tools go to the PC that serves them and phone tools stay on the phone.
     const onPhone = () => model.source() === 'device'
     const fetchPc = (input: string, init?: RequestInit) => bridgeFetch(input, init, pcUrl!)
+    const peers = androidPairedPcs()
+    const named = peers.some(peer => peer.name)
+    const sendFile: SendPairedFile = (path, { pc }) => {
+      const url = !pc && pcUrl && !named ? pcUrl : selectPairedPc(peers, pc).address
+      return OmniFiles.upload({ path, url, token: accessToken(url) })
+    }
+    const transferOnly = { tools: named ? [uploadToPc(sendFile)] : [], system: '' }
     const discover = async () => {
       try {
         const found = await pcTools(fetchPc, pcUrl!, OmniFiles, () => accessToken(pcUrl!),
-          AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone)
+          AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone, sendFile)
+        if (!found.tools.length && named) return { ...found, tools: transferOnly.tools }
         hostOnline = true
         return found
       } catch (err) { hostOnline = false; throw err }
     }
-    let pc: Awaited<ReturnType<typeof pcTools>> = { tools: [], system: '' }
+    let pc: Awaited<ReturnType<typeof pcTools>> = transferOnly
     if (pcUrl) {
       try { pc = await discover() }
       catch (err) {

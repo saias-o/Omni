@@ -48,8 +48,8 @@
 .pc-pairing { border-top: 1px solid #385a3f; margin: 16px 0; padding-top: 12px; }
 .pc-pairing h3 { margin: 0 0 12px; font-size: 17px; }
 .pc-pairing input { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+.pc-pairing select { margin-bottom: 12px; }
 .pc-pairing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.pc-pairing strong { overflow-wrap: anywhere; }
 .pc-pairing [role="alert"] { color: #ffb6ac; }
 .model-settings :focus-visible,
 .model-settings-toggle:focus-visible { outline: 2px solid #58f777; outline-offset: 3px; }

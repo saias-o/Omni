@@ -32,6 +32,7 @@ import { createListening, onFirstGesture } from './lib/listening'
 import { connectBridgeEvents } from './lib/bridgeEvents'
 import { bindShortcuts } from './lib/shortcuts'
 import { receiveShares } from './lib/androidShares'
+import { createPrivatePcTurn } from './lib/pcPairing'
 
 /**
  * The reactor, fetched rather than carried.
@@ -75,6 +76,7 @@ export default function App() {
     createTurns({
       state: useStore.getState,
       ask,
+      privateCommand: createPrivatePcTurn(),
       cancel,
       speaker: createSpeaker,
       takeFiles: () => (usingBridge ? takeAttachments() : []),

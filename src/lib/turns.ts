@@ -18,6 +18,7 @@
 import type { Phase } from '../store'
 import { noteSpoken } from './language'
 import type { VoiceMode } from './voice'
+import { pairingPreview } from '../../shared/pc-pairing-command.mjs'
 
 export type Speaker = {
   push(delta: string): void
@@ -51,6 +52,7 @@ export type TurnDeps = {
   ): Promise<{ text: string }>
   /** Stops the answer in flight and settles its `ask`. */
   cancel(): void
+  privateCommand?(said: string): { label: string; run(): Promise<string> } | null
   speaker(): Speaker
   /** Files handed over since the last question; they go with this one. */
   takeFiles(): Array<{ name: string; path?: string }>
@@ -136,6 +138,7 @@ export function createTurns(deps: TurnDeps) {
     if (disposed) return
     const mine = ++turn
     const stale = () => mine !== turn
+    const privateTurn = deps.privateCommand?.(said)
 
     // Their words, not the answer's, decide what language this conversation is
     // being held in: it is what the microphone listens in next and what the
@@ -152,12 +155,12 @@ export function createTurns(deps: TurnDeps) {
     // Files handed over since the last question go with this one, whether it
     // was typed or spoken. The transcript shows their names; the bridge tells
     // the agent where they are.
-    const files = deps.takeFiles()
+    const files = privateTurn ? [] : deps.takeFiles()
     const named = files.map((f) => f.name).join(', ')
     s.pushTurn({
       id: deps.newId(),
       role: 'user',
-      text: named ? (said ? `${said} [${named}]` : `[${named}]`) : said,
+      text: privateTurn?.label ?? (named ? (said ? `${said} [${named}]` : `[${named}]`) : said),
     })
     s.setPhase('thinking')
 
@@ -171,8 +174,8 @@ export function createTurns(deps: TurnDeps) {
     let filled = false
 
     try {
-      const { text } = await deps.ask(said, history, {
-        onText: (delta) => {
+      const handlers = {
+        onText: (delta: string) => {
           if (stale()) return
           if (!started) {
             started = true
@@ -186,7 +189,7 @@ export function createTurns(deps: TurnDeps) {
           state().appendToLastTurn(delta)
           spk.push(delta)
         },
-        onTool: (name) => {
+        onTool: (name: string) => {
           if (stale()) return
           // Only claim the tooling phase while he has nothing to say yet.
           // Setting it unconditionally pinned the machine in 'tooling' for the
@@ -204,11 +207,18 @@ export function createTurns(deps: TurnDeps) {
             spk.say(deps.forTool(name))
           }
         },
-      }, files.map((f) => f.path!))
+      }
+      let text
+      if (privateTurn) {
+        text = await privateTurn.run()
+        handlers.onText(text)
+      } else {
+        ({ text } = await deps.ask(said, history, handlers, files.map((f) => f.path!)))
+      }
 
       if (stale()) return
 
-      if (deps.keepHistory) {
+      if (deps.keepHistory && !privateTurn) {
         history.push({ role: 'user', content: said })
         history.push({ role: 'assistant', content: text || '…' })
         if (history.length > 16) history = history.slice(-16)
@@ -338,7 +348,7 @@ export function createTurns(deps: TurnDeps) {
     onWake,
     onSpeechStart,
     onUtterance,
-    onPartial: (text: string) => state().setCaption(text),
+    onPartial: (text: string) => state().setCaption(pairingPreview(text)),
     onError: (message: string) => state().setError(message),
     talk,
     /**

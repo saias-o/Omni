@@ -22,6 +22,7 @@ import { localTools } from '../bridge/local-tools.mjs'
 
 const SERVER = fileURLToPath(new URL('../bridge/server.mjs', import.meta.url))
 const NAME = 'pc.example.ts.net'
+const SECOND_NAME = 'laptop.example.ts.net'
 
 let dir
 let child
@@ -94,7 +95,7 @@ before(async () => {
       ...process.env,
       OMNI_BRIDGE_PORT: '0',
       OMNI_REMOTE_PORT: '0',
-      OMNI_REMOTE_HOSTS: NAME,
+      OMNI_REMOTE_HOSTS: `${NAME},${SECOND_NAME}`,
       OMNI_REMOTE_ORIGINS: 'https://omni.localhost',
       OMNI_REMOTE_USERS: 'owner@example.com',
       OMNI_REMOTE_FILE: join(dir, 'remote.json'),
@@ -235,12 +236,13 @@ test('paired PC settings accept only the local interface', async () => {
   assert.equal((await call('/paired-pc', { to: localPort, headers: { host, origin: 'https://omni.localhost' } })).status, 403)
   const local = await call('/paired-pc', { to: localPort, headers: { host, origin: 'http://localhost:5173' } })
   assert.equal(local.status, 200)
-  assert.deepEqual(Object.keys(JSON.parse(local.text)).sort(), ['address', 'allowWrites'])
+  assert.deepEqual(Object.keys(JSON.parse(local.text)).sort(), ['allowWrites', 'pcs'])
   assert.equal((await call('/paired-pc', { method: 'POST' })).status, 404)
 })
 
-test('the desktop tool transfers a binary using a saved pairing after restart', async () => {
+test('named desktop transfers keep legacy pairings and reach the named PC after restart', async () => {
   const address = `https://${NAME}`
+  const second = `https://${SECOND_NAME}`
   const connections = join(dir, 'outbound')
   const input = join(dir, 'example & attachment.bin')
   const bytes = Buffer.from([0, 1, 23, 255, 40, 42])
@@ -248,9 +250,9 @@ test('the desktop tool transfers a binary using a saved pairing after restart', 
   const requests = []
   const fetcher = async (target, options) => {
     const url = new URL(target)
-    assert.equal(url.origin, address)
+    assert.ok([address, second].includes(url.origin))
     assert.equal(options.redirect, 'error')
-    requests.push(url.pathname)
+    requests.push(url.origin + url.pathname)
     let body = options.body
     if (url.pathname === '/upload') {
       const chunks = []
@@ -259,28 +261,35 @@ test('the desktop tool transfers a binary using a saved pairing after restart', 
     }
     const response = await call(url.pathname + url.search, {
       method: options.method, body,
-      headers: { 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2', ...options.headers },
+      headers: { host: url.host, 'tailscale-user-login': 'owner@example.com', 'x-forwarded-for': '100.64.0.2', ...options.headers },
     })
     return new Response(response.bytes, { status: response.status, headers: response.headers })
   }
   const pairing = pairedPc({ dir: connections, fetcher })
   await assert.rejects(pairing.pair('https://outside.example', code), /Tailscale/)
   assert.equal(await pairing.pair(address, code), address)
-  const stored = JSON.parse(readFileSync(join(connections, 'pc.json'), 'utf8'))
+  const store = join(connections, 'pc.json')
+  const { pcs: [stored] } = JSON.parse(readFileSync(store, 'utf8'))
   assert.equal(stored.address, address)
   assert.notEqual(stored.token, code)
   if (process.platform === 'win32') assert.doesNotMatch(stored.token, /^[a-f0-9]{64}$/)
 
+  writeFileSync(store, JSON.stringify({ address, token: stored.token })) // original single-PC format
   const restarted = pairedPc({ dir: connections, fetcher })
-  assert.equal(await restarted.address(), address)
+  assert.deepEqual(await restarted.list(), [{ address, name: '' }])
+  assert.equal(await restarted.pair(second, code, 'Buréau'), second)
+  assert.deepEqual(await restarted.list(), [{ address, name: '' }, { address: second, name: 'Buréau' }])
   const options = { cwd: dir, roots: [dir], sendFile: restarted.send }
   assert.ok(!localTools(options).some(({ name }) => name === 'upload_to_pc'))
   const send = localTools({ ...options, allowWrites: true }).find(({ name }) => name === 'upload_to_pc')
-  const receipt = JSON.parse(await send.run({ path: input }))
+  await assert.rejects(send.run({ path: input }), /Précisez le PC/)
+  const receipt = JSON.parse(await send.run({ path: input, pc: 'bureau' }))
   assert.equal(receipt.name, 'example & attachment.bin')
   assert.deepEqual(readFileSync(receipt.path), bytes)
   assert.deepEqual(readFileSync(input), bytes)
-  assert.deepEqual(requests, ['/auth', '/auth', '/upload'])
+  assert.deepEqual(requests, [`${address}/auth`, `${address}/auth`, `${second}/auth`, `${second}/auth`, `${second}/upload`])
+  await restarted.forget(second)
+  assert.deepEqual(await restarted.list(), [{ address, name: '' }])
   await restarted.forget()
   await assert.rejects(send.run({ path: input }), /Aucun PC jumelé/)
 })

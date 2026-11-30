@@ -9,15 +9,16 @@ import { tsImport } from 'tsx/esm/api'
 
 const { createTurns, FOLLOW_UP_MS } = await tsImport('../src/lib/turns.ts', import.meta.url)
 const { createListening, onFirstGesture } = await tsImport('../src/lib/listening.ts', import.meta.url)
+import { pairingPreview, pcPairingCommand } from '../shared/pc-pairing-command.mjs'
 
 /** A store, a model and a speech engine that record what happened to them. */
-function harness() {
+function harness(privateCommand) {
   const seen = { turns: [], phases: [], errors: [], cancels: 0, speakers: [], timers: new Map(), sounds: [] }
   let timer = 0
   const state = {
     phase: 'dormant',
     setPhase(phase) { state.phase = phase; seen.phases.push(phase) },
-    setCaption() {},
+    setCaption(text) { seen.caption = text },
     setActiveTool() {},
     setError(message) { if (message) seen.errors.push(message) },
     clearBlades() {},
@@ -27,6 +28,7 @@ function harness() {
   const asks = []
   const turns = createTurns({
     state: () => state,
+    privateCommand,
     ask: (said, history, handlers) => new Promise((resolve, reject) => asks.push({ said, history: [...history], handlers, resolve, reject })),
     cancel: () => { seen.cancels++ },
     speaker: () => {
@@ -48,6 +50,33 @@ function harness() {
 }
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+test('typed and spoken pair requests keep the code out of the model, captions and conversation', async () => {
+  const pairings = []
+  const { turns, seen, asks } = harness((text) => {
+    const request = pcPairingCommand(text)
+    if (!request) return null
+    return { label: 'Associer un PC distant', async run() { pairings.push(request); return `${request.name} est associé.` } }
+  })
+  const typed = 'Retient cette adresse https://omp.maison.ts.net pour le PC Bureau Nord, le code est ABCD-EFGH.'
+  turns.sendText(typed)
+  await settle()
+  const spoken = 'Omni, mémorise le PC Maison, adresse portable point exemple point t s point net, son code est A B C D tiret deux quatre X Z'
+  turns.onPartial(spoken)
+  assert.equal(seen.caption, '•••')
+  turns.onUtterance(spoken)
+  await settle()
+  assert.deepEqual(pairings, [
+    { name: 'Bureau Nord', address: 'https://omp.maison.ts.net', code: 'ABCDEFGH' },
+    { name: 'Maison', address: 'https://portable.exemple.ts.net', code: 'ABCD24XZ' },
+  ])
+  assert.equal(pairingPreview('Et le code est ABCD-'), '•••')
+  assert.equal(pcPairingCommand('Retiens le PC Bureau, adresse pc.example.ts.net.evil.test, code ABCD-EFGH').address, '')
+  assert.ok(!JSON.stringify(seen.turns).includes('ABCD'))
+  turns.sendText('Envoie ce fichier au PC Maison')
+  assert.equal(asks.length, 1)
+  assert.deepEqual(asks[0].history, [])
+})
 
 test('an answer is spoken, kept in history, and leaves the mic open for a follow-up', async () => {
   const { turns, state, seen, asks } = harness()

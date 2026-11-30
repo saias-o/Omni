@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
-import { pcAddress } from '../shared/pc-pairing.mjs'
+import { pcAddress, pcName, selectPairedPc, withPairedPc } from '../shared/pc-pairing.mjs'
 import { ACCESS_COOKIE } from './remote.mjs'
 
 const COOKIE_VALUE = /^[a-f0-9]{64}$/
@@ -41,20 +41,21 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
     let raw
     try { raw = await readFile(file, 'utf8') }
     catch (err) {
-      if (err.code === 'ENOENT') return null
+      if (err.code === 'ENOENT') return []
       throw err
     }
     const saved = JSON.parse(raw)
-    if (typeof saved.token !== 'string') throw new Error('Invalid paired PC settings')
-    return { address: pcAddress(saved.address), token: saved.token }
+    return (saved.pcs ?? [saved]).map(({ name, address, token }) => {
+      if (typeof token !== 'string') throw new Error('Invalid paired PC settings')
+      return { name: pcName(name), address: pcAddress(address), token }
+    })
   }
 
-  async function save(address, token) {
-    const secret = await protectToken(token)
+  async function save(pcs) {
     await mkdir(dir, { recursive: true, mode: 0o700 })
     const temporary = join(dir, `.${randomUUID()}.tmp`)
     try {
-      await writeFile(temporary, JSON.stringify({ address, token: secret }), { mode: 0o600, flag: 'wx' })
+      await writeFile(temporary, JSON.stringify({ pcs }), { mode: 0o600, flag: 'wx' })
       await rename(temporary, file)
     } finally { await rm(temporary, { force: true }) }
   }
@@ -68,11 +69,16 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
   }
 
   return {
-    async address() { return (await read())?.address ?? null },
-    async pair(rawAddress, code) {
-      let address
-      try { address = pcAddress(rawAddress) }
-      catch (err) { throw pairingError(400, err.message) }
+    async list() { return (await read()).map(({ name, address }) => ({ name, address })) },
+    async pair(rawAddress, code, rawName) {
+      let peer, next
+      try {
+        peer = { address: pcAddress(rawAddress), name: pcName(rawName), token: '' }
+        const existing = await read()
+        if (!peer.name) peer.name = existing.find((item) => item.address === peer.address)?.name ?? ''
+        next = withPairedPc(existing, peer)
+      } catch (err) { throw pairingError(400, err.message) }
+      const { address } = peer
       const signal = AbortSignal.timeout(8000)
       const response = await request(`${address}/auth`, { signal })
       if (response.status === 403) throw pairingError(403, 'Le PC distant refuse ce compte Tailscale.')
@@ -97,13 +103,20 @@ export function pairedPc({ dir = join(homedir(), '.omni', 'connections'), fetche
         }
         token = value
       }
-      await save(address, token)
+      peer.token = await protectToken(token)
+      await save(next)
       return address
     },
-    async forget() { await rm(file, { force: true }) },
-    async send(path, { signal } = {}) {
-      const saved = await read()
-      if (!saved) throw new Error('Aucun PC jumelé. Ouvrez Paramètres → PC distant et saisissez son adresse et son code.')
+    async forget(address) {
+      const pcs = await read()
+      if (!pcs.length) return
+      if (!address && pcs.length > 1) throw pairingError(400, 'Choisissez quel PC oublier.')
+      const rest = address ? pcs.filter((peer) => peer.address !== pcAddress(address)) : []
+      if (rest.length) await save(rest)
+      else await rm(file, { force: true })
+    },
+    async send(path, { signal, pc } = {}) {
+      const saved = selectPairedPc(await read(), pc)
       const token = await protectToken(saved.token, true)
       if (saved.token && !COOKIE_VALUE.test(token)) throw new Error('Jumelage invalide. Associez de nouveau le PC distant.')
       const timeout = AbortSignal.timeout(15 * 60_000)

@@ -8,6 +8,7 @@ import { speakingNow, speakingSince } from './tts'
 import { startVad, type Vad } from './vad'
 import { caps } from './capabilities'
 import { wakePhrase } from '../../shared/wake-phrase.mjs'
+import { pairingPreview, pcPairingCommand } from '../../shared/pc-pairing-command.mjs'
 
 /**
  * The voice loop.
@@ -155,6 +156,8 @@ const MAX_HOLD_MS = 6000
 function holdFor(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean)
   if (!words.length) return CONTINUE_MS
+  const pairing = pcPairingCommand(text)
+  if (pairing && (!pairing.address || !pairing.name || !pairing.code)) return CONTINUE_MS
   // An explicit terminator is the speaker telling us they are done.
   if (/[.!?]$/.test(text)) return 0
   if (TRAILS.test(text.trim())) return CONTINUE_MS
@@ -204,7 +207,7 @@ function makeAssembler(h: {
       // The caption shows the whole thought as it assembles, not just the
       // fragment that happened to arrive last.
       h.partial(held)
-      diag.holding = held
+      diag.holding = pairingPreview(held)
       clear()
 
       // Already talking again. Decide nothing now — the next transcript is
@@ -465,7 +468,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
         return
       }
 
-      diag.heard = said
+      diag.heard = pairingPreview(`${assemble.held()} ${said}`.trim())
       diag.heardAt = Date.now()
 
       if (mode === 'wake') {
@@ -477,7 +480,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
           diag.accepted++
           h.onWake(wake.trailing)
         } else {
-          drop(`heard "${said.slice(-40)}" — not his name`)
+          drop(`heard "${pairingPreview(said).slice(-40)}" — not his name`)
         }
         return
       }
@@ -643,7 +646,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       drop('echo of his own voice')
       return
     }
-    diag.heard = text
+    diag.heard = pairingPreview(`${assemble.held()} ${text}`.trim())
     diag.heardAt = Date.now()
     if (mode === 'wake') {
       assemble.cancel()
@@ -655,7 +658,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
         diag.accepted++
         h.onWake(wake.trailing)
       } else {
-        drop(`heard "${text.slice(-40)}" — not his name`)
+        drop(`heard "${pairingPreview(text).slice(-40)}" — not his name`)
       }
       return
     }
@@ -696,16 +699,9 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
 
     if (mode === 'wake') {
       settled += fresh
-      const wake = wakePhrase(heard)
-      if (wake && Date.now() - lastWake > WAKE_DEBOUNCE) {
-        lastWake = Date.now()
-        diag.wakes++
-        const trailing = wake.trailing
-        reset()
-        h.onWake(trailing)
-      } else if (settled.length > 400) {
-        settled = ''
-      }
+      if (settled.length > 400 && !wakePhrase(heard)) settled = ''
+      // Wait for the complete wake utterance, including any code dictated with it.
+      bumpSilence()
       return
     }
 

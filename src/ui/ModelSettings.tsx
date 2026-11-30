@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { BACKEND, BRIDGE_IS_HOST, IS_FRENCH } from '../config'
-import { isAndroid } from '../lib/android'
+import { IS_FRENCH } from '../config'
 import { chooseSaiasModel } from '../lib/bridge'
+import { desktopPairingAvailable } from '../lib/pcPairing'
 import { useStore } from '../store'
 import { PcPairingSettings } from './PcPairingSettings'
 import './model-settings.css'
@@ -11,8 +11,7 @@ export function ModelSettings() {
   const choice = useStore(state => state.saiasModelChoice)
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
-  const canPair = !isAndroid && BACKEND === 'bridge' && !BRIDGE_IS_HOST &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  const canPair = desktopPairingAvailable()
   if (!inventory && !canPair) return null
 
   const { models, defaultModel } = inventory ?? { models: [], defaultModel: '' }

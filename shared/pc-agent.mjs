@@ -2,7 +2,7 @@ import { validatedTool } from './tool-validation.mjs'
 import { uploadToPc } from './pc-pairing.mjs'
 
 /** Discover the connected PC's real tools, independently of the model provider. */
-export async function pcTools(fetcher, url, files, token, signal, trace, smallContext = () => false) {
+export async function pcTools(fetcher, url, files, token, signal, trace, smallContext = () => false, sendFile) {
   const response = await fetcher(`${url}/pc-tools`, { signal })
   // Older bridges remain usable for Android-only tasks.
   if (response.status === 404) return { tools: [], system: 'Ce PC ne fournit pas encore ses outils de fichiers : mettez à jour le serveur pour agir dessus.' }
@@ -26,7 +26,10 @@ export async function pcTools(fetcher, url, files, token, signal, trace, smallCo
       return body.result
     },
   }))
-  tools.push(uploadToPc((path) => files.upload({ path, url, token: token() })))
+  tools.push(uploadToPc(sendFile ?? ((path, { pc }) => {
+    if (pc) throw new Error('Choisissez un PC enregistré dans les réglages Android.')
+    return files.upload({ path, url, token: token() })
+  })))
   // Facts only: the schemas already name each tool, and every byte here is
   // taken from on-device Gemma's small window.
   // Plain paths, not JSON: a Windows backslash would otherwise be escaped twice
@@ -38,7 +41,7 @@ export async function pcTools(fetcher, url, files, token, signal, trace, smallCo
   const facts = [
     `PC connecté (${manifest.platform}). Dossier utilisateur : ${manifest.home}. Dossiers PC autorisés : ${roots.join(' ; ')}.`,
     others.length ? `Dossiers PC connus : ${others.join(' ; ')}.` : '',
-    `Écritures PC : ${manifest.allowWrites ? 'autorisées' : 'désactivées'}. upload_to_pc copie depuis Android et renvoie le chemin PC. show(image=chemin_PC) affiche sur le téléphone.`,
+    `Écritures PC : ${manifest.allowWrites ? 'autorisées' : 'désactivées'}. show(image=chemin_PC) affiche sur le téléphone.`,
     manifest.tools.some((tool) => tool.name === 'run_command')
       ? `pc_run_command utilise le shell du compte PC (${manifest.platform === 'win32' ? 'PowerShell et .NET' : 'shell système'}), notamment pour capturer l’écran du PC.` : '',
   ].filter(Boolean)

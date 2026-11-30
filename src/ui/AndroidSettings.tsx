@@ -66,7 +66,12 @@ export function AndroidSettings() {
   }
 
   return <>
-    <button className="android-settings-toggle" aria-label="Réglages Android" title="Réglages Android" onClick={() => setOpen(true)}>
+    <button className="android-settings-toggle" aria-label="Réglages Android" title="Réglages Android" onClick={() => {
+      const saved = readDeviceSettings()
+      setSettings(saved)
+      setPcs(saved.pcs.join('\n'))
+      setOpen(true)
+    }}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v3l4 3 3-1 3 1 4-3v-3l2-2-2-4-3-1-1-3Z" /><circle cx="12" cy="11" r="3" /></svg>
     </button>
     {open && <div className="android-settings-backdrop">
@@ -80,6 +85,7 @@ export function AndroidSettings() {
             <option value="device">Gemma sur le téléphone</option>
           </select>
         </label>
+        {Object.values(settings.pcNames).length > 0 && <p>PC nommés : {Object.values(settings.pcNames).join(', ')}</p>}
         <label>Adresses HTTPS des PC Tailscale, une par ligne
           <textarea value={pcs} onChange={(e) => setPcs(e.target.value)} placeholder="https://pc.nom.ts.net" rows={3} />
         </label>
