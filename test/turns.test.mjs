@@ -6,13 +6,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
+import { createPcPairing, pairingPreview, pcPairingInput } from '../shared/pc-pairing-command.mjs'
 
 const { createTurns, FOLLOW_UP_MS } = await tsImport('../src/lib/turns.ts', import.meta.url)
 const { createListening, onFirstGesture } = await tsImport('../src/lib/listening.ts', import.meta.url)
-import { pairingPreview, pcPairingCommand } from '../shared/pc-pairing-command.mjs'
 
 /** A store, a model and a speech engine that record what happened to them. */
-function harness(privateCommand) {
+function harness(pairing) {
   const seen = { turns: [], phases: [], errors: [], cancels: 0, speakers: [], timers: new Map(), sounds: [] }
   let timer = 0
   const state = {
@@ -28,8 +28,9 @@ function harness(privateCommand) {
   const asks = []
   const turns = createTurns({
     state: () => state,
-    privateCommand,
-    ask: (said, history, handlers) => new Promise((resolve, reject) => asks.push({ said, history: [...history], handlers, resolve, reject })),
+    prepareInput: pairing?.prepare,
+    previewInput: pairing?.preview,
+    ask: (said, history, handlers, files, pair) => new Promise((resolve, reject) => asks.push({ said, history: [...history], handlers, pair, resolve, reject })),
     cancel: () => { seen.cancels++ },
     speaker: () => {
       const spk = { said: [], pushed: '', cancelled: false, push(d) { spk.pushed += d }, say(t) { spk.said.push(t) }, end: async () => {}, cancel() { spk.cancelled = true }, level: () => 0.5 }
@@ -51,31 +52,54 @@ function harness(privateCommand) {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
-test('typed and spoken pair requests keep the code out of the model, captions and conversation', async () => {
+test('natural requests reach the model with their phrasing intact, while the tool handles the code', async () => {
   const pairings = []
-  const { turns, seen, asks } = harness((text) => {
-    const request = pcPairingCommand(text)
-    if (!request) return null
-    return { label: 'Associer un PC distant', async run() { pairings.push(request); return `${request.name} est associé.` } }
-  })
-  const typed = 'Retient cette adresse https://omp.maison.ts.net pour le PC Bureau Nord, le code est ABCD-EFGH.'
+  const { turns, seen, asks } = harness(createPcPairing(async (request) => { pairings.push(request) }))
+  const typed = 'Retient l’adresse [https://omp.maison.ts.net](https://omp.maison.ts.net) et le code ABCD-EFGH, stp.'
   turns.sendText(typed)
+  const visible = typed.replace('ABCD-EFGH', '[code masqué]')
+  assert.equal(asks[0].said, visible)
+  assert.equal(seen.turns[0].text, visible)
+  assert.deepEqual(JSON.parse(await asks[0].pair({})), { paired: true, address: 'https://omp.maison.ts.net' })
+  asks[0].handlers.onText('PC associé.')
+  asks[0].resolve({ text: 'PC associé.' })
   await settle()
-  const spoken = 'Omni, mémorise le PC Maison, adresse portable point exemple point t s point net, son code est A B C D tiret deux quatre X Z'
+  const spoken = 'Omni, mon ordi Maison est à portable point exemple point t s point net. Son code, A B C D tiret deux quatre X Z'
   turns.onPartial(spoken)
-  assert.equal(seen.caption, '•••')
+  assert.ok(seen.caption.includes('[code masqué]'))
   turns.onUtterance(spoken)
+  assert.deepEqual(JSON.parse(await asks[1].pair({ name: 'Maison' })), {
+    paired: true, address: 'https://portable.exemple.ts.net', name: 'Maison',
+  })
   await settle()
   assert.deepEqual(pairings, [
-    { name: 'Bureau Nord', address: 'https://omp.maison.ts.net', code: 'ABCDEFGH' },
+    { name: '', address: 'https://omp.maison.ts.net', code: 'ABCDEFGH' },
     { name: 'Maison', address: 'https://portable.exemple.ts.net', code: 'ABCD24XZ' },
   ])
-  assert.equal(pairingPreview('Et le code est ABCD-'), '•••')
-  assert.equal(pcPairingCommand('Retiens le PC Bureau, adresse pc.example.ts.net.evil.test, code ABCD-EFGH').address, '')
-  assert.ok(!JSON.stringify(seen.turns).includes('ABCD'))
+  assert.equal(pairingPreview(visible), visible)
+  assert.ok(!JSON.stringify(seen.turns).includes('ABCD') && !JSON.stringify(seen.turns).includes('A B C D'))
+  asks[1].resolve({ text: 'Maison est associé.' })
+  await settle()
   turns.sendText('Envoie ce fichier au PC Maison')
-  assert.equal(asks.length, 1)
-  assert.deepEqual(asks[0].history, [])
+  assert.equal(asks[2].history[0].content, visible)
+})
+
+test('pairing can use a separate code turn and rejects altered or ambiguous destinations', async () => {
+  const submissions = []
+  const pairing = createPcPairing(async (peer) => {
+    if (!peer.code) throw new Error('Le PC exige un code.')
+    submissions.push(peer)
+  })
+  const address = 'https://unreal.exemple.ts.net'
+  await assert.rejects(pairing.prepare(`Retiens l’adresse ${address}`).pair({ name: 'Unreal' }), /exige un code/)
+  const next = pairing.prepare('le code c’est WXYZ2468')
+  assert.equal(next.text, 'le code c’est [code masqué]')
+  await next.pair({})
+  assert.deepEqual(submissions, [{ address, name: 'Unreal', code: 'WXYZ2468' }])
+  await assert.rejects(pairing.prepare(`Associe ${address}, code ABCD-EFGH`).pair({ address: 'https://autre.exemple.ts.net' }), /fournie par l’utilisateur/)
+  await assert.rejects(pairing.prepare(`Associe ${address} ou https://autre.exemple.ts.net, code ABCD-EFGH`).pair({}), /Plusieurs adresses/)
+  await assert.rejects(pairing.prepare('Retiens l’adresse [https://unreal.tailetc](https://unreal.tailetc) et le code ABCD-EFGH').pair({}), /adresse Tailscale HTTPS/)
+  assert.deepEqual(pcPairingInput('Lis ce code depuis https://git.example/repo').text, 'Lis ce code depuis https://git.example/repo')
 })
 
 test('an answer is spoken, kept in history, and leaves the mic open for a follow-up', async () => {

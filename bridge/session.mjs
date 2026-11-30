@@ -10,6 +10,8 @@ import { memoryPrompt, memoryServer, MEMORY_TOOLS } from './memory.mjs'
 import { resetTime, unavailable } from './router.mjs'
 import { localSystemPrompt, localToolGroups, localTools } from './local-tools.mjs'
 import { deviceServer } from './device-server.mjs'
+import { pairDeviceTool } from '../shared/pc-pairing.mjs'
+import { pairingPreview } from '../shared/pc-pairing-command.mjs'
 import { agentContext } from '../shared/agent-context.mjs'
 import { appendExchange, retainedHistory } from '../shared/conversation.mjs'
 import { recordClaudeMessage } from './claude-history.mjs'
@@ -390,7 +392,14 @@ export function createSession({
         if (reply?.error) throw new Error(String(reply.error))
         return String(reply?.text ?? 'Done.')
       },
-    }), ...BROWSER_TOOLS]
+    }), ...(sendFile ? [pairDeviceTool(async ({ name, address }, { signal } = {}) => {
+      signal?.throwIfAborted()
+      if (!current || current.cancelled || current.done) throw new Error('No active pairing request.')
+      const reply = await ask('pair_device', { name, address, ask: current.id }, 30_000)
+      if (reply?.error) throw new Error(String(reply.error))
+      if (typeof reply?.text !== 'string') throw new Error('The interface did not confirm the pairing.')
+      return reply.text
+    })] : []), ...BROWSER_TOOLS]
     const host = { ...androidPcTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })
 
@@ -1074,7 +1083,7 @@ export function createSession({
          * still being answered stops it here, by the same route.
          */
         stopCurrentTurn()
-        const text = msg.text
+        const text = pairingPreview(msg.text)
         if (LOG_TALK) console.log(`[omni] asked: ${said(text)}`)
         const exchangeId = typeof msg.exchangeId === 'string' && /^[\w-]{1,80}$/.test(msg.exchangeId) ? msg.exchangeId : crypto.randomUUID()
         // Files dropped on the interface since the last question. Only paths;

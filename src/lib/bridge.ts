@@ -1,4 +1,5 @@
 import { accessToken } from './bridgeAuth'
+import type { PairDevice } from '../../shared/pc-pairing.mjs'
 import type { AskHandlers } from './anthropic'
 import { useStore, type Blade, type BrainInfo, type SaiasModels } from '../store'
 import { BRIDGE_IS_HOST, BRIDGE_WS_URL } from '../config'
@@ -440,6 +441,7 @@ export async function ask(
   handlers: AskHandlers,
   /** Bridge paths of files handed over since the last question. */
   files: string[] = [],
+  pair?: PairDevice,
 ): Promise<{ text: string; tools: string[] }> {
   /**
    * A new question supersedes the one in flight.
@@ -500,9 +502,11 @@ export async function ask(
     let done = false
     let sent = false
     let timer = 0
+    const pairing = new AbortController()
 
     const cleanup = () => {
       done = true
+      pairing.abort()
       pending = null
       clearTimeout(timer)
       ws.removeEventListener('message', onMessage)
@@ -562,6 +566,19 @@ export async function ask(
 
       try {
         switch (msg.type) {
+          case 'pair_device': {
+            if (msg.ask !== id || !msg.id) break
+            const reply = (result: { text?: string; error?: string }) => {
+              if (!done && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'reply', id: msg.id, ...result }))
+            }
+            if (!pair) reply({ error: 'Cette demande ne contient ni adresse ni code de jumelage.' })
+            else {
+              const call = msg as Frame & { address?: string; name?: string }
+              void pair({ name: call.name, address: call.address }, { signal: pairing.signal })
+                .then((text) => reply({ text }), (err) => reply({ error: err.message }))
+            }
+            break
+          }
           case 'text':
             text += msg.delta ?? ''
             handlers.onText(msg.delta ?? '')

@@ -35,6 +35,15 @@ export function withPairedPc(pcs, pc) {
   return [...pcs.filter((item) => !matching.includes(item)), pc]
 }
 
+export function pairDeviceTool(pair) {
+  return {
+    name: 'pair_device',
+    description: 'Pair and remember a remote Omni device on request. Uses the supplied address and hidden access code. Name is optional. Do not ask for data already supplied.',
+    parameters: { type: 'object', properties: { name: { type: 'string' }, address: { type: 'string' } }, required: [] },
+    run: ({ name, address }, options) => pair({ name, address }, options),
+  }
+}
+
 export function uploadToPc(send) {
   return {
     name: 'upload_to_pc',

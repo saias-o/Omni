@@ -269,10 +269,11 @@ enter the remote Omni HTTPS address and its access code, and choose **Pair**.
 The local Omni keeps the pairing across restarts. Use **Forget this PC** to
 remove it, or pair again if the remote code changes.
 
-You can also say or type **“Remember the PC Office at pc.example.ts.net.
-Its code is …”** in the local Omni. The pairing request goes directly to the
-pairing service. Use the same name when asking Omni to send a file. Omni will
-ask for the destination when there are several paired PCs and no name is given.
+You can ask Omni to remember the remote address and give it the access code by
+voice or text. The PC name is optional. The model interprets the request and
+calls the pairing tool. The access code is masked in chat and diagnostics and
+passed directly to the pairing service. If several PCs are paired, name the
+destination when asking Omni to send a file.
 
 In full PC mode, attach a file or give its local path and ask **“Send this
 file to the remote PC.”** Omni reports the inbox path confirmed by the remote

@@ -2,7 +2,7 @@ import { agentTurn, type ChatMessage, type ChatChunk } from '../../shared/agent-
 import { androidCatalogue, androidChat, androidTools, type AndroidRoute } from '../../shared/android-agent.mjs'
 import { remoteChat } from '../../shared/remote-chat.mjs'
 import { pcTools } from '../../shared/pc-agent.mjs'
-import { selectPairedPc, uploadToPc, type SendPairedFile } from '../../shared/pc-pairing.mjs'
+import { pairDeviceTool, selectPairedPc, uploadToPc, type PairDevice, type SendPairedFile } from '../../shared/pc-pairing.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
 import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
@@ -72,7 +72,7 @@ export async function warm(): Promise<void> {
   await OmniLlm.load({ modelPath: model.path, backend: readDeviceSettings().backend })
 }
 
-export async function ask(prompt: string, handlers: AskHandlers, files: string[], { inference, pcUrl }: AndroidRoute): Promise<{ text: string; tools: string[] }> {
+export async function ask(prompt: string, handlers: AskHandlers, files: string[], { inference, pcUrl }: AndroidRoute, pair?: PairDevice): Promise<{ text: string; tools: string[] }> {
   cancel()
   await settled.catch(() => {})
   const controller = new AbortController()
@@ -95,14 +95,15 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
       const url = !pc && pcUrl && !named ? pcUrl : selectPairedPc(peers, pc).address
       return OmniFiles.upload({ path, url, token: accessToken(url) })
     }
-    const transferOnly = { tools: named ? [uploadToPc(sendFile)] : [], system: '' }
+    const pairingTools = pair ? [pairDeviceTool(pair)] : []
+    const transferOnly = { tools: [...pairingTools, ...(named ? [uploadToPc(sendFile)] : [])], system: '' }
     const discover = async () => {
       try {
         const found = await pcTools(fetchPc, pcUrl!, OmniFiles, () => accessToken(pcUrl!),
           AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]), context, onPhone, sendFile)
         if (!found.tools.length && named) return { ...found, tools: transferOnly.tools }
         hostOnline = true
-        return found
+        return { ...found, tools: [...found.tools, ...pairingTools] }
       } catch (err) { hostOnline = false; throw err }
     }
     let pc: Awaited<ReturnType<typeof pcTools>> = transferOnly

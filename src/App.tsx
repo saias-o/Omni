@@ -32,7 +32,7 @@ import { createListening, onFirstGesture } from './lib/listening'
 import { connectBridgeEvents } from './lib/bridgeEvents'
 import { bindShortcuts } from './lib/shortcuts'
 import { receiveShares } from './lib/androidShares'
-import { createPrivatePcTurn } from './lib/pcPairing'
+import { devicePairing } from './lib/pcPairing'
 
 /**
  * The reactor, fetched rather than carried.
@@ -72,11 +72,13 @@ const GONE = Symbol('gone')
 export default function App() {
   const phase = useStore((s) => s.phase)
 
-  const [turns] = useState(() =>
-    createTurns({
+  const [turns] = useState(() => {
+    const pairing = devicePairing()
+    return createTurns({
       state: useStore.getState,
       ask,
-      privateCommand: createPrivatePcTurn(),
+      prepareInput: pairing.prepare,
+      previewInput: pairing.preview,
       cancel,
       speaker: createSpeaker,
       takeFiles: () => (usingBridge ? takeAttachments() : []),
@@ -87,8 +89,8 @@ export default function App() {
       attention,
       withoutVocative,
       newId,
-    }),
-  )
+    })
+  })
   const [listening] = useState(() =>
     createListening(
       startVoice,
@@ -97,6 +99,7 @@ export default function App() {
         onWake: turns.onWake,
         onSpeechStart: turns.onSpeechStart,
         onPartial: turns.onPartial,
+        previewInput: turns.previewInput,
         onUtterance: turns.onUtterance,
         onError: turns.onError,
       },

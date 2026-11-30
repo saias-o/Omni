@@ -18,7 +18,7 @@
 import type { Phase } from '../store'
 import { noteSpoken } from './language'
 import type { VoiceMode } from './voice'
-import { pairingPreview } from '../../shared/pc-pairing-command.mjs'
+import type { PairDevice } from '../../shared/pc-pairing.mjs'
 
 export type Speaker = {
   push(delta: string): void
@@ -49,10 +49,12 @@ export type TurnDeps = {
     history: Message[],
     handlers: { onText(delta: string): void; onTool(name: string): void },
     files: string[],
+    pair?: PairDevice,
   ): Promise<{ text: string }>
   /** Stops the answer in flight and settles its `ask`. */
   cancel(): void
-  privateCommand?(said: string): { label: string; run(): Promise<string> } | null
+  prepareInput?(said: string): { text: string; pair?: PairDevice }
+  previewInput?(said: string): string
   speaker(): Speaker
   /** Files handed over since the last question; they go with this one. */
   takeFiles(): Array<{ name: string; path?: string }>
@@ -134,11 +136,11 @@ export function createTurns(deps: TurnDeps) {
 
   // -- one turn -------------------------------------------------------------
 
-  const respond = async (said: string): Promise<void> => {
+  const respond = async (raw: string): Promise<void> => {
     if (disposed) return
     const mine = ++turn
     const stale = () => mine !== turn
-    const privateTurn = deps.privateCommand?.(said)
+    const { text: said, pair } = deps.prepareInput?.(raw) ?? { text: raw }
 
     // Their words, not the answer's, decide what language this conversation is
     // being held in: it is what the microphone listens in next and what the
@@ -155,12 +157,12 @@ export function createTurns(deps: TurnDeps) {
     // Files handed over since the last question go with this one, whether it
     // was typed or spoken. The transcript shows their names; the bridge tells
     // the agent where they are.
-    const files = privateTurn ? [] : deps.takeFiles()
+    const files = deps.takeFiles()
     const named = files.map((f) => f.name).join(', ')
     s.pushTurn({
       id: deps.newId(),
       role: 'user',
-      text: privateTurn?.label ?? (named ? (said ? `${said} [${named}]` : `[${named}]`) : said),
+      text: named ? (said ? `${said} [${named}]` : `[${named}]`) : said,
     })
     s.setPhase('thinking')
 
@@ -208,17 +210,11 @@ export function createTurns(deps: TurnDeps) {
           }
         },
       }
-      let text
-      if (privateTurn) {
-        text = await privateTurn.run()
-        handlers.onText(text)
-      } else {
-        ({ text } = await deps.ask(said, history, handlers, files.map((f) => f.path!)))
-      }
+      const { text } = await deps.ask(said, history, handlers, files.map((f) => f.path!), pair)
 
       if (stale()) return
 
-      if (deps.keepHistory && !privateTurn) {
+      if (deps.keepHistory) {
         history.push({ role: 'user', content: said })
         history.push({ role: 'assistant', content: text || '…' })
         if (history.length > 16) history = history.slice(-16)
@@ -348,7 +344,8 @@ export function createTurns(deps: TurnDeps) {
     onWake,
     onSpeechStart,
     onUtterance,
-    onPartial: (text: string) => state().setCaption(pairingPreview(text)),
+    onPartial: (text: string) => state().setCaption(deps.previewInput?.(text) ?? text),
+    previewInput: deps.previewInput,
     onError: (message: string) => state().setError(message),
     talk,
     /**

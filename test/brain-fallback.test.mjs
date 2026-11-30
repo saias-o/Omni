@@ -381,6 +381,38 @@ test('real bridge persists model, tool and viewer traces with conversation ident
   face.ws.close()
 })
 
+test('pairing is an agent tool and the normal bridge transcript keeps only the masked request', async () => {
+  const logs = join(dir, 'pairing-traces')
+  const bridge = await startBridge('paired', { OMNI_BRAIN: 'local', OMNI_TRACE_DIR: logs, OMNI_TRACE: '1' })
+  const face = await open(bridge)
+  const address = 'https://unreal.exemple.ts.net'
+  const text = `Retiens l’adresse ${address} et le code ABCD-EFGH.`
+  const visible = text.replace('ABCD-EFGH', '[code masqué]')
+  asked = []
+  replies = [
+    { content: '', tool_calls: [{ function: { name: 'pair_device', arguments: {} } }] },
+    { content: 'Le PC est associé.' },
+  ]
+  try {
+    face.send({ type: 'ask', text, id: 'pair', conversationId: 'pairing-conversation' })
+    const request = await face.until(f => f.type === 'pair_device')
+    assert.equal(request.ask, 'pair')
+    assert.deepEqual(Object.keys(request).sort(), ['ask', 'id', 'type'])
+    face.send({ type: 'reply', id: request.id, text: JSON.stringify({ paired: true, address }) })
+    const done = await face.until(f => f.type === 'done' && f.ask === 'pair')
+    assert.equal(done.exchange.user, visible)
+    assert.equal(asked[0].messages.at(-1).content, visible)
+    const records = () => readdirSync(logs).flatMap(file => readFileSync(join(logs, file), 'utf8').trim().split('\n').map(JSON.parse))
+    const deadline = Date.now() + 3000
+    while (!records().some(r => r.event === 'turn.end') && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20))
+    const saved = records().filter(r => r.conversationId === 'pairing-conversation')
+    assert.equal(saved.find(r => r.event === 'turn.start').data.text, visible)
+    assert.equal(saved.find(r => r.event === 'tool.start').data.name, 'pair_device')
+    assert.equal(saved.find(r => r.event === 'turn.end').data.text, 'Le PC est associé.')
+    assert.ok(!JSON.stringify(saved).includes('ABCD-EFGH'))
+  } finally { face.ws.close() }
+})
+
 test('inside SAIAS the interface offers Claude, without ever seeing what is restored for it', async () => {
   const models = JSON.stringify([
     { id: 'saias-omni', name: 'Qwen', vision: true },

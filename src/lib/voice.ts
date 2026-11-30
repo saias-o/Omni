@@ -8,7 +8,7 @@ import { speakingNow, speakingSince } from './tts'
 import { startVad, type Vad } from './vad'
 import { caps } from './capabilities'
 import { wakePhrase } from '../../shared/wake-phrase.mjs'
-import { pairingPreview, pcPairingCommand } from '../../shared/pc-pairing-command.mjs'
+import { pairingPreview, pcPairingInput } from '../../shared/pc-pairing-command.mjs'
 
 /**
  * The voice loop.
@@ -51,6 +51,7 @@ export type VoiceHandlers = {
   onSpeechStart: () => void
   /** Live transcript, for the caption under the reactor. */
   onPartial: (text: string) => void
+  previewInput?: (text: string) => string
   /** A complete, endpointed utterance. */
   onUtterance: (text: string) => void
   /** The recogniser is unusable. Distinct from the user saying nothing. */
@@ -156,8 +157,8 @@ const MAX_HOLD_MS = 6000
 function holdFor(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean)
   if (!words.length) return CONTINUE_MS
-  const pairing = pcPairingCommand(text)
-  if (pairing && (!pairing.address || !pairing.name || !pairing.code)) return CONTINUE_MS
+  const pairing = pcPairingInput(text)
+  if (pairing.codeMentioned && !pairing.code) return CONTINUE_MS
   // An explicit terminator is the speaker telling us they are done.
   if (/[.!?]$/.test(text)) return 0
   if (TRAILS.test(text.trim())) return CONTINUE_MS
@@ -181,6 +182,7 @@ type Assembler = {
 function makeAssembler(h: {
   emit: (text: string) => void
   partial: (text: string) => void
+  previewInput?: (text: string) => string
 }): Assembler {
   let held = ''
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -207,7 +209,7 @@ function makeAssembler(h: {
       // The caption shows the whole thought as it assembles, not just the
       // fragment that happened to arrive last.
       h.partial(held)
-      diag.holding = pairingPreview(held)
+      diag.holding = (h.previewInput ?? pairingPreview)(held)
       clear()
 
       // Already talking again. Decide nothing now — the next transcript is
@@ -425,6 +427,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
       h.onUtterance(text)
     },
     partial: (text) => h.onPartial(text),
+    previewInput: h.previewInput,
   })
 
   /**
@@ -468,7 +471,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
         return
       }
 
-      diag.heard = pairingPreview(`${assemble.held()} ${said}`.trim())
+      diag.heard = (h.previewInput ?? pairingPreview)(`${assemble.held()} ${said}`.trim())
       diag.heardAt = Date.now()
 
       if (mode === 'wake') {
@@ -480,7 +483,7 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
           diag.accepted++
           h.onWake(wake.trailing)
         } else {
-          drop(`heard "${pairingPreview(said).slice(-40)}" — not his name`)
+          drop(`heard "${diag.heard.slice(-40)}" — not his name`)
         }
         return
       }
@@ -618,6 +621,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       h.onUtterance(text)
     },
     partial: (text) => h.onPartial(text),
+    previewInput: h.previewInput,
   })
 
   const touch = () => {
@@ -646,7 +650,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
       drop('echo of his own voice')
       return
     }
-    diag.heard = pairingPreview(`${assemble.held()} ${text}`.trim())
+    diag.heard = (h.previewInput ?? pairingPreview)(`${assemble.held()} ${text}`.trim())
     diag.heardAt = Date.now()
     if (mode === 'wake') {
       assemble.cancel()
@@ -658,7 +662,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
         diag.accepted++
         h.onWake(wake.trailing)
       } else {
-        drop(`heard "${pairingPreview(text).slice(-40)}" — not his name`)
+        drop(`heard "${diag.heard.slice(-40)}" — not his name`)
       }
       return
     }

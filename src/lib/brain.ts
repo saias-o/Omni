@@ -9,6 +9,7 @@ import * as direct from './anthropic'
 import * as bridge from './bridge'
 import type { AskHandlers, Msg } from './anthropic'
 import type { Blade, BrainInfo } from '../store'
+import type { PairDevice } from '../../shared/pc-pairing.mjs'
 
 export type { AskHandlers, Msg }
 export type { ConnectionState } from './bridge'
@@ -36,6 +37,7 @@ export async function ask(
   handlers: AskHandlers,
   /** Files handed over with this question. Bridge only: they live on its disk. */
   files: string[] = [],
+  pair?: PairDevice,
 ): Promise<{ text: string; tools: string[] }> {
   if (isAndroid) {
     const turn = ++androidTurn
@@ -45,10 +47,10 @@ export async function ask(
       bridge.disconnect()
       selectBridge(route.pcUrl)
     }
-    return device.ask(prompt, handlers, files, route)
+    return device.ask(prompt, handlers, files, route, pair)
   }
   return usingBridge
-    ? bridge.ask(prompt, handlers, files)
+    ? bridge.ask(prompt, handlers, files, pair)
     : direct.ask([...history, { role: 'user', content: prompt }], handlers)
 }
 
