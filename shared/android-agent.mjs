@@ -119,7 +119,7 @@ export function androidCatalogue(phone, device) {
     updateDevice(reachable) {
       currentDevice = reachable
       const served = device.tools.filter((tool) => reachable.tools.some((other) => other.name === tool.name))
-      grouped.set('remote', served.filter((tool) => !inBrowser(tool)))
+      grouped.set('device', served.filter((tool) => !inBrowser(tool)))
       for (const [group, tools] of Object.entries(browserGroups(served))) grouped.set(group, tools)
     },
     // Only the selected group's rules and facts: the other groups are named so
@@ -134,7 +134,7 @@ export function androidCatalogue(phone, device) {
         browser_act: [BROWSER_FACT],
       }[selected] ?? []
       if (!device.tools.length) hosts.push(device.system)
-      else if (!grouped.tools('remote').length) hosts.push('Aucun outil device disponible.')
+      else if (!grouped.tools('device').length) hosts.push('Aucun outil device disponible.')
       const others = grouped.others()
       if (others.length) hosts.push(`Autres groupes (select_tools) : ${others.join(' ; ')}.`)
       return phone.compose(grouped.current(all), hosts, true)

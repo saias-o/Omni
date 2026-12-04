@@ -2,8 +2,8 @@ import { deviceKey, selectPairedDevice } from './device-pairing.mjs'
 import { validateArguments, validatedTool } from './tool-validation.mjs'
 
 const DEVICE_PREFIX = /^(?:pc|ordinateur|appareil|device|computer)\s+/u
-const LOCAL = /\b(?:(?:pc|ordinateur|appareil|machine|computer)\s+local(?:e)?|local(?:\s+(?:pc|device|computer))|en local)\b/u
-const REMOTE = /\b(?:(?:pc|ordinateur|appareil|machine)\s+distant(?:e)?|remote\s+(?:pc|device|computer))\b/u
+const LOCAL = /\b(?:(?:pc|ordinateur|appareil|device|machine|computer)\s+local(?:e)?|local(?:\s+(?:pc|device|computer))|en local)\b/u
+const REMOTE = /\b(?:(?:pc|ordinateur|appareil|device|machine|computer)\s+distant(?:e)?|remote\s+(?:pc|device|computer))\b/u
 const NAMED_DEVICE = /\b(?:sur|depuis|vers|chez|du|au|on|from|to)\s+(?:(?:le|la|mon|ce|cet|the|my|this|that)\s+)?(?:pc|ordi|ordinateur|appareil|device|computer)\s+([\p{L}\p{N}_-]+)/u
 const CONTINUATION = new Set(['et', 'puis', 'pour', 'avec', 'ou', 'que', 'qui', 'en', 'ici', 'distant', 'distante', 'and', 'then', 'for', 'with', 'here', 'remote'])
 const contains = (text, value) => {

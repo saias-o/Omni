@@ -25,7 +25,7 @@ export function selectPairedDevice(devices, name) {
   if (target) {
     const found = devices.find((device) => deviceKey(device.name) === target)
     if (found) return found
-    const alias = (value) => deviceKey(value).replace(/^(?:device|ordinateur|appareil|device)\s+/u, '')
+    const alias = (value) => deviceKey(value).replace(/^(?:pc|ordinateur|appareil|device|computer)\s+/u, '')
     const matches = devices.filter(device => alias(device.name) === alias(name))
     if (matches.length === 1) return matches[0]
     throw new Error(`device inconnu. device associés : ${devices.map((device) => device.name || device.address).join(', ') || 'aucun'}.`)

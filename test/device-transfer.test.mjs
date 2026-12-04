@@ -120,8 +120,8 @@ test('Gemma selects and uses device tools through the bridge while inference sta
     calls.push(new URL(url).pathname)
     return fetch(url, init)
   }
-  const route = await androidRoute({ mode: 'device', devices: [url] }, (url) => tracked(url + '/health'))
-  assert.deepEqual(route, { inference: 'device', remoteUrl: url })
+  const route = await androidRoute({ mode: 'local', devices: [url] }, (url) => tracked(url + '/health'))
+  assert.deepEqual(route, { inference: 'local', remoteUrl: url })
   const input = join(dir, 'local-model.txt'), image = join(dir, 'local-model.png')
   await writeFile(input, 'device result. '.repeat(300))
   const device = await remoteDeviceTools(tracked, route.remoteUrl, {}, () => '', undefined, undefined, () => true)
@@ -164,12 +164,12 @@ test('Gemma selects and uses device tools through the bridge while inference sta
 test('device discovery respects the chosen inference mode and the configured order', async () => {
   const devices = ['older', 'newer']
   const probe = async (url) => Response.json(url === 'newer' ? { inference: 'android-v1' } : {})
-  assert.deepEqual(await androidRoute({ mode: 'auto', devices }, probe), { inference: 'device', remoteUrl: 'newer' })
-  assert.deepEqual(await androidRoute({ mode: 'device', devices }, probe), { inference: 'device', remoteUrl: 'older' })
+  assert.deepEqual(await androidRoute({ mode: 'auto', devices }, probe), { inference: 'remote', remoteUrl: 'newer' })
+  assert.deepEqual(await androidRoute({ mode: 'local', devices }, probe), { inference: 'local', remoteUrl: 'older' })
   const down = async () => { throw new Error('offline') }
-  assert.deepEqual(await androidRoute({ mode: 'auto', devices }, down), { inference: 'device', remoteUrl: null })
-  await assert.rejects(androidRoute({ mode: 'device', devices }, down), /injoignable/)
-  await assert.rejects(androidRoute({ mode: 'device', devices }, async () => new Response(null, { status: 401 })), /Code d’accès/)
+  assert.deepEqual(await androidRoute({ mode: 'auto', devices }, down), { inference: 'local', remoteUrl: null })
+  await assert.rejects(androidRoute({ mode: 'remote', devices }, down), /injoignable/)
+  await assert.rejects(androidRoute({ mode: 'remote', devices }, async () => new Response(null, { status: 401 })), /Code d’accès/)
 })
 
 test('device execution refuses unoffered tools and credential files', async () => {
@@ -357,12 +357,12 @@ test('device inference failing mid-turn continues on Gemma with the device tools
     writeMemory: async ({ text }) => { writes++; memory = text },
   }, { show: () => {}, context: LOCAL_CONTEXT_BYTES })
   let source
-  const discover = () => remoteDeviceTools(fetch, url, {}, () => '', undefined, undefined, () => source() === 'device')
+  const discover = () => remoteDeviceTools(fetch, url, {}, () => '', undefined, undefined, () => source() === 'local')
   const catalogue = androidCatalogue(phone, await discover())
   let remoteSteps = 0, fallbacks = 0
   const localOffers = []
   const model = androidChat({
-    inference: 'device', catalogue, discover,
+    inference: 'remote', catalogue, discover,
     async *remote(_messages, specs) {
       // device inference sees both devices and no group selector.
       assert.ok(specs.some((spec) => spec.function.name === 'device_read_file'))
@@ -389,7 +389,7 @@ test('device inference failing mid-turn continues on Gemma with the device tools
     tools: catalogue.tools, system: catalogue.system, chat: model.chat, maxSteps: 8,
   })
   assert.equal(answer, 'Le fichier dit : Contenu du device.')
-  assert.equal(model.source(), 'device')
+  assert.equal(model.source(), 'local')
   assert.equal(writes, 1)
   assert.match(memory, /^- Évan range ses rapports sur le device\. \(/m)
   assert.equal(fallbacks, 1)
@@ -405,14 +405,14 @@ test('a fallback with the device gone offers only the phone, and a manual mode n
   const fail = failing('down')
   const offered = []
   const catalogue = androidCatalogue(phone, device)
-  const model = androidChat({ inference: 'device', catalogue, remote: fail,
+  const model = androidChat({ inference: 'remote', catalogue, remote: fail,
     discover: async () => { throw new Error('unreachable') },
     async *local(_messages, specs) { offered.push(...specs.map((spec) => spec.function.name)); yield { message: { content: 'ok' } } } })
   assert.equal(await agentTurn('Bonjour', { tools: catalogue.tools, system: catalogue.system, chat: model.chat }), 'ok')
   assert.deepEqual(offered, [...phone.tools.map((tool) => tool.name).filter((name) => !DISPLAY_TOOLS.has(name) && !NAVIGATION_TOOLS.has(name)), 'select_tools'])
   assert.match(catalogue.localSystem(), /Aucun outil device disponible/)
 
-  const pinned = androidChat({ inference: 'device', catalogue: androidCatalogue(phone, device), remote: fail, canFallback: () => false,
+  const pinned = androidChat({ inference: 'remote', catalogue: androidCatalogue(phone, device), remote: fail, canFallback: () => false,
     discover: async () => device, local: failing('must not run') })
   await assert.rejects(agentTurn('Bonjour', { tools: catalogue.tools, system: catalogue.system, chat: pinned.chat }), /down/)
 })
