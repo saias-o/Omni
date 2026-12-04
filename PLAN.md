@@ -121,6 +121,78 @@ without that history leaving the user's devices. Constraints:
 - [ ] Suggestions are spoken or shown only when the user can be interrupted (screen on, not in a
       call), and are easy to dismiss or silence for a routine.
 
+#### Design (2026-12-04)
+
+**One shared module, `shared/foresight.mjs`** (browser-safe, like `memory.mjs`). Every device
+keeps its own journal; the rules, the inference, the tools and the review prompt are shared.
+
+- **Journal** (one JSON document per device; `~/.omni/foresight.json` on a PC, the app's private
+  `foresight.json` on Android). Nothing in it ever leaves the device it was recorded on.
+  - `sources`: `{ calendar, location, habits }`, all `false` until the user turns one on.
+    Turning a source off stops collection **and deletes** its signals and the routines and
+    suggestions built on them.
+  - `quiet`: hours during which nothing is delivered (default 22:00–07:00).
+  - `signals`: observed facts `{ id, source, key, label, at, day, minute }` where `day`/`minute`
+    are the local weekday and minute of the day at the time it was recorded. Capped (3,000) and
+    kept 60 days.
+  - `routines`: inferred `{ id, source, key, label, days, minute, count, basis[], silenced }`;
+    `basis` lists the signal ids it was inferred from.
+  - `suggestions`: `{ id, text, due, expires, routine?, event?, because, basis[], status }` with
+    `status` one of `scheduled`, `delivered`, `dismissed`, `expired`, `cancelled`.
+  - `reviewed`: which routine occurrences and calendar events were already reviewed.
+- **Inference is statistics, not scenarios.** Signals with the same key are clustered by time of
+  day; a cluster seen on at least three different days becomes a routine ("daily", "weekdays",
+  "weekends" or a list of weekdays, at the median time). It knows nothing about commutes, music
+  or meetings: the key is whatever the source recorded.
+
+**Signals, per source and per device**
+
+| Source | PC (bridge) | Android |
+|---|---|---|
+| Usage habits | Every successful catalogue tool call of a user turn (name plus its subject: a destination, a search, a target), whichever model ran it. Housekeeping tools are skipped. | The same wrapper around the phone's catalogue. |
+| Location | None (a PC has no position). | `ForesightWorker` (WorkManager, every 15 min) reads the last known coarse position, rounds it to a ~200 m cell and records `leave:`/`arrive:` transitions in a native file the app imports when it opens. |
+| Calendar | iCalendar files or URLs named in `OMNI_CALENDAR_ICS` (daily and weekly repeats expanded). Read live, never copied into the journal. | `CalendarContract.Instances` through the `OmniForesight` plugin (`READ_CALENDAR`). |
+
+**The model reads and decides (tools, in the shared catalogue, group `foresight`)**
+
+- `read_routines`: enabled sources, learned routines with their next occurrence and the facts
+  behind them, scheduled suggestions.
+- `read_calendar(hours)`: upcoming events, only where a calendar primitive exists and the user
+  enabled it.
+- `schedule_suggestion(text, at, routine?, event?, because)`: stores a suggestion to deliver at
+  `at` (within 24 h); it expires an hour later if it could not be delivered.
+- `cancel_suggestion(id, silence?)`: cancels one, and optionally silences its routine.
+
+A **review** is a headless turn of the shared agent loop. Each device looks every minute for a
+*moment*: a routine whose next occurrence, or a calendar event whose start, is within
+`OMNI_FORESIGHT_LEAD_MIN` (45) minutes and was not reviewed yet. The model gets the moment and its
+facts plus the foresight and web tools and decides whether to schedule anything; the code never
+writes a suggestion itself. Reviews only use a model on the device: the bridge's local model
+(Ollama or the SAIAS profile, `OMNI_LOCAL_*`), Gemma on the phone. No local model, no review.
+In a conversation the same tools are offered to whichever model the user chose.
+
+**Delivery only when the user can be interrupted**
+
+- PC: the bridge sends `{ type: 'foresight' }` to one connected interface that is visible, not
+  in a turn, and outside quiet hours; it speaks the line and shows a card with *Dismiss* and
+  *Don't suggest this again*. Otherwise the suggestion waits until it expires.
+- Android: `schedule_suggestion` also sets an inexact alarm (`ForesightReceiver`). At the due time
+  the receiver posts a notification only if the screen is on, no call is active and Do Not
+  Disturb is off; otherwise it tries again five minutes later until expiry. The notification
+  carries the same two actions; the app applies them to the journal when it next opens.
+
+**Inspect and delete**: a *Thinks ahead* section in Settings (PC: the settings dialog, through
+the local-only `/foresight` endpoint; Android: Réglages Android, on the local journal) with a
+switch per source, the quiet hours, every routine with its facts, every suggestion with its
+reason and facts, a delete button on each and *Delete everything*.
+
+- [ ] Shared journal, inference, tools and review prompt, with tests.
+- [ ] PC: journal file, habit signals, calendar, reviews with the local model, delivery,
+      `/foresight`, settings and suggestion card.
+- [ ] Android: `OmniForesight` plugin, `ForesightWorker`, `ForesightReceiver`, calendar,
+      location and notifications, settings; compiled by GitHub Actions.
+- [ ] Validate on the phone (location over several days, a notification at the right time).
+
 ### 4.4 Smaller items
 
 - [ ] Android foreground service, to keep the model and the PC connection alive with the
