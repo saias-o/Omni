@@ -15,6 +15,7 @@ import { DISPLAY_TOOLS } from './display-tools.mjs'
 import { CAMERA_TOOLS } from './camera-tools.mjs'
 import { MUSIC_TOOLS } from './music-tools.mjs'
 import { NAVIGATION_TOOLS } from './navigation-tools.mjs'
+import { FORESIGHT_TOOLS } from './foresight.mjs'
 
 const bytes = (value) => new TextEncoder().encode(JSON.stringify(value)).length
 
@@ -63,6 +64,7 @@ const GROUPS = {
   interface: 'couleurs, réacteur, effets',
   music: 'musique : lecteur et pistes',
   navigation: 'itinéraire : Maps ou Waze',
+  foresight: 'routines apprises, agenda, suggestions',
   device: 'fichiers et commandes du device',
   browser: 'Chrome du device : ouvrir, lire',
   browser_act: 'Chrome du device : chercher, cliquer, saisir',
@@ -96,7 +98,8 @@ export function androidCatalogue(phone, device) {
   let currentDevice = device
   const grouped = toolGroups(GROUPS, {
     android: phone.tools.filter((tool) => !UI_TOOLS.has(tool.name) && !DISPLAY_TOOLS.has(tool.name)
-      && !CAMERA_TOOLS.has(tool.name) && !MUSIC_TOOLS.has(tool.name) && !NAVIGATION_TOOLS.has(tool.name)),
+      && !CAMERA_TOOLS.has(tool.name) && !MUSIC_TOOLS.has(tool.name) && !NAVIGATION_TOOLS.has(tool.name)
+      && !FORESIGHT_TOOLS.has(tool.name)),
     display: phone.tools.filter((tool) => DISPLAY_TOOLS.has(tool.name)),
     music: phone.tools.filter((tool) => MUSIC_TOOLS.has(tool.name)),
     // Its own group, small, rather than one more schema in the group that
@@ -104,6 +107,7 @@ export function androidCatalogue(phone, device) {
     // couple of hundred bytes of the window once a page of text comes back,
     // and a route is not something you ask for in the middle of reading.
     navigation: phone.tools.filter((tool) => NAVIGATION_TOOLS.has(tool.name)),
+    foresight: phone.tools.filter((tool) => FORESIGHT_TOOLS.has(tool.name)),
     interface: phone.tools.filter((tool) => UI_TOOLS.has(tool.name)),
     device: device.tools.filter((tool) => !inBrowser(tool)),
     ...browserGroups(device.tools),
@@ -149,7 +153,7 @@ export function androidCatalogue(phone, device) {
  *   when the model of this turn can see images; without it `look` and `watch`
  *   are not in the catalogue at all.
  */
-export async function androidTools(files, { show, ui, http, capture, music, context, smallContext = () => true } = {}) {
+export async function androidTools(files, { show, ui, http, capture, music, foresight, context, smallContext = () => true } = {}) {
   const storage = await files.status()
   const memory = await files.readMemory()
   const native = async (name, args) => (await files.run({ name, args })).result
@@ -165,7 +169,7 @@ export async function androidTools(files, { show, ui, http, capture, music, cont
     navigate: (link) => native('navigate', link),
     // The phone's memory file, whole; the rules are the shared ones.
     memory: { read: async () => (await files.readMemory()).text, write: (text) => files.writeMemory({ text }) },
-    show, ui, http, capture, music,
+    show, ui, http, capture, music, foresight,
     // The live view and looking through the camera are the same hardware in
     // the same WebView: a device that can take a frame can also show one.
     camera: Boolean(capture),
@@ -184,7 +188,8 @@ Les outils sans préfixe agissent sur le téléphone.`
   // Leave room for the question, the calls and an earlier result cut short;
   // accented text and JSON escapes make a character slightly more than a byte.
   // Sized for the files group, the one whose results are pages.
-  const fileTools = tools.filter((tool) => !UI_TOOLS.has(tool.name) && !DISPLAY_TOOLS.has(tool.name) && !CAMERA_TOOLS.has(tool.name))
+  const fileTools = tools.filter((tool) => !UI_TOOLS.has(tool.name) && !DISPLAY_TOOLS.has(tool.name) && !CAMERA_TOOLS.has(tool.name)
+    && !FORESIGHT_TOOLS.has(tool.name))
   const fixed = bytes(compose(fileTools, [facts], true)) + bytes(fileTools.map(({ name, description, parameters }) => ({ type: 'function', function: { name, description, parameters } })))
   const paged = deviceTools(platform, { page: (context - fixed - 800) * 0.9 })
   return { tools: tools.map((tool, i) => ({

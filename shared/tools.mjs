@@ -31,6 +31,8 @@
  *   Hands a route to the device's navigation app; see navigation-tools.mjs.
  * @property {Function} [http]  Transport for the web tools; see web-tools.mjs.
  * @property {(command: string, options: { signal?: AbortSignal }) => Promise<string>} [shell]
+ * @property {{ store: object, calendar?: Function }} [foresight]
+ *   The device's Thinks ahead journal and, where it has one, its calendar; see foresight.mjs.
  */
 
 import { webProbe, webTools, youtubeSearch } from './web-tools.mjs'
@@ -42,6 +44,7 @@ import { cameraTools } from './camera-tools.mjs'
 import { musicTools } from './music-tools.mjs'
 import { navigationTools } from './navigation-tools.mjs'
 import { uploadToDevice } from './device-pairing.mjs'
+import { foresightTools } from './foresight.mjs'
 
 const DOCUMENTS = new Set([
   'pdf', 'doc', 'docx', 'odt', 'ods', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'rtf',
@@ -190,6 +193,9 @@ export function deviceTools(platform, { page = 5000 } = {}) {
   // turn-by-turn; a computer opens the route in the browser, which is the
   // most a machine that is not in the car can do.
   if (platform.navigate) tools.push(...navigationTools(platform.navigate))
+
+  // Thinks ahead: what the user allowed this device to learn, and suggestions for later.
+  if (platform.foresight) tools.push(...foresightTools(platform.foresight.store, { calendar: platform.foresight.calendar }))
 
   if (platform.http) tools.push(...webTools(platform.http, { limit: page }))
 

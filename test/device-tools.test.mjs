@@ -16,6 +16,7 @@ import { LOCAL_CONTEXT_BYTES, fitContext } from '../shared/context-window.mjs'
 import { deviceTools } from '../shared/tools.mjs'
 import { htmlToText, webImage, webTools } from '../shared/web-tools.mjs'
 import { localTools } from '../bridge/local-tools.mjs'
+import { foresightStore } from '../shared/foresight.mjs'
 
 const phoneFiles = (run = async () => ({ result: '[]' })) => ({
   status: async () => ({ root: '/storage/emulated/0', inbox: '/data/user/0/dev.saias_omni.app/files/inbox', granted: true }),
@@ -45,15 +46,17 @@ const DDG = `<div class="result results_links"><h2 class="result__title">
 test('the phone and the device offer the same tools, from the same definitions', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'omni-catalogue-'))
   try {
-    const phone = await androidTools(phoneFiles(), { show: () => {}, ui: () => {}, http: async () => ({}) })
-    const device = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {} })
+    const foresight = { store: foresightStore({ read: () => '', write: () => {} }), calendar: async () => [] }
+    const phone = await androidTools(phoneFiles(), { show: () => {}, ui: () => {}, http: async () => ({}), foresight })
+    const device = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {}, foresight })
     const spec = (tools) => tools.map(({ name, description, parameters }) => ({ name, description, parameters }))
     assert.deepEqual(spec(phone.tools), spec(device))
     assert.deepEqual(phone.tools.map((tool) => tool.name),
       ['list_files', 'read_file', 'write_file', 'move_file', 'open', 'remember', 'forget', 'show', 'display', 'blade', 'probe_url',
-        'ui_theme', 'ui_reactor', 'ui_orbit', 'ui_chrome', 'ui_effect', 'ui_screen', 'ui_reset', 'navigate', 'web_search', 'web_fetch'])
+        'ui_theme', 'ui_reactor', 'ui_orbit', 'ui_chrome', 'ui_effect', 'ui_screen', 'ui_reset', 'navigate',
+        'read_routines', 'read_calendar', 'schedule_suggestion', 'cancel_suggestion', 'web_search', 'web_fetch'])
     // The shell is the one capability only a computer has, and only on request.
-    const shell = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {}, shell: true })
+    const shell = localTools({ allowWrites: true, cwd: dir, roots: [dir], show: () => {}, ui: () => {}, shell: true, foresight })
     assert.deepEqual(shell.map((tool) => tool.name).filter((name) => !phone.tools.some((tool) => tool.name === name)), ['run_command'])
     assert.match(phone.system, /web_search/)
   } finally {

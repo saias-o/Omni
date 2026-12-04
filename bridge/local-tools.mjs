@@ -27,6 +27,7 @@ import { DISPLAY_TOOLS } from '../shared/display-tools.mjs'
 import { CAMERA_TOOLS } from '../shared/camera-tools.mjs'
 import { MUSIC_TOOLS } from '../shared/music-tools.mjs'
 import { NAVIGATION_TOOLS } from '../shared/navigation-tools.mjs'
+import { FORESIGHT_TOOLS } from '../shared/foresight.mjs'
 import { moveFile } from './move-file.mjs'
 
 const MAX_READ_BYTES = 4 * 1024 * 1024
@@ -43,8 +44,9 @@ const MAX_READ_BYTES = 4 * 1024 * 1024
  * @param {(request: object) => Promise<object>} [opts.capture]  A camera frame from the interface (look, watch).
  * @param {(op: object) => Promise<string>} [opts.music]  The player in the interface.
  * @param {Function} [opts.sendFile]  Send a vetted file to the paired device.
+ * @param {{ store: object, calendar?: Function }} [opts.foresight]  The Thinks ahead journal (foresight.mjs).
  */
-export function localTools({ allowWrites = false, cwd, roots, shell = false, show, imageProblem, ui, camera = false, capture, music, page, sendFile } = {}) {
+export function localTools({ allowWrites = false, cwd, roots, shell = false, show, imageProblem, ui, camera = false, capture, music, page, sendFile, foresight } = {}) {
   /** The absolute path, or a thrown sentence saying why not. */
   const vet = (asked) => {
     if (typeof asked !== 'string' || !asked.trim()) throw new Error('no path was given')
@@ -95,6 +97,7 @@ export function localTools({ allowWrites = false, cwd, roots, shell = false, sho
     camera,
     capture,
     music,
+    foresight,
     http: webExchange,
   }
 
@@ -200,6 +203,7 @@ const DEVICE_GROUPS = {
   camera: 'look and watch through the camera',
   music: 'play music and drive the player on screen',
   navigation: 'open a route to an address in Maps or Waze',
+  foresight: 'learned routines, calendar and suggestions for later (Thinks ahead)',
   browser: 'the user\'s signed-in Chrome: open and read pages',
   browser_act: 'the user\'s Chrome: find, click, type, diagnose',
 }
@@ -213,7 +217,7 @@ const ACTING = /^chrome_(click|type|key|form_input|find|scroll|close_tab|console
 export function localToolGroups(tools) {
   const kind = (tool) => UI_TOOLS.has(tool.name) ? 'interface' : DISPLAY_TOOLS.has(tool.name) ? 'display'
     : CAMERA_TOOLS.has(tool.name) ? 'camera' : MUSIC_TOOLS.has(tool.name) ? 'music'
-      : NAVIGATION_TOOLS.has(tool.name) ? 'navigation'
+      : NAVIGATION_TOOLS.has(tool.name) ? 'navigation' : FORESIGHT_TOOLS.has(tool.name) ? 'foresight'
       : tool.name.startsWith('chrome_') ? (ACTING.test(tool.name) ? 'browser_act' : 'browser') : 'device'
   const groups = Object.fromEntries(Object.keys(DEVICE_GROUPS).map((group) => [group, tools.filter((tool) => kind(tool) === group)]))
   const grouped = toolGroups(DEVICE_GROUPS, groups)
