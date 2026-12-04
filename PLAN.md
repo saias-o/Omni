@@ -186,11 +186,13 @@ the local-only `/foresight` endpoint; Android: Réglages Android, on the local j
 switch per source, the quiet hours, every routine with its facts, every suggestion with its
 reason and facts, a delete button on each and *Delete everything*.
 
-- [ ] Shared journal, inference, tools and review prompt, with tests.
-- [ ] PC: journal file, habit signals, calendar, reviews with the local model, delivery,
-      `/foresight`, settings and suggestion card.
+- [x] Shared journal, inference, tools and review prompt, with tests (`test/foresight.test.mjs`).
+- [x] PC: journal file, habit signals, calendar, reviews with the local model, delivery,
+      `/foresight`, settings and suggestion card (`test/foresight-bridge.test.mjs`,
+      `test/calendar.test.mjs`).
 - [ ] Android: `OmniForesight` plugin, `ForesightWorker`, `ForesightReceiver`, calendar,
-      location and notifications, settings; compiled by GitHub Actions.
+      location and notifications, settings. Written; not yet compiled by GitHub Actions, whose
+      runs on `main` stop at `npm test` since the device rename (745d4cc, six failing tests).
 - [ ] Validate on the phone (location over several days, a notification at the right time).
 
 ### 4.4 Smaller items

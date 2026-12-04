@@ -326,6 +326,39 @@ Ollama, and `OMNI_BRAIN=local` keeps everything on the machine.
 
 ---
 
+## Thinks ahead
+
+Omni can learn your routines and offer help before you ask ("You usually
+leave at 8. Traffic is heavy: leave early?"), without that history leaving
+your devices.
+
+- **Off until you choose.** Settings (on the phone, Réglages Android) has a
+  *Thinks ahead* section with one switch per source: **usage habits** (which
+  tools you ask Omni for, and when), **calendar** (on a PC, the iCalendar
+  files or addresses in `OMNI_CALENDAR_ICS`; on the phone, its own calendar),
+  and **phone location** (a ~200 m place, every 15 minutes, phone only).
+  Turning a source off deletes everything it taught.
+- **On the device.** Each device keeps its own journal (`~/.omni/foresight.json`
+  on a PC, a private file of the app on the phone). A routine is the same thing
+  at about the same time on three different days; the code only counts.
+- **The model decides.** About 45 minutes before a routine or an event, the
+  device's *own* model (the local model on a PC, Gemma on the phone; never
+  Claude) reviews it with `read_routines`, `read_calendar`, `web_search` and
+  `web_fetch`, and may call `schedule_suggestion`. In a conversation the same
+  tools are offered to whichever model you chose, so you can ask what Omni has
+  learned, or for a reminder at 18:30.
+- **Only when you can be interrupted.** On a PC a suggestion is spoken and
+  shown in a card only in an open, visible interface that is not in the middle
+  of a turn, outside quiet hours (22:00–07:00 by default). On the phone it is a
+  notification, posted only with the screen on, no call and Do Not Disturb
+  off. Both offer *Dismiss* and *Don't suggest this again*. A suggestion not
+  delivered within an hour expires.
+- **Inspectable.** The same settings section lists every learned routine and
+  every suggestion with the facts behind it, with a delete button on each and
+  *Delete everything*.
+
+---
+
 ## On your phone
 
 `npm run remote` starts OMNI exactly as `npm start` does and also makes that
@@ -413,6 +446,10 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `OMNI_LOCAL_CTX` | `8192` | Context window given to the local model, in tokens |
 | `OMNI_LOCAL_KEEP_ALIVE` | `5m` | How long Ollama keeps the model loaded after an answer; lengthen it when the local model is the brain rather than the understudy |
 | `OMNI_LOCAL_SHELL` | on | The device catalogue includes the device shell when writes are on; `0` explicitly disables it |
+| `OMNI_FORESIGHT_FILE` | `~/.omni/foresight.json` | The Thinks ahead journal: switches, observed facts, learned routines and suggestions |
+| `OMNI_CALENDAR_ICS` | none | iCalendar files or `https://`/`webcal://` addresses Thinks ahead may read, comma separated |
+| `OMNI_FORESIGHT_LEAD_MIN` | `45` | Minutes before a routine or an event that the local model reviews it |
+| `OMNI_FORESIGHT_TICK_MS` | `60000` | How often the bridge looks for a moment to review or a suggestion to deliver; `0` turns the background off |
 | `OMNI_INBOX` | `<workspace>/inbox` | Where files handed to OMNI are stored |
 | `OMNI_UPLOAD_MAX_MB` | `1024` | Largest file accepted |
 | `OMNI_ALLOW_WRITES` | off | `1` allows effectful tools (see below) |
