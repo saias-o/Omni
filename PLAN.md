@@ -190,9 +190,9 @@ reason and facts, a delete button on each and *Delete everything*.
 - [x] PC: journal file, habit signals, calendar, reviews with the local model, delivery,
       `/foresight`, settings and suggestion card (`test/foresight-bridge.test.mjs`,
       `test/calendar.test.mjs`).
-- [ ] Android: `OmniForesight` plugin, `ForesightWorker`, `ForesightReceiver`, calendar,
-      location and notifications, settings. Written; not yet compiled by GitHub Actions, whose
-      runs on `main` stop at `npm test` since the device rename (745d4cc, six failing tests).
+- [x] Android: `OmniForesight` plugin, `ForesightWorker`, `ForesightReceiver`, calendar,
+      location and notifications, settings. Compiled by GitHub Actions (run 47321764054 on
+      188a7c8); not yet run on a phone.
 - [ ] Validate on the phone (location over several days, a notification at the right time).
 
 ### 4.4 Smaller items
