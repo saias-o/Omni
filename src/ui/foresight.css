@@ -1,0 +1,41 @@
+.foresight { border-top: 1px solid #385a3f; margin: 16px 0; padding-top: 12px; }
+.foresight h3 { margin: 0 0 8px; font-size: 17px; }
+.foresight h4 { margin: 16px 0 6px; font-size: 15px; }
+.foresight .foresight-switch { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 6px 0; }
+.foresight .foresight-switch input { width: auto; }
+.foresight .foresight-note { font-size: 13px; }
+.foresight-quiet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.foresight-quiet input { width: auto; }
+.foresight-log { list-style: none; margin: 0; padding: 0; }
+.foresight-log > li { border: 1px solid #2c4733; padding: 8px; margin: 6px 0; }
+.foresight details { margin-top: 6px; font-size: 13px; }
+.foresight details ul { margin: 4px 0; padding-left: 16px; }
+.foresight details button { padding: 0 6px; margin-left: 4px; font-size: 12px; }
+.foresight-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.foresight-because { font-size: 13px; opacity: .8; }
+.foresight-clear { margin-top: 12px; }
+.foresight [role="alert"] { color: #ffb6ac; }
+
+.foresight-card {
+  position: fixed;
+  right: 16px;
+  bottom: 96px;
+  z-index: 30;
+  width: min(360px, calc(100% - 32px));
+  padding: 12px 14px;
+  border: 1px solid #42694b;
+  background: #06150aee;
+  color: #e7ffeb;
+  box-shadow: 0 0 24px #58f77724;
+  pointer-events: auto;
+  font: 14px/1.5 'Chakra Petch', system-ui, sans-serif;
+}
+.foresight-card p { margin: 0 0 6px; }
+.foresight-card button {
+  padding: 6px 10px;
+  border: 1px solid #42694b;
+  background: #0b2512;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

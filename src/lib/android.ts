@@ -36,3 +36,27 @@ export const OmniFiles = registerPlugin<{
   takeShares(): Promise<{ files: Array<{ path: string; name: string; size: number }> }>
   upload(options: { path: string; url: string; token: string }): Promise<{ path: string; name: string; size: number }>
 }>('OmniFiles')
+
+export type ForesightPermission = 'location' | 'background' | 'calendar' | 'notifications'
+export type ForesightPermissions = Record<ForesightPermission, 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale'>
+
+/**
+ * Thinks ahead on the phone (OmniForesightPlugin.kt): the journal file, the
+ * location worker, the calendar, and the alarms that deliver suggestions as
+ * notifications when the user can be interrupted.
+ */
+export const OmniForesight = registerPlugin<{
+  readJournal(): Promise<{ text: string }>
+  writeJournal(options: { text: string }): Promise<void>
+  /** Starts or stops the background location worker. */
+  configure(options: { location: boolean }): Promise<void>
+  /** Place changes the worker recorded since the last call, removed from the native file. */
+  takeSignals(): Promise<{ signals: Array<{ id: string; source: 'location'; key: string; label: string; at: number }> }>
+  /** What the user did on a notification since the last call. */
+  takeActions(): Promise<{ actions: Array<{ action: 'dismiss'; id: string; silence: boolean } | { action: 'delivered'; id: string; at: number }> }>
+  schedule(options: { id: string; text: string; due: number; expires: number }): Promise<void>
+  cancel(options: { id: string }): Promise<void>
+  events(options: { from: number; to: number }): Promise<{ events: Array<{ id: string; title: string; start: number; end: number; location?: string }> }>
+  permissions(): Promise<ForesightPermissions>
+  request(options: { permission: ForesightPermission }): Promise<ForesightPermissions>
+}>('OmniForesight')

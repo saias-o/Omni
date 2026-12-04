@@ -4,6 +4,7 @@ import { chooseSaiasModel } from '../lib/bridge'
 import { desktopPairingAvailable } from '../lib/devicePairingClient'
 import { useStore } from '../store'
 import { DevicePairingSettings } from './DevicePairingSettings'
+import { ForesightSettings } from './ForesightSettings'
 import './model-settings.css'
 
 export function ModelSettings() {
@@ -48,6 +49,7 @@ export function ModelSettings() {
             : `Choose an installed profile or add ${defaultModel} in the SAIAS installer, then restart SAIAS and Omni.`}</p>}
         </>}
         {canPair && open && <DevicePairingSettings />}
+        {canPair && open && <ForesightSettings />}
         <form method="dialog">
           <button type="submit">{IS_FRENCH ? 'Fermer' : 'Close'}</button>
         </form>

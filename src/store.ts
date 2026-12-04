@@ -283,11 +283,14 @@ type State = {
   brain: BrainInfo | null
   saiasModels: SaiasModels | null
   saiasModelChoice: string
+  /** The Thinks ahead suggestion on screen, until the user answers it. */
+  foresight: { id: string; text: string; because: string; routine: string | null } | null
 
   addAttachment: (a: Attachment) => void
   updateAttachment: (id: string, patch: Partial<Attachment>) => void
   removeAttachment: (id: string) => void
   setBrain: (b: BrainInfo | null) => void
+  setForesight: (suggestion: State['foresight']) => void
 
   setVoice: (v: string) => void
   setGestures: (on: boolean) => void
@@ -343,6 +346,7 @@ export const useStore = create<State>((set) => ({
   brain: null,
   saiasModels: null,
   saiasModelChoice: '',
+  foresight: null,
 
   addAttachment: (a) => set((s) => ({ attachments: [...s.attachments, a] })),
   updateAttachment: (id, patch) =>
@@ -352,6 +356,7 @@ export const useStore = create<State>((set) => ({
   removeAttachment: (id) =>
     set((s) => ({ attachments: s.attachments.filter((a) => a.id !== id) })),
   setBrain: (brain) => set({ brain }),
+  setForesight: (foresight) => set({ foresight }),
 
   setVoice: (voice) => set({ voice }),
   setGestures: (gestures) => set({ gestures }),

@@ -24,7 +24,10 @@ import { TTS_ENGINE, BRIDGE_IS_HOST, BOOT_SEQUENCE, env } from './config'
 import { checkAccess, type Access } from './lib/access'
 import { keepScreenOn } from './lib/wakelock'
 import { forTool, attention } from './lib/fillers'
-import { ask, warm, cancel, connectedLabels, usingBridge } from './lib/brain'
+import { ask, warm, cancel, connectedLabels, usingBridge, watchForesight } from './lib/brain'
+import { reviewOnPhone } from './lib/device'
+import { startPhoneForesight } from './lib/foresight'
+import { ForesightCard } from './ui/ForesightCard'
 import { startAnalyser, micLevel } from './lib/audio'
 import { probeCapabilities } from './lib/capabilities'
 import { createTurns } from './lib/turns'
@@ -296,6 +299,14 @@ export default function App() {
     const unsubscribe = connectBridgeEvents()
     const unbind = bindShortcuts(window, turns, () => void powerOn())
     const stopShares = receiveShares()
+    // Thinks ahead: a suggestion the bridge chose to say now is shown, and
+    // spoken if Omni is awake and doing nothing else. The phone runs its own
+    // loop and delivers through notifications.
+    const stopForesight = watchForesight((suggestion) => {
+      useStore.getState().setForesight(suggestion)
+      if (useStore.getState().phase === 'dormant') void turns.speak(suggestion.text)
+    })
+    const stopPhoneForesight = startPhoneForesight(reviewOnPhone)
 
     let raf = 0
     const pump = () => {
@@ -312,6 +323,8 @@ export default function App() {
       unsubscribe()
       unbind()
       stopShares()
+      stopForesight()
+      stopPhoneForesight()
       for (const stop of started.splice(0)) stop()
       listening.stop()
       turns.dispose()
@@ -331,6 +344,7 @@ export default function App() {
       {BOOT_SEQUENCE && <Boot />}
       <Diagnostics />
       <Player />
+      <ForesightCard />
       <Ask onSend={turns.sendText} />
       <Drop />
       <Talk onPress={turns.talk} />

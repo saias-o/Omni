@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  clearJournal, deleteEntry, describeJournal, dismissSuggestion, dueSuggestions, emptyJournal, foresightStore,
+  applyForesightAction, clearJournal, deleteEntry, describeJournal, dismissSuggestion, dueSuggestions, emptyJournal, foresightStore,
   foresightTick, foresightTools, habitSignal, inferRoutines, inQuietHours, journalView, moments, nextOccurrence,
   observeTools, parseJournal, parseWhen, recordSignal, reviewPrompt, scheduleSuggestion, setQuiet, setSource,
 } from '../shared/foresight.mjs'
@@ -102,6 +102,12 @@ test('suggestions are checked, expire, can be dismissed, and silence their routi
   assert.deepEqual(dueSuggestions(journal, at(MONDAY + 3, 7, 51)).map((s) => s.id), [second.id])
   assert.deepEqual(dueSuggestions(journal, at(MONDAY + 3, 9)), [])
   assert.equal(journal.suggestions.find((s) => s.id === second.id).status, 'expired')
+
+  // What the phone reports after showing a notification with the app closed.
+  const shown = scheduleSuggestion(journal, { text: 'Coat?', at: '07:40' }, now)
+  applyForesightAction(journal, { action: 'delivered', id: shown.id, at: at(MONDAY + 3, 7, 41).getTime() })
+  assert.equal(journal.suggestions.find((s) => s.id === shown.id).status, 'delivered')
+  assert.throws(() => applyForesightAction(journal, { action: 'nope' }), /Unknown action/)
 
   const third = scheduleSuggestion(journal, { text: 'Umbrella?', at: '08:00', routine: routine.id }, now)
   dismissSuggestion(journal, third.id, { silence: true })

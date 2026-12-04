@@ -3,6 +3,7 @@ import { isAndroid, OmniFiles, OmniLlm, OmniModels } from '../lib/android'
 import { readDeviceSettings, saveDeviceSettings, deviceAddress } from '../lib/deviceSettings'
 import { submitCode } from '../lib/access'
 import { bridgeFetch, forgetDeviceAccess } from '../lib/bridgeAuth'
+import { ForesightSettings } from './ForesightSettings'
 import './android-settings.css'
 
 export function AndroidSettings() {
@@ -118,6 +119,7 @@ export function AndroidSettings() {
         <h3>Fichiers Android</h3>
         <p>{granted ? 'Accès au stockage accordé.' : 'Autorisez le stockage partagé pour que OMNI puisse ranger vos fichiers.'}</p>
         <button onClick={() => void run(async () => { await OmniFiles.requestAccess() })}>Autoriser les fichiers</button>
+        <ForesightSettings />
         {codeDevice && <>
         <h3>Ce device demande un code supplémentaire</h3>
         <label>Code d’accès<input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX" /></label>

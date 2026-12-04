@@ -1,5 +1,6 @@
 import type { ChatChunk, ChatMessage, Tool } from './agent-loop.mjs'
 import type { WebHttp } from './web-tools.mjs'
+import type { Calendar, Store } from './foresight.mjs'
 export type AndroidRoute = { inference: 'remote' | 'local'; remoteUrl: string | null }
 export function androidRoute(settings: { mode: 'auto' | 'remote' | 'local'; devices: string[] }, probe: (url: string) => Promise<Response>): Promise<AndroidRoute>
 type Catalogue = { tools: Tool[]; system: string }
@@ -53,6 +54,8 @@ export function androidTools(files: {
   music?: (op: { op: string; video?: string; playlist?: string; source?: string; action?: string; seconds?: number })
     => Promise<string>
   http?: WebHttp
+  /** The Thinks ahead journal and the phone's calendar (shared/foresight.mjs). */
+  foresight?: { store: Store; calendar?: Calendar }
   /** The thinking model's whole context in bytes, when it is small. */
   context?: number
   smallContext?: () => boolean

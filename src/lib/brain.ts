@@ -117,6 +117,11 @@ export function watchCapture(
   return usingBridge && !isAndroid ? bridge.watchCapture(fn) : () => {}
 }
 
+/** Thinks ahead: a suggestion the bridge chose to say now. The phone delivers its own as notifications. */
+export function watchForesight(fn: (suggestion: bridge.ForesightSuggestion) => void): () => void {
+  return usingBridge && !isAndroid ? bridge.watchForesight(fn) : () => {}
+}
+
 /** The player, for the same reason: the sound is here, the model is there. */
 export function watchMusic(fn: (op: Record<string, unknown>) => Promise<string>): () => void {
   return usingBridge && !isAndroid ? bridge.watchMusic(fn) : () => {}

@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OmniModelsPlugin.class);
         registerPlugin(OmniSpeechPlugin.class);
         registerPlugin(OmniFilesPlugin.class);
+        registerPlugin(OmniForesightPlugin.class);
         super.onCreate(savedInstanceState);
         receive(getIntent());
     }

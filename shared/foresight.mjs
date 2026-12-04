@@ -357,6 +357,8 @@ export function applyForesightAction(journal, action) {
     case 'clear': return clearJournal(journal)
     case 'dismiss': return dismissSuggestion(journal, String(action.id), { silence: action.silence === true })
     case 'silence': return silenceRoutine(journal, String(action.id), action.silenced !== false)
+    // The phone's notification was shown while the app was closed.
+    case 'delivered': return markDelivered(journal, String(action.id), new Date(Number(action.at) || Date.now()))
     default: throw new Error('Unknown action.')
   }
 }

@@ -6,11 +6,13 @@ import { pairDeviceTool, uploadToDevice, type PairDevice, type SendPairedFile } 
 import { captureDeviceTool, captureDeviceScreen } from '../../shared/device-capture.mjs'
 import { deviceCaption, deviceLink, deviceScope, downloadDeviceTool, fetchDeviceFile, resolveDevice, routeDeviceActions, scopePrompt, type Peer } from '../../shared/device-link.mjs'
 import { accessToken, bridgeFetch } from './bridgeAuth'
-import { LOCAL_CONTEXT_BYTES } from '../../shared/context-window.mjs'
+import { LOCAL_CONTEXT_BYTES, boundedChat } from '../../shared/context-window.mjs'
+import { foresightTools, observeTools, recordSignal } from '../../shared/foresight.mjs'
+import { phoneForesight } from './foresight'
 import { OmniFiles, OmniLlm, OmniModels } from './android'
 import { androidPairedDevices, readDeviceSettings } from './deviceSettings'
 import { CapacitorHttp } from '@capacitor/core'
-import { webImage, type WebHttp } from '../../shared/web-tools.mjs'
+import { webImage, webTools, type WebHttp } from '../../shared/web-tools.mjs'
 import { appendExchange } from '../../shared/conversation.mjs'
 import type { AskHandlers } from './anthropic'
 import { useStore, type Blade } from '../store'
@@ -75,6 +77,12 @@ async function* nativeChat(messages: ChatMessage[], tools: unknown[], signal?: A
   }
 }
 
+
+// Native HTTP: the WebView's own fetch is bound by CORS. The web tools
+// follow redirects themselves so that every hop is vetted.
+const http: WebHttp = ({ binary, ...request }) => CapacitorHttp.request({
+  ...request, responseType: binary ? 'blob' : 'text', disableRedirects: true, connectTimeout: 10_000, readTimeout: 20_000,
+})
 
 export async function warm(): Promise<void> {
   const state = await OmniLlm.status()
@@ -179,11 +187,6 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
         if (controller.signal.aborted || readDeviceSettings().mode === 'remote') throw err
       }
     }
-    // Native HTTP: the WebView's own fetch is bound by CORS. The web tools
-    // follow redirects themselves so that every hop is vetted.
-    const http: WebHttp = ({ binary, ...request }) => CapacitorHttp.request({
-      ...request, responseType: binary ? 'blob' : 'text', disableRedirects: true, connectTimeout: 10_000, readTimeout: 20_000,
-    })
     /**
      * The page may only load media from the device bridge, its own data and the
      * video players its policy names. Without the device, a picture from the web is
@@ -222,11 +225,15 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
         useStore.getState().pushBlade({ ...blade, trace: context } as Blade)
       },
       http,
+      // Thinks ahead: the phone's own journal and calendar.
+      foresight: phoneForesight(),
       // On-device Gemma has a 4,096-token window; a device model reads far more.
       context: LOCAL_CONTEXT_BYTES - new TextEncoder().encode(device.system).length - (device.tools.length ? 400 : 0),
       smallContext: onPhone,
     })
-    phone.tools = routeDeviceActions(phone.tools, () => scope, remoteTools.execute)
+    // Each successful call is a habit for Thinks ahead, recorded only if the user allowed habits.
+    phone.tools = observeTools(routeDeviceActions(phone.tools, () => scope, remoteTools.execute),
+      (signal) => phoneForesight().store.change((journal) => recordSignal(journal, signal)))
     const catalogue = androidCatalogue(phone, device)
     const { tools, system } = catalogue
     const used: string[] = []
@@ -266,5 +273,32 @@ export async function ask(prompt: string, handlers: AskHandlers, files: string[]
 }
 
 const diagnosticsId = crypto.randomUUID()
+
+/**
+ * A Thinks ahead review: a background turn nobody asked for, on Gemma on the
+ * phone only, so the routines it reads never leave the phone. The user always
+ * comes first: no review starts during a turn, and a question cancels one.
+ * Without a model on the phone there is no review, and nothing is suggested.
+ */
+export async function reviewOnPhone({ system, prompt }: { system: string; prompt: string }): Promise<void> {
+  if (active || !(await OmniModels.status()).path) return
+  const controller = new AbortController()
+  active = controller
+  const logger = diagnostics.child({ conversationId: diagnosticsId, turnId: crypto.randomUUID() })
+  const trace = (event: string, data?: Record<string, unknown>) => logger.record(event, data)
+  const operation = (async () => {
+    await trace('foresight.review', { prompt })
+    await warm()
+    const { store, calendar } = phoneForesight()
+    const tools = [...foresightTools(store, { calendar }), ...webTools(http, { limit: 1500 })]
+    const said = await agentTurn(prompt, {
+      chat: (messages, specs, signal) => boundedChat((m, t, s) => nativeChat(m, t, s, trace), messages, specs, signal),
+      system, tools, signal: controller.signal, maxSteps: 4, trace,
+    })
+    await trace('foresight.review.end', { said })
+  })()
+  settled = operation
+  try { await operation } finally { if (active === controller) active = null }
+}
 
 export function cancel(): void { active?.abort(); if (active) void OmniLlm.cancel() }

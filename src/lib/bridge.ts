@@ -39,6 +39,7 @@ type Frame = {
   servers?: Array<string | { name?: string }>
   exchange?: Exchange
   saias?: SaiasModels | null
+  suggestion?: ForesightSuggestion
 }
 
 const modelPreferenceKey = () => `omni-saias-model:${BRIDGE_WS_URL}`
@@ -187,6 +188,28 @@ export function watchBrain(fn: (brain: BrainInfo) => void) {
  *   'lost'        — the socket died; completed exchanges stay in this page.
  *   'reconnected' — a fresh connection will restore those exchanges.
  */
+/** A Thinks ahead suggestion the bridge decided the user can hear now. */
+export type ForesightSuggestion = { id: string; text: string; because: string; routine: string | null }
+let onForesight: ((suggestion: ForesightSuggestion) => void) | null = null
+export function watchForesight(fn: (suggestion: ForesightSuggestion) => void) {
+  onForesight = fn
+  return () => { if (onForesight === fn) onForesight = null }
+}
+
+/** What the user did with a suggestion: dismissed it, or silenced its routine. */
+export function foresightAction(action: { action: 'dismiss'; id: string; silence?: boolean }) {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'foresight', ...action }))
+}
+
+/**
+ * Whether the user can see this interface. The bridge says a suggestion only
+ * to an interface in view, so a hidden tab is told so as soon as it is hidden.
+ */
+function sendPresence(ws: WebSocket) {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'presence', visible: document.visibilityState === 'visible' }))
+}
+globalThis.document?.addEventListener('visibilitychange', () => { if (socket) sendPresence(socket) })
+
 export type ConnectionState = 'open' | 'lost' | 'reconnected'
 let onConnection: ((state: ConnectionState) => void) | null = null
 export function watchConnection(fn: (state: ConnectionState) => void) {
@@ -310,6 +333,8 @@ function dispatch(ws: WebSocket) {
           .then((text) => reply({ text }))
           .catch((err) => reply({ error: String(err?.message ?? err) }))
       }
+    } else if (msg.type === 'foresight' && msg.suggestion?.id) {
+      onForesight?.(msg.suggestion as ForesightSuggestion)
     } else if (msg.type === 'brain' && (msg.brain === 'claude' || msg.brain === 'local')) {
       onBrain?.({ kind: msg.brain, model: msg.model ?? '', reason: msg.reason ?? null })
     } else if (msg.type === 'ui' && msg.op) {
@@ -355,6 +380,7 @@ function connect(): Promise<WebSocket> {
       socket = ws
       attempt = 0
       dispatch(ws)
+      sendPresence(ws)
       settle(null)
       onConnection?.(everConnected ? 'reconnected' : 'open')
       everConnected = true
