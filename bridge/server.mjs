@@ -40,6 +40,8 @@ import { mediaRoutes } from './routes/media.mjs'
 import { elevenKey, voiceRoutes } from './routes/voice.mjs'
 import { UNHANDLED } from './routes/unhandled.mjs'
 import { createSession } from './session.mjs'
+import { createForesight } from './foresight.mjs'
+import { foresightRoute } from './routes/foresight.mjs'
 import { LANGUAGE, systemPrompt } from './prompt.mjs'
 import {
   checkToolUse,
@@ -533,9 +535,16 @@ const BROWSER_TOOLS = DISABLED.has('browser') ? [] : chromeTools({ allowWrites: 
 const androidDeviceTools = remoteDeviceTools({ allowWrites: ALLOW_WRITES, shell: LOCAL_SHELL, cwd: WORKSPACE, roots: TOOL_ROOTS, folders: FOLDERS, extra: BROWSER_TOOLS })
 const inferAndroid = createInference({ query, model: MODEL, effort: EFFORT, cwd: WORKSPACE, executable: process.env.OMNI_CLAUDE_EXECUTABLE, host: androidDeviceTools.manifest })
 const paired = pairedDevices()
+/** Thinks ahead (foresight.mjs): the journal, its reviews on the local model and its delivery. */
+const FORESIGHT = createForesight({
+  local: LOCAL,
+  language: LANGUAGE,
+  trace: (event, data) => TRACE.record(event, data),
+})
 /** Each group answers its own paths and returns UNHANDLED for the others. */
 const ROUTES = [
   pairingRoute({ device: paired, allowWrites: ALLOW_WRITES }),
+  foresightRoute({ foresight: FORESIGHT }),
   deviceRoutes({ TRACE, androidDeviceTools, inferAndroid, INBOX, BRAIN_MODE, CLAUDE_HEALTH, LOCAL }),
   downloadRoute({ cwd: WORKSPACE, roots: TOOL_ROOTS, maxBytes: INBOX.maxBytes }),
   mediaRoutes({ WORKSPACE, TOOL_ROOTS, INBOX, TRACE, REMOTE, PORT }),
@@ -652,6 +661,10 @@ if (BRAIN_MODE !== 'claude') {
   })
 }
 console.log(`[omni] memory in ${MEMORY_FILE}`)
+FORESIGHT.start()
+console.log(`[omni] thinks ahead journal in ${FORESIGHT.file}` +
+  (FORESIGHT.calendar ? ' · calendar from OMNI_CALENDAR_ICS' : '') +
+  ' · sources switched in Settings, reviews on the local model only')
 console.log(`[omni] dropped files in ${INBOX.dir}`)
 
 /**
@@ -754,6 +767,7 @@ const onConnection = createSession({
   CLAUDE_HEALTH,
   DISABLED,
   EFFORT,
+  FORESIGHT,
   INBOX,
   LANGUAGE,
   LOCAL,

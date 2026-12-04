@@ -348,6 +348,19 @@ export function inQuietHours(journal, now = new Date()) {
   return from < to ? minute >= from && minute < to : minute >= from || minute < to
 }
 
+/** One action from a settings screen or a suggestion card. Throws a sentence for the interface. */
+export function applyForesightAction(journal, action) {
+  switch (action?.action) {
+    case 'source': return setSource(journal, String(action.source), action.on === true)
+    case 'quiet': return setQuiet(journal, action.from, action.to)
+    case 'delete': return deleteEntry(journal, String(action.kind), String(action.id))
+    case 'clear': return clearJournal(journal)
+    case 'dismiss': return dismissSuggestion(journal, String(action.id), { silence: action.silence === true })
+    case 'silence': return silenceRoutine(journal, String(action.id), action.silenced !== false)
+    default: throw new Error('Unknown action.')
+  }
+}
+
 /** What the settings screen shows: every routine and suggestion with the facts behind it. */
 export function journalView(journal, now = new Date()) {
   const byId = new Map(journal.signals.map((s) => [s.id, s]))

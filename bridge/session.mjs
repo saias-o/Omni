@@ -10,6 +10,7 @@ import { memoryPrompt, memoryServer, MEMORY_TOOLS } from './memory.mjs'
 import { resetTime, unavailable } from './router.mjs'
 import { localSystemPrompt, localToolGroups, localTools } from './local-tools.mjs'
 import { deviceServer } from './device-server.mjs'
+import { applyForesightAction, observeTools } from '../shared/foresight.mjs'
 import { pairDeviceTool } from '../shared/device-pairing.mjs'
 import { captureDeviceTool } from '../shared/device-capture.mjs'
 import { saveDeviceBytes, saveDeviceCapture } from './device-capture.mjs'
@@ -73,6 +74,7 @@ export function createSession({
     CLAUDE_HEALTH,
     DISABLED,
     EFFORT,
+    FORESIGHT = null,
     INBOX,
     LANGUAGE,
     LOCAL,
@@ -431,6 +433,7 @@ export function createSession({
         if (reply?.error) throw new Error(String(reply.error))
         return String(reply?.text ?? 'Done.')
       },
+      ...(FORESIGHT ? { foresight: { store: FORESIGHT.store, calendar: FORESIGHT.calendar } } : {}),
     }), ...(sendFile ? [pairDeviceTool(async ({ name, address }, { signal } = {}) => {
       signal?.throwIfAborted()
       if (!current || current.cancelled || current.done) throw new Error('No active pairing request.')
@@ -450,7 +453,9 @@ export function createSession({
       stream.headers = { 'content-length': response.headers.get('content-length') }
       return { ...(await INBOX.receive(stream, name)), device: peer.name }
     })] : []), ...BROWSER_TOOLS]
-    const localToolset = remoteTools ? routeDeviceActions(tools, () => current?.devices ?? null, remoteTools.execute) : tools
+    const routed = remoteTools ? routeDeviceActions(tools, () => current?.devices ?? null, remoteTools.execute) : tools
+    // Each successful call is a habit for Thinks ahead, recorded only if the user allowed habits.
+    const localToolset = FORESIGHT ? observeTools(routed, FORESIGHT.observe) : routed
     const host = { ...androidDeviceTools.manifest, cwd: WORKSPACE }
     const capabilityContext = agentContext({ tools: localToolset, host })
 
@@ -1201,6 +1206,11 @@ export function createSession({
       }
 
       if (msg.type === 'interrupt') stopCurrentTurn()
+      // Thinks ahead: whether the user can see this interface, and what they did with a suggestion.
+      if (msg.type === 'presence') visible = msg.visible !== false
+      if (msg.type === 'foresight' && FORESIGHT && ['dismiss', 'silence'].includes(msg.action)) {
+        void FORESIGHT.store.change((journal) => applyForesightAction(journal, msg)).catch(() => {})
+      }
       if (msg.type === 'trace' && /^image\.(loaded|error)$/.test(msg.event ?? '') && JSON.stringify(msg.data ?? {}).length <= 32768) {
         void trace(msg.event, { origin: 'viewer', ...msg.data, conversationId: msg.data?.conversationId ?? msg.conversationId ?? conversationId })
       }
@@ -1221,9 +1231,21 @@ export function createSession({
     }, HEARTBEAT_MS)
     heartbeat.unref?.()
 
+    /**
+     * Thinks ahead delivers here only while the user can be interrupted: the
+     * interface is in view and nothing is being asked or answered. Quiet hours
+     * are checked before a suggestion is offered to any interface.
+     */
+    let visible = true
+    const detachForesight = FORESIGHT?.attach({
+      interruptible: () => visible && !socketClosed && !(current && !current.done && !current.cancelled),
+      deliver: ({ id, text, because, routine }) => send({ type: 'foresight', suggestion: { id, text, because, routine: routine ?? null } }),
+    })
+
     socket.on('close', () => {
       console.log('[omni] client disconnected')
       clearInterval(heartbeat)
+      detachForesight?.()
       socketClosed = true
       void trace('connection.close')
       localAbort?.abort()
