@@ -385,7 +385,7 @@ const said = (text) => {
   return flat.length > 700 ? `${flat.slice(0, 700)}…` : flat
 }
 
-/** Add the real Windows user folders when the launcher enables full device mode. */
+/** Add the real user folders (Windows, XDG on Linux, macOS) when the launcher enables full device mode. */
 const FOLDERS = knownFolders()
 const SHARED_ROOTS = [...new Set([
   ...(process.env.OMNI_FILE_ROOTS ?? '').split(',').map((s) => s.trim()),

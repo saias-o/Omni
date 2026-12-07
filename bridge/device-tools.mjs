@@ -1,13 +1,66 @@
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 import { localTools } from './local-tools.mjs'
 import { pathProblem } from './policy.mjs'
+
+/** XDG user directory names, with the keys Windows uses for the same folders. */
+const XDG_FOLDERS = {
+  DESKTOP: ['Desktop', 'Desktop'],
+  DOCUMENTS: ['MyDocuments', 'Documents'],
+  PICTURES: ['MyPictures', 'Pictures'],
+  MUSIC: ['MyMusic', 'Music'],
+  VIDEOS: ['MyVideos', 'Videos'],
+  DOWNLOAD: ['Downloads', 'Downloads'],
+}
+
+/**
+ * The user folders listed in an XDG user-dirs.dirs file (Linux desktops). Their
+ * names are localized ("$HOME/Téléchargements"), so they are read, not guessed.
+ * A folder set to $HOME itself is disabled by the spec and is left out: sharing
+ * it would share the whole home directory. Without a file, the English defaults.
+ */
+export function xdgUserDirs(text, home) {
+  const folders = Object.fromEntries(Object.values(XDG_FOLDERS).map(([key, name]) => [key, join(home, name)]))
+  if (text == null) return folders
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*XDG_([A-Z]+)_DIR\s*=\s*"(.*)"\s*$/.exec(line)
+    const entry = match && XDG_FOLDERS[match[1]]
+    if (!entry) continue
+    const value = match[2].replace(/\\(.)/g, '$1')
+    const folder = value.startsWith('$HOME') ? join(home, value.slice(5)) : value
+    if (!isAbsolute(folder)) continue
+    if (folder.replace(/\/+$/, '') === home.replace(/\/+$/, '')) delete folders[entry[0]]
+    else folders[entry[0]] = folder
+  }
+  return folders
+}
+
+function isDirectory(path) {
+  try { return statSync(path).isDirectory() } catch { return false }
+}
 
 let userFolders
 export function knownFolders() {
   if (userFolders) return userFolders
   userFolders = {}
-  if (process.platform === 'win32') {
+  if (process.platform === 'linux' || process.platform === 'darwin') {
+    const home = homedir()
+    let folders
+    if (process.platform === 'darwin') {
+      folders = { Desktop: 'Desktop', MyDocuments: 'Documents', MyPictures: 'Pictures',
+        MyMusic: 'Music', MyVideos: 'Movies', Downloads: 'Downloads' }
+      for (const key of Object.keys(folders)) folders[key] = join(home, folders[key])
+    } else {
+      const file = join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'user-dirs.dirs')
+      let text = null
+      try { if (existsSync(file)) text = readFileSync(file, 'utf8') } catch { /* defaults below */ }
+      folders = xdgUserDirs(text, home)
+    }
+    // Only folders that exist: the agent should not be told about missing ones.
+    userFolders = Object.fromEntries(Object.entries(folders).filter(([, path]) => isDirectory(path)))
+  } else if (process.platform === 'win32') {
     try {
       // Ask Windows: localized names and OneDrive redirections are not paths
       // the LLM should guess. No user input is interpolated into this command.

@@ -290,3 +290,36 @@ test('probe_url says what is at an address the way the reading view will see it,
   assert.equal((await probe('https://news.example/links')).suggestion, 'blade_live')
   assert.match((await probe('http://192.168.1.1/')).reason, /blocked host/)
 })
+
+test('Linux user folders are read from user-dirs.dirs, with their localized names', async () => {
+  const { xdgUserDirs } = await import('../bridge/device-tools.mjs')
+  const home = '/home/ana'
+  const text = [
+    '# This file is written by xdg-user-dirs-update',
+    'XDG_DESKTOP_DIR="$HOME/Bureau"',
+    'XDG_DOWNLOAD_DIR="$HOME/Téléchargements"',
+    'XDG_TEMPLATES_DIR="$HOME/Modèles"',
+    'XDG_DOCUMENTS_DIR="/data/docs"',
+    'XDG_MUSIC_DIR="$HOME/"',
+    'XDG_PICTURES_DIR="$HOME/Mes\\ Images"',
+    'XDG_VIDEOS_DIR="relative/path"',
+  ].join('\n')
+  assert.deepEqual(xdgUserDirs(text, home), {
+    Desktop: '/home/ana/Bureau',
+    Downloads: '/home/ana/Téléchargements',
+    MyDocuments: '/data/docs',
+    MyPictures: '/home/ana/Mes Images',
+    // An unusable value keeps the default; a folder set to $HOME is disabled.
+    MyVideos: '/home/ana/Videos',
+  })
+  assert.deepEqual(xdgUserDirs(null, home), {
+    Desktop: '/home/ana/Desktop', MyDocuments: '/home/ana/Documents', MyPictures: '/home/ana/Pictures',
+    MyMusic: '/home/ana/Music', MyVideos: '/home/ana/Videos', Downloads: '/home/ana/Downloads',
+  })
+})
+
+test('this device reports its user folders outside Windows too', { skip: process.platform === 'win32' }, async () => {
+  const { knownFolders } = await import('../bridge/device-tools.mjs')
+  const { homedir } = await import('node:os')
+  for (const path of Object.values(knownFolders())) assert.ok(path.startsWith(homedir()) || path.startsWith('/'))
+})
